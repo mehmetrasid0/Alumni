@@ -281,6 +281,48 @@
               <button type="submit" class="btn-ch-yellow" id="saveProfileBtn" style="width:100%; margin-top:8px;">Değişiklikleri Kaydet</button>
             </form>
           </section>
+
+          <!-- Cloudinary Media Upload Widget -->
+          <section class="card-box">
+            <h2>Profil Fotoğrafı / CV Yükle (Cloudinary API)</h2>
+            <p class="card-sub">Cloudinary Upload API ile fotoğraf veya PDF özgeçmiş yükleyin (otomatik yüz odaklı kırpma).</p>
+            <div class="fg">
+              <label for="mediaTypeSelect">Dosya Türü</label>
+              <select class="fc" id="mediaTypeSelect">
+                <option value="avatar">Profil Fotoğrafı (JPG, PNG, WEBP)</option>
+                <option value="resume">Özgeçmiş / CV (PDF)</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label for="mediaFileInput">Dosya Seçin (Maks. 5 MB)</label>
+              <input class="fc" id="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            </div>
+            <button type="button" class="btn-mini primary" id="uploadMediaBtn" onclick="uploadProfileMedia()" style="width:100%; padding:10px;">
+              Dosyayı Yükle
+            </button>
+            <div id="mediaUploadResult" style="display:none; margin-top:10px; font-size:12.5px; color:#0B7A3B; font-weight:600; word-break:break-all;"></div>
+          </section>
+
+          <!-- GitHub REST API Sync Widget -->
+          <section class="card-box">
+            <h2>GitHub Profil &amp; Yetkinlik Eşitleme (GitHub REST API)</h2>
+            <p class="card-sub">GitHub kullanıcı adınızı girerek repolarınızı, dillerinizi, bio ve avatarınızı doğrudan profilinize aktarın.</p>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input class="fc" id="ghUsernameInput" type="text" placeholder="Örn: mehmetrasid0">
+              <button type="button" class="btn-mini primary" id="ghSyncBtn" onclick="syncGitHubProfile()" style="white-space:nowrap; padding:0 16px;">
+                GitHub'dan Çek
+              </button>
+            </div>
+            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--body); margin-bottom:10px;">
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="ghSyncAvatar"> GitHub fotoğrafını PP yap
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="ghSyncMeta" checked> Bio / Şirket bilgilerini aktar
+              </label>
+            </div>
+            <div id="ghPreviewBox" style="display:none; background:#FAF9F5; border:1px solid var(--hairline); border-radius:12px; padding:14px; font-size:12.5px;"></div>
+          </section>
         </div>
 
         <!-- RIGHT: User & Role Specific Modules -->
@@ -376,8 +418,8 @@
       currentUser = meJson.data;
       const role = String(currentUser.userRole || 'alumni').toLowerCase();
 
-      // Hero header
-      document.getElementById('heroAvatar').src = pickAvatar(currentUser.name);
+      // Hero header (use uploaded avatarUrl if available)
+      document.getElementById('heroAvatar').src = currentUser.avatarUrl || pickAvatar(currentUser.name);
       document.getElementById('heroName').textContent = currentUser.name || currentUser.email;
       document.getElementById('heroSub').textContent = `${currentUser.role || 'Mezun'} @ ${currentUser.company || 'İstanbul Üniversitesi'} • ${currentUser.email}`;
       document.getElementById('heroStudentId').textContent = currentUser.studentId ? `Öğrenci No: ${currentUser.studentId}` : '';
@@ -584,6 +626,132 @@
         }).join('');
       } catch (e) {
         box.innerHTML = '<div style="color:#B91C1C; font-size:13px;">İlan önerileri yüklenemedi.</div>';
+      }
+    }
+
+    async function uploadProfileMedia() {
+      const fileInput = document.getElementById('mediaFileInput');
+      const type = document.getElementById('mediaTypeSelect').value;
+      const btn = document.getElementById('uploadMediaBtn');
+      const resBox = document.getElementById('mediaUploadResult');
+
+      if (!fileInput.files || !fileInput.files[0]) {
+        return showToast('Lütfen yüklemek için bir dosya seçin.');
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Yükleniyor...';
+      resBox.style.display = 'none';
+
+      try {
+        const fd = new FormData();
+        fd.append('file', fileInput.files[0]);
+        fd.append('type', type);
+
+        const res = await fetch('/api/integrations/media/upload', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fd
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || 'Yükleme başarısız');
+
+        if (type === 'avatar' && json.data?.url) {
+          currentUser.avatarUrl = json.data.url;
+          const cacheBusted = json.data.url + (json.data.url.includes('?') ? '&' : '?') + 't=' + Date.now();
+          document.getElementById('heroAvatar').src = cacheBusted;
+        }
+        resBox.style.display = 'block';
+        resBox.innerHTML = `Yüklendi (${escapeHtml(json.data.mode)}): <a href="${escapeHtml(json.data.url)}" target="_blank" style="text-decoration:underline;">${escapeHtml(json.data.url)}</a>`;
+        showToast(json.message);
+      } catch (err) {
+        showToast('Yükleme hatası: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Dosyayı Yükle';
+      }
+    }
+
+    async function syncGitHubProfile() {
+      const username = document.getElementById('ghUsernameInput').value.trim();
+      const btn = document.getElementById('ghSyncBtn');
+      const box = document.getElementById('ghPreviewBox');
+      if (!username) return showToast('Lütfen bir GitHub kullanıcı adı giriniz.');
+
+      const syncAvatar = Boolean(document.getElementById('ghSyncAvatar')?.checked);
+      const syncMeta = Boolean(document.getElementById('ghSyncMeta')?.checked);
+
+      btn.disabled = true;
+      btn.textContent = 'Çekiliyor...';
+
+      try {
+        const res = await fetch('/api/integrations/github/sync', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            syncAvatar,
+            syncCompany: syncMeta,
+            syncBio: syncMeta,
+            syncLocation: syncMeta
+          })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || 'GitHub eşitlemesi başarısız');
+
+        const gh = json.github;
+        if (json.user) {
+          currentUser = json.user;
+          if (Array.isArray(json.user.skills)) {
+            document.getElementById('fSkills').value = json.user.skills.join(', ');
+          }
+          if (json.user.company) {
+            document.getElementById('fCompany').value = json.user.company;
+          }
+          if (json.user.avatarUrl) {
+            document.getElementById('heroAvatar').src = json.user.avatarUrl;
+          }
+        }
+
+        const reposHtml = (gh.topRepos || []).length > 0
+          ? `<div style="margin-top:10px; border-top:1px solid var(--border-light); padding-top:8px;">
+              <strong>Son Açık Repolar:</strong>
+              ${gh.topRepos.map(r => `
+                <div style="margin-top:5px;">
+                  <a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--mis-blue-700); font-weight:700; text-decoration:underline;">${escapeHtml(r.name)}</a>
+                  ${r.language ? `<span style="background:#EAE7DD; padding:1px 7px; border-radius:9999px; font-size:11px; margin-left:6px;">${escapeHtml(r.language)}</span>` : ''}
+                  ${r.stars > 0 ? `<span style="font-size:11px; color:var(--muted); margin-left:4px;">★ ${r.stars}</span>` : ''}
+                  ${r.description ? `<div style="color:var(--muted); font-size:11.5px;">${escapeHtml(r.description)}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>`
+          : '<div style="margin-top:8px; color:var(--muted);">Bu hesapta herkese açık repo bulunamadı.</div>';
+
+        box.style.display = 'block';
+        box.innerHTML = `
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+            <img src="${escapeHtml(gh.avatarUrl)}" alt="${escapeHtml(gh.username)}" style="width:42px; height:42px; border-radius:10px; border:1px solid var(--hairline);">
+            <div>
+              <strong>${escapeHtml(gh.name)}</strong> (@${escapeHtml(gh.username)})<br>
+              <span style="color:var(--muted);">${gh.publicRepos} açık repo • ${gh.followers} takipçi • ${gh.totalStars} yıldız</span><br>
+              <a href="${escapeHtml(gh.profileUrl)}" target="_blank" style="color:var(--mis-blue-700); text-decoration:underline;">GitHub Profilini Aç ↗</a>
+            </div>
+          </div>
+          ${gh.bio ? `<div style="margin-bottom:6px;"><strong>Bio:</strong> ${escapeHtml(gh.bio)}</div>` : ''}
+          ${gh.location ? `<div style="margin-bottom:6px;"><strong>Konum:</strong> ${escapeHtml(gh.location)}</div>` : ''}
+          <div><strong>Çekilen Diller (Yetkinlikler):</strong> ${escapeHtml((gh.extractedSkills || []).join(', ') || 'Repo dili bulunamadı')}</div>
+          ${reposHtml}
+        `;
+        showToast(json.message);
+        await loadRecommendedJobs();
+      } catch (err) {
+        box.style.display = 'block';
+        box.innerHTML = `<div style="color:#B91C1C; font-weight:600;">Hata: ${escapeHtml(err.message)}</div>`;
+        showToast('GitHub hatası: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "GitHub'dan Çek";
       }
     }
 

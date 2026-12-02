@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Alumni Tracker — OpenStreetMap Nominatim API ile Etkileşimli Mezun ve Kariyer Haritası">
+  <title>Mezun &amp; Kariyer Haritası | Alumni Tracker — İÜ İktisat &amp; YBS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    .map-hero {
+      background: var(--espresso);
+      color: var(--paper);
+      padding: 36px 0 32px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .map-hero-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .map-hero h1 {
+      font-size: 30px;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin: 6px 0;
+    }
+
+    .map-hero p {
+      font-size: 14px;
+      color: rgba(241, 239, 230, 0.78);
+      max-width: 640px;
+    }
+
+    .map-kpi-strip {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .map-kpi {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 10px 16px;
+      min-width: 130px;
+    }
+
+    .map-kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--mis-yellow);
+    }
+
+    .map-kpi-lbl {
+      font-size: 11.5px;
+      color: rgba(241,239,230,0.75);
+    }
+
+    .map-main {
+      padding: 28px 0 72px;
+    }
+
+    .map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      padding: 14px 18px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-pill {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      border: 1px solid var(--hairline);
+      background: #FAF9F5;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .map-pill.active {
+      background: var(--espresso);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .geo-search-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .geo-input {
+      padding: 8px 14px;
+      border: 1.5px solid var(--hairline);
+      border-radius: 9999px;
+      font-size: 13px;
+      font-family: inherit;
+      min-width: 220px;
+    }
+
+    #alumniMap {
+      width: 100%;
+      height: 540px;
+      border-radius: 22px;
+      border: 1.5px solid var(--hairline);
+      box-shadow: var(--shadow-sm);
+      z-index: 1;
+    }
+
+    .legend-bar {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--body);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== Unified Top Navigation ==================== -->
+  <nav class="navbar" id="navbar">
+    <div class="container">
+      <a href="/" class="navbar-brand">
+        <div class="mis-2x2-mark" aria-hidden="true">
+          <span class="c-blue">M</span><span class="c-green">2</span>
+          <span class="c-yellow">I</span><span class="c-black">S</span>
+        </div>
+        <span>AlumniTracker</span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="/">Ana Sayfa</a></li>
+      </ul>
+
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== Espresso Map Hero ==================== -->
+  <header class="map-hero">
+    <div class="container">
+      <div class="map-hero-row">
+        <div>
+          <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--mis-yellow);">
+            OpenStreetMap Nominatim Geocoding API
+          </div>
+          <h1>Mezun ve Kariyer Haritası</h1>
+          <p>İstanbul Üniversitesi İktisat Fakültesi YBS mezunlarının çalıştığı şehirler ve aktif kariyer ilanlarının coğrafi dağılımı.</p>
+        </div>
+        <div class="map-kpi-strip">
+          <div class="map-kpi">
+            <div class="map-kpi-val tabular-nums" id="kpiAlumni">—</div>
+            <div class="map-kpi-lbl">Haritalanan Mezun</div>
+          </div>
+          <div class="map-kpi">
+            <div class="map-kpi-val tabular-nums" id="kpiCities">—</div>
+            <div class="map-kpi-lbl">Mezun Şehri</div>
+          </div>
+          <div class="map-kpi">
+            <div class="map-kpi-val tabular-nums" id="kpiJobs">—</div>
+            <div class="map-kpi-lbl">Konumlu İlan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== Map Workspace ==================== -->
+  <main class="map-main">
+    <div class="container">
+      <div class="map-toolbar">
+        <div class="filter-pills">
+          <button type="button" class="map-pill active" onclick="setLayer('all', this)">Tümü</button>
+          <button type="button" class="map-pill" onclick="setLayer('alumni', this)">Yalnızca Mezunlar</button>
+          <button type="button" class="map-pill" onclick="setLayer('jobs', this)">Yalnızca İş İlanları</button>
+        </div>
+        <form class="geo-search-form" onsubmit="searchCityOnMap(event)">
+          <input class="geo-input" id="geoQuery" type="text" placeholder="Nominatim ile şehir/ülke ara (örn: Berlin)...">
+          <button type="submit" class="btn-ch-yellow" style="padding:8px 18px; font-size:13px;">Konuma Git</button>
+        </form>
+      </div>
+
+      <div id="alumniMap"></div>
+
+      <div class="legend-bar">
+        <span><span class="dot" style="background:#0B7A3B;"></span>Mezun Kümesi (Şehir Bazlı)</span>
+        <span><span class="dot" style="background:#0284C7;"></span>Aktif İş İlanları</span>
+        <span style="margin-left:auto; font-size:12px; color:var(--muted);" id="geoStatus">OpenStreetMap Nominatim API hazır</span>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const mobileToggle = document.getElementById('mobileToggle');
+    const navLinks = document.getElementById('navLinks');
+    if (mobileToggle && navLinks) {
+      mobileToggle.addEventListener('click', () => navLinks.classList.toggle('active'));
+    }
+
+    const map = L.map('alumniMap').setView([41.0082, 28.9784], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const alumniLayer = L.layerGroup().addTo(map);
+    const jobsLayer = L.layerGroup().addTo(map);
+    let searchMarker = null;
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function setLayer(mode, btn) {
+      document.querySelectorAll('.map-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (mode === 'all') {
+        if (!map.hasLayer(alumniLayer)) alumniLayer.addTo(map);
+        if (!map.hasLayer(jobsLayer)) jobsLayer.addTo(map);
+      } else if (mode === 'alumni') {
+        if (!map.hasLayer(alumniLayer)) alumniLayer.addTo(map);
+        if (map.hasLayer(jobsLayer)) map.removeLayer(jobsLayer);
+      } else {
+        if (map.hasLayer(alumniLayer)) map.removeLayer(alumniLayer);
+        if (!map.hasLayer(jobsLayer)) jobsLayer.addTo(map);
+      }
+    }
+
+    async function loadMapData() {
+      try {
+        const res = await fetch('/api/integrations/map-data');
+        const json = await res.json();
+        if (!json.success) return;
+
+        document.getElementById('kpiAlumni').textContent = json.summary.totalAlumniMapped;
+        document.getElementById('kpiCities').textContent = json.summary.alumniLocations;
+        document.getElementById('kpiJobs').textContent = json.summary.totalJobsMapped;
+
+        (json.alumniPoints || []).forEach(p => {
+          const membersHtml = p.members.slice(0, 6).map(m =>
+            `<div style="margin-top:4px; font-size:12px;"><strong>${escapeHtml(m.name)}</strong> — ${escapeHtml(m.role || 'Mezun')} (${escapeHtml(m.company || 'İÜ')})</div>`
+          ).join('');
+          const more = p.members.length > 6 ? `<div style="margin-top:4px; font-size:11px; color:#6E6A61;">+${p.members.length - 6} mezun daha</div>` : '';
+
+          L.circleMarker([p.lat, p.lon], {
+            radius: Math.min(22, 8 + p.count * 1.4),
+            fillColor: '#0B7A3B',
+            color: '#0A0A0A',
+            weight: 1.5,
+            fillOpacity: 0.85
+          })
+            .bindPopup(`<div style="min-width:200px;"><strong>${escapeHtml(p.label)}</strong> (${p.count} Mezun)${membersHtml}${more}</div>`)
+            .addTo(alumniLayer);
+        });
+
+        (json.jobPoints || []).forEach(p => {
+          const jobsHtml = p.jobs.slice(0, 5).map(j =>
+            `<div style="margin-top:4px; font-size:12px;"><a href="/jobs/${j.id}" style="color:#0284C7; font-weight:700;">${escapeHtml(j.title)}</a> — ${escapeHtml(j.companyName)}</div>`
+          ).join('');
+
+          L.circleMarker([p.lat + 0.08, p.lon + 0.08], {
+            radius: Math.min(18, 7 + p.count * 1.5),
+            fillColor: '#0284C7',
+            color: '#0A0A0A',
+            weight: 1.5,
+            fillOpacity: 0.85
+          })
+            .bindPopup(`<div style="min-width:200px;"><strong>${escapeHtml(p.label)}</strong> (${p.count} Aktif İlan)${jobsHtml}</div>`)
+            .addTo(jobsLayer);
+        });
+      } catch (err) {
+        document.getElementById('geoStatus').textContent = 'Harita verileri yüklenemedi: ' + err.message;
+      }
+    }
+
+    async function searchCityOnMap(e) {
+      e.preventDefault();
+      const q = document.getElementById('geoQuery').value.trim();
+      if (!q) return;
+      const status = document.getElementById('geoStatus');
+      status.textContent = `Nominatim API sorgulanıyor: "${q}"...`;
+      try {
+        const res = await fetch(`/api/integrations/geocode?q=${encodeURIComponent(q)}`);
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          status.textContent = json.error || 'Konum bulunamadı.';
+          return;
+        }
+        const { lat, lon, displayName } = json.data;
+        if (searchMarker) map.removeLayer(searchMarker);
+        searchMarker = L.marker([lat, lon]).addTo(map).bindPopup(`<strong>${escapeHtml(displayName)}</strong>`).openPopup();
+        map.setView([lat, lon], 10);
+        status.textContent = `Bulundu: ${displayName} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+      } catch (err) {
+        status.textContent = 'Geocoding hatası: ' + err.message;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadMapData);
+  </script>
+  <script src="/js/auth-nav.js"></script>
+</body>
+</html>

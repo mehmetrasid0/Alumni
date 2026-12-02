@@ -245,11 +245,11 @@ function getNavigationByRole(user) {
     return [
       { label: 'Ana Sayfa', href: '/' },
       { label: 'Mezunlar', href: '/users' },
+      { label: 'Harita', href: '/map' },
       { label: 'Kariyer', href: '/jobs' },
       { label: 'Başvurular', href: '/applications' },
       { label: 'Duyurular', href: '/announcements' },
       { label: 'Profilim', href: '/profile' },
-      { label: 'Swagger API', href: '/api/swagger', target: '_blank' },
       { label: 'Yönetim Paneli', href: '/admin', isCta: true }
     ];
   }
@@ -258,8 +258,8 @@ function getNavigationByRole(user) {
     return [
       { label: 'Ana Sayfa', href: '/' },
       { label: 'Mezunlar', href: '/users' },
+      { label: 'Harita', href: '/map' },
       { label: 'Kariyer', href: '/jobs' },
-      { label: 'İlan Ekle', href: '/jobs/create' },
       { label: 'Başvurular', href: '/applications' },
       { label: 'Duyurular', href: '/announcements' },
       { label: 'Profilim', href: '/profile' },
@@ -271,10 +271,10 @@ function getNavigationByRole(user) {
     return [
       { label: 'Ana Sayfa', href: '/' },
       { label: 'Mezunlar', href: '/users' },
+      { label: 'Harita', href: '/map' },
       { label: 'Kariyer', href: '/jobs' },
       { label: 'Başvurularım', href: '/applications' },
       { label: 'Duyurular', href: '/announcements' },
-      { label: 'Hakkında', href: '/about' },
       { label: 'Profilim', href: '/profile', isCta: true }
     ];
   }
@@ -283,6 +283,7 @@ function getNavigationByRole(user) {
   return [
     { label: 'Ana Sayfa', href: '/' },
     { label: 'Mezunlar', href: '/users' },
+    { label: 'Harita', href: '/map' },
     { label: 'Kariyer', href: '/jobs' },
     { label: 'Duyurular', href: '/announcements' },
     { label: 'Hakkında', href: '/about' },
