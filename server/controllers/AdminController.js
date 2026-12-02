@@ -13,6 +13,7 @@ const path = require('path');
 const db = require('../db');
 const User = require('../models/User');
 const { errorLogPath } = require('../middleware/logger');
+const mailService = require('../services/mailService');
 
 const ALLOWED_ROLES = ['alumni', 'coordinator', 'admin'];
 
@@ -120,6 +121,12 @@ class AdminController {
       );
 
       const updated = await User.findById(targetUser.userId);
+
+      // Dispatch non-blocking RBAC role change notice via Mailtrap API
+      mailService.sendRoleChangeEmail(updated, normalizedRole).catch((mailErr) => {
+        console.error('[AdminController.updateUserRole] Mailtrap notification failed:', mailErr.message);
+      });
+
       return res.status(200).json({
         success: true,
         message: `Role for ${updated.email} updated to '${normalizedRole}'`,
@@ -356,6 +363,169 @@ class AdminController {
         success: false,
         error: err.message || 'Failed to read error logs'
       });
+    }
+  }
+
+  /**
+   * [GET /api/admin/mail/status]
+   * Inspect active Mailtrap API provider settings (without exposing secrets).
+   */
+  async getMailStatus(req, res) {
+    return res.status(200).json({
+      success: true,
+      data: mailService.getStatus()
+    });
+  }
+
+  /**
+   * [POST /api/admin/mail/test]
+   * Send a diagnostic test email through the Mailtrap API provider.
+   */
+  async sendTestMail(req, res) {
+    try {
+      const targetEmail = (req.body && req.body.to) || (req.authUser && req.authUser.email);
+      if (!targetEmail) {
+        return res.status(400).json({ success: false, error: 'Recipient email (to) is required' });
+      }
+
+      const result = await mailService.sendMail({
+        to: targetEmail,
+        subject: (req.body && req.body.subject) || 'Alumni Tracker — Mailtrap API Test',
+        text: (req.body && req.body.text) || 'This diagnostic message confirms Mailtrap API integration for Alumni Tracker (IU YBS).',
+        category: 'Admin Diagnostic'
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: result.sent ? 'Test email dispatched via Mailtrap API' : 'Mailtrap API not configured; logged to mail.logs',
+        data: result
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 502).json({
+        success: false,
+        error: err.message || 'Mailtrap dispatch failed'
+      });
+    }
+  }
+
+  /**
+   * [POST /api/admin/mail/send]
+   * Send a custom email from the Admin Panel to a single user/email or by RBAC role group.
+   */
+  async sendCustomMail(req, res) {
+    try {
+      const body = req.body || {};
+      const targetType = String(body.targetType || 'single').trim().toLowerCase();
+      const subject = body.subject ? String(body.subject).trim() : '';
+      const text = body.text ? String(body.text).trim() : '';
+      const category = body.category ? String(body.category).trim() : 'Admin Broadcast';
+
+      if (!subject || !text) {
+        return res.status(400).json({
+          success: false,
+          error: 'Konu (subject) ve mesaj içeriği (text) zorunludur.'
+        });
+      }
+
+      let recipients = [];
+      if (targetType === 'role') {
+        const targetRole = String(body.role || 'all').trim().toLowerCase();
+        const sql = targetRole === 'all'
+          ? `SELECT u.email, COALESCE(p.full_name, u.email) AS name FROM users u LEFT JOIN alumni_profiles p ON p.user_id = u.id ORDER BY u.created_at DESC`
+          : `SELECT u.email, COALESCE(p.full_name, u.email) AS name FROM users u LEFT JOIN alumni_profiles p ON p.user_id = u.id WHERE u.role = $1 ORDER BY u.created_at DESC`;
+        const qRes = targetRole === 'all' ? await db.query(sql) : await db.query(sql, [targetRole]);
+        recipients = qRes.rows;
+      } else {
+        const toEmail = body.to ? String(body.to).trim() : '';
+        if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
+          return res.status(400).json({
+            success: false,
+            error: 'Lütfen geçerli bir alıcı e-posta adresi giriniz.'
+          });
+        }
+        recipients = [{ email: toEmail, name: body.toName || toEmail }];
+      }
+
+      if (recipients.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Seçilen hedef grupta kayıtlı kullanıcı bulunamadı.'
+        });
+      }
+
+      const escapedHtml = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+
+      const html = `
+        <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #0284C7; margin-bottom: 6px;">İstanbul Üniversitesi • İktisat Fakültesi • YBS</div>
+          <h2 style="margin: 0 0 14px 0; color: #2B2924;">${subject.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</h2>
+          <div style="background: #FFFFFF; padding: 16px; border-radius: 10px; border: 1px solid #EAE7DD; line-height: 1.65; font-size: 14px;">
+            ${escapedHtml}
+          </div>
+          <p style="font-size: 12px; color: #6E6A61; margin-top: 16px;">Bu e-posta Alumni Tracker Yönetim Paneli üzerinden gönderilmiştir.</p>
+        </div>
+      `;
+
+      const results = [];
+      let sentCount = 0;
+      let failedCount = 0;
+
+      for (const r of recipients) {
+        try {
+          const out = await mailService.sendMail({
+            to: r.email,
+            toName: r.name,
+            subject,
+            text,
+            html,
+            category
+          });
+          if (out.sent) sentCount++;
+          results.push({ email: r.email, sent: Boolean(out.sent), skipped: Boolean(out.skipped), response: out.response || out.reason });
+        } catch (sendErr) {
+          failedCount++;
+          results.push({ email: r.email, sent: false, error: sendErr.message });
+        }
+      }
+
+      const allFailed = sentCount === 0 && failedCount > 0;
+      return res.status(allFailed ? 502 : 200).json({
+        success: !allFailed,
+        message: `${sentCount} alıcıya gönderildi${failedCount > 0 ? `, ${failedCount} başarısız` : ''}.`,
+        summary: { total: recipients.length, sentCount, failedCount },
+        results
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 500).json({
+        success: false,
+        error: err.message || 'E-posta gönderimi sırasında hata oluştu.'
+      });
+    }
+  }
+
+  /**
+   * [GET /api/admin/mail/logs]
+   * Stream recent Mailtrap dispatch audit records from server/logs/mail.logs.
+   */
+  async getMailLogs(req, res) {
+    try {
+      const mailLogPath = path.join(__dirname, '..', 'logs', 'mail.logs');
+      if (!fs.existsSync(mailLogPath)) {
+        return res.status(200).json({ success: true, count: 0, entries: [] });
+      }
+      const lines = fs.readFileSync(mailLogPath, 'utf8')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .slice(-30)
+        .reverse();
+      return res.status(200).json({ success: true, count: lines.length, entries: lines });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message || 'Mail logları okunamadı' });
     }
   }
 }

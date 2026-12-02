@@ -424,7 +424,7 @@
               <!-- Step 1: Account & Authorization -->
               <div class="form-section-title">
                 <span>Hesap ve Yetkilendirme Bilgileri</span>
-                <span class="step-tag">Adım 1 / 2</span>
+                <span class="step-tag">Adım 1 / 3</span>
               </div>
 
               <div class="form-grid-2">
@@ -478,7 +478,7 @@
               <!-- Step 2: Academic & Career -->
               <div class="form-section-title" style="margin-top: 28px;">
                 <span>Akademik ve Kariyer Profili</span>
-                <span class="step-tag">Adım 2 / 2</span>
+                <span class="step-tag">Adım 2 / 3</span>
               </div>
 
               <div class="form-grid-2">
@@ -538,11 +538,47 @@
                 </div>
               </div>
 
+              <!-- Step 3: Email OTP Verification via Mailtrap -->
+              <div class="form-section-title" style="margin-top: 10px;">
+                <span>E-posta Doğrulama (Mailtrap OTP)</span>
+                <span class="step-tag">Adım 3 / 3</span>
+              </div>
+
+              <div style="background: #FAF9F5; border: 1px solid var(--hairline); border-radius: 16px; padding: 16px 18px; margin-bottom: 18px;">
+                <p style="font-size: 13px; color: var(--body); margin-bottom: 12px;">
+                  Kaydı tamamlamak için yukarıda yazdığınız e-posta adresine <strong>6 haneli doğrulama kodu</strong> gönderin ve gelen kodu aşağıya girin.
+                </p>
+                <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                  <div class="form-group" style="flex: 1; min-width: 180px; margin-bottom: 0;">
+                    <label for="verificationCode">Doğrulama Kodu <span class="req">*</span></label>
+                    <input type="text" id="verificationCode" name="verificationCode" class="form-control tabular-nums" inputmode="numeric" maxlength="6" placeholder="6 haneli kod (örn: 482910)" required style="letter-spacing: 0.22em; font-weight: 700;">
+                  </div>
+                  <button type="button" id="sendCodeBtn" onclick="requestVerificationCode()" class="btn-ch-white" style="height: 44px; padding: 0 18px; white-space: nowrap;">
+                    Doğrulama Kodu Gönder
+                  </button>
+                </div>
+                <div id="codeStatusMsg" style="display: none; margin-top: 10px; font-size: 12.5px; font-weight: 600;"></div>
+              </div>
+
               <div class="submit-bar">
                 <span class="submit-note">Kayıt olarak <a href="/users" style="text-decoration: underline; font-weight: 600;">Mezun Dizini</a> görüntülenebilirliğini onaylarsınız.</span>
-                <button type="submit" id="submitBtn" class="btn-ch-yellow">Kaydı Tamamla</button>
+                <button type="submit" id="submitBtn" class="btn-ch-yellow">Doğrula ve Kaydı Tamamla</button>
               </div>
             </form>
+
+            <div style="display:flex; align-items:center; gap:12px; margin:22px 0 14px;">
+              <div style="flex:1; height:1px; background:var(--hairline);"></div>
+              <span style="font-size:12px; font-weight:600; color:var(--muted);">veya tek tıkla sosyal hesapla kayıt ol</span>
+              <div style="flex:1; height:1px; background:var(--hairline);"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <a href="/auth/google" class="btn-ch-white" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 14px; font-size:13.5px; text-decoration:none;">
+                <span>Google ile Devam Et</span>
+              </a>
+              <a href="/auth/github" class="btn-ch-white" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 14px; font-size:13.5px; text-decoration:none; background:#2B2924; color:#FFFFFF; border-color:#0A0A0A;">
+                <span>GitHub ile Devam Et</span>
+              </a>
+            </div>
           </div>
 
           <!-- Success Confirmation View -->
@@ -657,6 +693,64 @@
       return femaleNames.includes(first) ? '/img/avatars/avatar-2.jpg' : '/img/avatars/avatar-1.jpg';
     }
 
+    let resendTimer = null;
+
+    async function requestVerificationCode() {
+      clearError();
+      const email = document.getElementById('email').value.trim();
+      const name = document.getElementById('fullName').value.trim();
+      const userRole = document.querySelector('input[name="userRole"]:checked').value;
+      const btn = document.getElementById('sendCodeBtn');
+      const statusEl = document.getElementById('codeStatusMsg');
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showError('Doğrulama kodu göndermek için önce geçerli bir e-posta adresi giriniz.');
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Gönderiliyor...';
+      statusEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/users/register/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, name, userRole })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showError(data.error || 'Doğrulama kodu gönderilemedi.');
+          btn.disabled = false;
+          btn.textContent = 'Doğrulama Kodu Gönder';
+          return;
+        }
+
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#0B7A3B';
+        statusEl.textContent = data.message || 'Doğrulama kodu e-posta adresinize gönderildi.';
+        document.getElementById('verificationCode').focus();
+
+        let seconds = 45;
+        if (resendTimer) clearInterval(resendTimer);
+        btn.textContent = `Tekrar Gönder (${seconds}s)`;
+        resendTimer = setInterval(() => {
+          seconds -= 1;
+          if (seconds <= 0) {
+            clearInterval(resendTimer);
+            btn.disabled = false;
+            btn.textContent = 'Kodu Tekrar Gönder';
+          } else {
+            btn.textContent = `Tekrar Gönder (${seconds}s)`;
+          }
+        }, 1000);
+      } catch (err) {
+        showError('Sunucuya bağlanılamadı: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Doğrulama Kodu Gönder';
+      }
+    }
+
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       clearError();
@@ -674,6 +768,7 @@
       const role = document.getElementById('roleTitle').value.trim();
       const city = document.getElementById('city').value.trim();
       const skills = document.getElementById('skills').value.trim();
+      const verificationCode = document.getElementById('verificationCode').value.trim();
 
       if (!fullName || fullName.length < 2) {
         return showError('Lütfen geçerli bir ad soyad giriniz.');
@@ -687,10 +782,13 @@
       if (password !== confirmPassword) {
         return showError('Girdiğiniz şifreler birbiriyle eşleşmiyor.');
       }
+      if (!/^\d{6}$/.test(verificationCode)) {
+        return showError('Lütfen e-posta adresinize gelen 6 haneli doğrulama kodunu giriniz.');
+      }
 
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Kaydediliyor...';
+      submitBtn.textContent = 'Doğrulanıyor ve Kaydediliyor...';
 
       const payload = {
         name: fullName,
@@ -703,7 +801,8 @@
         company: company || null,
         role: role || 'Mezun',
         city: city || 'İstanbul',
-        skills
+        skills,
+        verificationCode
       };
       if (studentId) payload.studentId = studentId;
 
@@ -737,7 +836,7 @@
         showError('Sunucuya bağlanılamadı: ' + err.message);
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Kaydı Tamamla';
+        submitBtn.textContent = 'Doğrula ve Kaydı Tamamla';
       }
     });
 

@@ -22,7 +22,10 @@ const {
  */
 
 // Authentication & Session Endpoints (Public / Session-Aware)
+router.post('/register/send-code', upload.none(), (req, res) => ApiUserController.sendRegistrationCode(req, res));
 router.post('/register', upload.none(), (req, res) => ApiUserController.register(req, res));
+router.post('/forgot-password', upload.none(), (req, res) => ApiUserController.forgotPassword(req, res));
+router.post('/reset-password', upload.none(), (req, res) => ApiUserController.resetPassword(req, res));
 router.post('/login', upload.none(), (req, res) => ApiUserController.login(req, res));
 router.post('/logout', (req, res) => ApiUserController.logout(req, res));
 router.get('/me', (req, res) => ApiUserController.me(req, res));

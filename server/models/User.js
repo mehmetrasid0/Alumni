@@ -64,6 +64,8 @@ function formatUser(row) {
     linkedin_url: row.linkedin_url || null,
     phone: row.phone || null,
     bio: row.bio || null,
+    avatarUrl: row.avatar_url || null,
+    avatar_url: row.avatar_url || null,
     skills: parsedSkills,
     userRole: row.user_role || row.role || 'alumni',
     createdAt: row.profile_created_at || row.created_at || new Date().toISOString(),
@@ -144,6 +146,7 @@ class UserModel {
         p.linkedin_url,
         p.phone,
         p.bio,
+        p.avatar_url,
         p.skills,
         p.created_at AS profile_created_at,
         p.updated_at,
@@ -179,7 +182,7 @@ class UserModel {
         SELECT 
           p.id AS profile_id, p.id, u.id AS user_id, p.student_id, p.full_name,
           p.department, p.graduation_year, p.degree, p.current_company,
-          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio,
+          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
           p.skills, p.created_at AS profile_created_at, p.updated_at,
           u.email, u.role AS user_role
         FROM users u
@@ -194,7 +197,7 @@ class UserModel {
         SELECT 
           p.id AS profile_id, p.id, p.user_id, p.student_id, p.full_name,
           p.department, p.graduation_year, p.degree, p.current_company,
-          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio,
+          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
           p.skills, p.created_at AS profile_created_at, p.updated_at,
           u.email, u.role AS user_role
         FROM alumni_profiles p
@@ -222,7 +225,7 @@ class UserModel {
       SELECT 
         p.id AS profile_id, p.id, p.user_id, p.student_id, p.full_name,
         p.department, p.graduation_year, p.degree, p.current_company,
-        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio,
+        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
         p.skills, p.created_at AS profile_created_at, p.updated_at,
         u.email, u.role AS user_role
       FROM users u
@@ -248,7 +251,7 @@ class UserModel {
       SELECT 
         p.id AS profile_id, p.id, u.id AS user_id, p.student_id, p.full_name,
         p.department, p.graduation_year, p.degree, p.current_company,
-        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio,
+        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
         p.skills, p.created_at AS profile_created_at, p.updated_at,
         u.email, u.role AS user_role
       FROM users u
@@ -482,6 +485,31 @@ class UserModel {
     } finally {
       client.release();
     }
+  }
+
+  /**
+   * Update an existing user's bcrypt password hash in PostgreSQL via pgcrypto.
+   * @param {string} email
+   * @param {string} newPassword
+   * @returns {Promise<Object|null>}
+   */
+  async updatePasswordByEmail(email, newPassword) {
+    if (!email || !newPassword || String(newPassword).length < 6) {
+      const err = new Error('Password must be at least 6 characters long');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const res = await db.query(
+      `UPDATE users
+       SET password_hash = crypt($1, gen_salt('bf', 10)),
+           updated_at = CURRENT_TIMESTAMP
+       WHERE LOWER(email) = LOWER($2)
+       RETURNING id, email, role`,
+      [String(newPassword), String(email).trim()]
+    );
+
+    return res.rows.length > 0 ? res.rows[0] : null;
   }
 
   // ==========================================================================

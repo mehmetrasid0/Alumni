@@ -441,6 +441,7 @@
         <button type="button" class="tab-btn" onclick="switchTab('announcements', this)">Duyurular &amp; Tarihler</button>
         <button type="button" class="tab-btn" onclick="switchTab('jobs', this)">İlanlar &amp; Son Başvuru</button>
         <button type="button" class="tab-btn" onclick="switchTab('applications', this)">Başvurular &amp; Süreç</button>
+        <button type="button" class="tab-btn" onclick="switchTab('mail', this)">E-posta (Mailtrap)</button>
         <button type="button" class="tab-btn" onclick="switchTab('logs', this)">Güvenlik &amp; Hata Günlüğü</button>
       </div>
 
@@ -544,7 +545,118 @@
         </div>
       </section>
 
-      <!-- TAB 5: LOGS -->
+      <!-- TAB 5: MAILTRAP TEST -->
+      <section class="tab-pane" id="tab-mail">
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Mailtrap API E-posta Sağlayıcısı &amp; Test Gönderimi</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm" onclick="loadMailStatus()">Durumu Yenile</button>
+              <a href="https://mailtrap.io/sending/email_logs" target="_blank" class="btn-sm primary" style="text-decoration:none;">Mailtrap Logları ↗</a>
+            </div>
+          </div>
+
+          <div style="padding: 24px;">
+            <!-- Live Provider Status -->
+            <div id="mailStatusBox" style="background:#FAF9F5; border:1px solid var(--hairline); border-radius:16px; padding:18px 20px; margin-bottom:22px; display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
+              <div>
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted);">Sağlayıcı</div>
+                <div style="font-size:15px; font-weight:700; color:var(--ink); margin-top:3px;" id="msProvider">—</div>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted);">Ortam / Mod</div>
+                <div style="font-size:15px; font-weight:700; color:var(--ink); margin-top:3px;" id="msMode">—</div>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted);">Bağlantı Durumu</div>
+                <div style="margin-top:4px;" id="msConfigured">—</div>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted);">Gönderici (From)</div>
+                <div style="font-size:13px; font-weight:600; color:var(--body); margin-top:4px;" id="msFrom">—</div>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted);">Hedef Mailtrap API Endpoint</div>
+                <div style="font-size:12.5px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color:var(--body); margin-top:3px;" id="msEndpoint">—</div>
+              </div>
+            </div>
+
+            <!-- Admin Mail Composer Form -->
+            <form id="mailTestForm" onsubmit="handleSendAdminMail(event)" style="max-width: 740px;">
+              <div class="field-grid">
+                <div class="field-group">
+                  <label for="mailTargetType">Gönderim Hedefi</label>
+                  <select class="field-input" id="mailTargetType" onchange="toggleMailTargetFields()">
+                    <option value="single">Tek Alıcı (Özel E-posta / Kullanıcı Seç)</option>
+                    <option value="role">Toplu Gönderim (Role Göre)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="mailCategory">Kategori</label>
+                  <select class="field-input" id="mailCategory">
+                    <option value="Admin Notification">Yönetim Bildirimi</option>
+                    <option value="Campus Announcement">Kampüs Duyurusu</option>
+                    <option value="Career Opportunity">Kariyer Fırsatı</option>
+                    <option value="Alumni Event">Mezun Etkinliği</option>
+                  </select>
+                </div>
+
+                <div class="field-group" id="mailUserPickerWrap">
+                  <label for="mailUserSelect">Kayıtlı Kullanıcıdan Seç (Opsiyonel)</label>
+                  <select class="field-input" id="mailUserSelect" onchange="pickUserForMail()">
+                    <option value="">-- Manuel e-posta girin --</option>
+                  </select>
+                </div>
+                <div class="field-group" id="mailToWrap">
+                  <label for="mailTo">Alıcı E-posta Adresi (To)</label>
+                  <input class="field-input" id="mailTo" name="to" type="email" placeholder="mehmetrasid19@gmail.com">
+                </div>
+
+                <div class="field-group full" id="mailRoleWrap" style="display:none;">
+                  <label for="mailTargetRole">Hedef Rol Grubu</label>
+                  <select class="field-input" id="mailTargetRole">
+                    <option value="admin">Yalnızca Yöneticiler (admin)</option>
+                    <option value="coordinator">Koordinatörler (coordinator)</option>
+                    <option value="alumni">Mezunlar (alumni)</option>
+                    <option value="all">Tüm Kayıtlı Kullanıcılar</option>
+                  </select>
+                </div>
+
+                <div class="field-group full">
+                  <label for="mailSubject">Konu (Subject)</label>
+                  <input class="field-input" id="mailSubject" name="subject" type="text" required value="Alumni Tracker — Yönetim Bilgilendirmesi">
+                </div>
+                <div class="field-group full">
+                  <label for="mailText">Mesaj İçeriği</label>
+                  <textarea class="field-input" id="mailText" name="text" rows="5" required>Merhaba,
+
+İstanbul Üniversitesi İktisat Fakültesi YBS Alumni Tracker platformundan bilgilendirme mesajınız var.
+
+İyi çalışmalar dileriz.</textarea>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:6px;">
+                <button type="submit" class="btn-sm primary" id="mailSendBtn" style="padding:10px 24px; font-size:13.5px;">E-posta Gönder</button>
+                <span style="font-size:12.5px; color:var(--muted);">Demo domainde (`hello@demomailtrap.co`) yalnızca kayıtlı Mailtrap hesap e-postanıza canlı teslimat yapılır.</span>
+              </div>
+            </form>
+
+            <!-- Dispatch Response Output -->
+            <div id="mailResultBox" style="display:none; margin-top:20px; padding:14px 16px; border-radius:14px; font-size:13px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space:pre-wrap;"></div>
+
+            <!-- Mail Audit History -->
+            <div style="margin-top: 28px; border-top: 1px solid var(--hairline); padding-top: 20px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="font-size:15px; font-weight:800; color:var(--ink);">Son Gönderim Kayıtları (logs/mail.logs)</h3>
+                <button type="button" class="btn-sm" onclick="loadMailLogs()">Geçmişi Yenile</button>
+              </div>
+              <div id="mailLogsBox" style="background:#FAF9F5; border:1px solid var(--hairline); border-radius:14px; max-height:240px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: LOGS -->
       <section class="tab-pane" id="tab-logs">
         <div class="panel-card">
           <div class="panel-toolbar">
@@ -635,6 +747,10 @@
       btn.classList.add('active');
       document.getElementById(`tab-${name}`).classList.add('active');
       if (name === 'logs') loadLogs();
+      if (name === 'mail') {
+        loadMailStatus();
+        loadMailLogs();
+      }
     }
 
     async function apiFetch(url, options = {}) {
@@ -667,6 +783,10 @@
 
         document.getElementById('actorName').textContent = ov.actor.name || ov.actor.email;
         document.getElementById('actorEmail').textContent = `${ov.actor.email} (${ov.actor.userRole})`;
+        const mailToInput = document.getElementById('mailTo');
+        if (mailToInput && !mailToInput.value && ov.actor.email) {
+          mailToInput.value = ov.actor.email;
+        }
 
         const d = ov.data;
         document.getElementById('kpiUsers').textContent = d.users.total;
@@ -686,6 +806,7 @@
         state.applications = apps.data || [];
 
         renderUsersTable();
+        populateMailUserDropdown();
         renderAnnouncementsTable();
         renderJobsTable();
         renderAppsTable();
@@ -729,6 +850,7 @@
             </td>
             <td>
               <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-sm" onclick="composeMailTo('${escapeHtml(u.email)}', '${escapeHtml(u.name)}')">Mail</button>
                 <button type="button" class="btn-sm" onclick="openEditUserModal('${uid}')">Düzenle / Tarih</button>
                 <button type="button" class="btn-sm danger" onclick="deleteRecord('users', '${uid}', '${escapeHtml(u.email)}')">Sil</button>
               </div>
@@ -1051,6 +1173,111 @@
         await loadAllData();
       } catch (err) {
         showToast('Güncelleme hatası: ' + err.message);
+      }
+    }
+
+    async function loadMailStatus() {
+      try {
+        const res = await apiFetch('/api/admin/mail/status');
+        if (!res || !res.data) return;
+        const m = res.data;
+        document.getElementById('msProvider').textContent = (m.provider || 'mailtrap').toUpperCase();
+        document.getElementById('msMode').textContent = m.mode || 'live';
+        document.getElementById('msConfigured').innerHTML = m.configured
+          ? '<span class="badge badge-alumni">Aktif / Yapılandırıldı</span>'
+          : '<span class="badge badge-draft">Token Eksik (Fallback)</span>';
+        document.getElementById('msFrom').textContent = m.from ? `${m.from.name} <${m.from.email}>` : '—';
+        document.getElementById('msEndpoint').textContent = m.endpoint || '—';
+      } catch (err) {
+        showToast('Mailtrap durumu alınamadı: ' + err.message);
+      }
+    }
+
+    function populateMailUserDropdown() {
+      const sel = document.getElementById('mailUserSelect');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">-- Manuel e-posta girin --</option>' +
+        state.users.map(u => `<option value="${escapeHtml(u.email)}">${escapeHtml(u.name)} (${escapeHtml(u.email)} • ${escapeHtml(u.userRole)})</option>`).join('');
+    }
+
+    function pickUserForMail() {
+      const val = document.getElementById('mailUserSelect').value;
+      if (val) document.getElementById('mailTo').value = val;
+    }
+
+    function toggleMailTargetFields() {
+      const isRole = document.getElementById('mailTargetType').value === 'role';
+      document.getElementById('mailUserPickerWrap').style.display = isRole ? 'none' : 'block';
+      document.getElementById('mailToWrap').style.display = isRole ? 'none' : 'block';
+      document.getElementById('mailRoleWrap').style.display = isRole ? 'block' : 'none';
+    }
+
+    function composeMailTo(email, name) {
+      const mailTabBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.includes('Mailtrap'));
+      if (mailTabBtn) switchTab('mail', mailTabBtn);
+      document.getElementById('mailTargetType').value = 'single';
+      toggleMailTargetFields();
+      document.getElementById('mailTo').value = email;
+      document.getElementById('mailUserSelect').value = email;
+      document.getElementById('mailSubject').focus();
+      showToast(`${name} (${email}) için e-posta formu hazırlandı.`);
+    }
+
+    async function loadMailLogs() {
+      const box = document.getElementById('mailLogsBox');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/admin/mail/logs');
+        if (!res.entries || res.entries.length === 0) {
+          box.innerHTML = '<div style="padding:14px 16px; color:var(--muted); font-size:13px;">Henüz e-posta gönderim kaydı yok.</div>';
+          return;
+        }
+        box.innerHTML = res.entries.map(e => `<div class="log-entry" style="padding:9px 14px;">${escapeHtml(e)}</div>`).join('');
+      } catch (err) {
+        box.innerHTML = `<div style="padding:14px; color:#B91C1C; font-size:13px;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function handleSendAdminMail(e) {
+      e.preventDefault();
+      const btn = document.getElementById('mailSendBtn');
+      const resultBox = document.getElementById('mailResultBox');
+      btn.disabled = true;
+      btn.textContent = 'Gönderiliyor...';
+      resultBox.style.display = 'none';
+
+      try {
+        const targetType = document.getElementById('mailTargetType').value;
+        const payload = {
+          targetType,
+          to: document.getElementById('mailTo').value.trim(),
+          role: document.getElementById('mailTargetRole').value,
+          category: document.getElementById('mailCategory').value,
+          subject: document.getElementById('mailSubject').value.trim(),
+          text: document.getElementById('mailText').value.trim()
+        };
+        const res = await apiFetch('/api/admin/mail/send', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        resultBox.style.display = 'block';
+        resultBox.style.background = '#DCFCE7';
+        resultBox.style.border = '1px solid #86EFAC';
+        resultBox.style.color = '#14532D';
+        resultBox.textContent = JSON.stringify(res, null, 2);
+        showToast(res.message || 'E-posta gönderildi.');
+        loadMailLogs();
+      } catch (err) {
+        resultBox.style.display = 'block';
+        resultBox.style.background = '#FEF2F2';
+        resultBox.style.border = '1px solid #FCA5A5';
+        resultBox.style.color = '#991B1B';
+        resultBox.textContent = 'Hata: ' + err.message;
+        showToast('Gönderim hatası: ' + err.message);
+        loadMailLogs();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'E-posta Gönder';
       }
     }
 

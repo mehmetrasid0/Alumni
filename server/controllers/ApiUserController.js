@@ -10,6 +10,8 @@
 const User = require('../models/User');
 const { issueSessionCookie, clearSessionCookie } = require('../middleware/authSession');
 const { getNavigationByRole } = require('../middleware/authMiddleware');
+const mailService = require('../services/mailService');
+const verificationService = require('../services/verificationService');
 
 class ApiUserController {
   /**
@@ -61,12 +63,74 @@ class ApiUserController {
   }
 
   /**
+   * [POST /api/users/register/send-code]
+   * Issue a 6-digit OTP and dispatch it via Mailtrap API prior to registration.
+   */
+  async sendRegistrationCode(req, res) {
+    try {
+      const body = req.body || {};
+      const email = body.email ? String(body.email).trim().toLowerCase() : '';
+      const name = body.name ? String(body.name).trim() : '';
+      const requestedRole = (body.userRole || body.user_role || 'alumni').toString().trim().toLowerCase();
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Lütfen geçerli bir e-posta adresi giriniz.'
+        });
+      }
+
+      if (requestedRole === 'admin') {
+        return res.status(403).json({
+          success: false,
+          error: 'Self-registration as admin is forbidden by platform RBAC policy'
+        });
+      }
+
+      const existing = await User.findByEmail(email);
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          error: 'Bu e-posta adresi zaten sistemde kayıtlı.'
+        });
+      }
+
+      const issued = await verificationService.issueCode(email);
+      const mailResult = await mailService.sendVerificationCodeEmail(email, issued.code, name);
+
+      return res.status(200).json({
+        success: true,
+        message: mailResult && mailResult.sent
+          ? '6 haneli doğrulama kodu Mailtrap üzerinden e-posta adresinize gönderildi.'
+          : 'Doğrulama kodu oluşturuldu ancak Mailtrap API yapılandırılmadığı için gönderilemedi.',
+        expiresInSeconds: issued.expiresInSeconds,
+        mail: {
+          provider: mailResult?.provider || 'mailtrap',
+          mode: mailResult?.mode || 'live',
+          sent: Boolean(mailResult?.sent)
+        }
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 502).json({
+        success: false,
+        error: err.message || 'Doğrulama kodu gönderilirken bir hata oluştu.'
+      });
+    }
+  }
+
+  /**
    * [POST /api/users/register]
-   * Public self-registration endpoint enforcing password presence and RBAC role boundaries.
+   * Public self-registration endpoint enforcing email OTP verification, password presence, and RBAC boundaries.
    */
   async register(req, res) {
     try {
       const body = req.body || {};
+      if (!body.email || !String(body.email).trim()) {
+        return res.status(400).json({
+          success: false,
+          error: 'E-posta adresi zorunludur.'
+        });
+      }
       if (!body.password || String(body.password).length < 6) {
         return res.status(400).json({
           success: false,
@@ -82,6 +146,22 @@ class ApiUserController {
         });
       }
 
+      const verificationCode = body.verificationCode || body.verification_code || body.otp;
+      if (!verificationCode) {
+        return res.status(400).json({
+          success: false,
+          error: 'E-posta doğrulama kodu zorunludur. Önce doğrulama kodu isteyiniz.'
+        });
+      }
+
+      const check = await verificationService.verifyAndConsume(body.email, verificationCode);
+      if (!check.valid) {
+        return res.status(400).json({
+          success: false,
+          error: check.reason
+        });
+      }
+
       const skillsArray = typeof body.skills === 'string'
         ? body.skills.split(',').map(s => s.trim()).filter(Boolean)
         : (Array.isArray(body.skills) ? body.skills : []);
@@ -94,6 +174,11 @@ class ApiUserController {
 
       const token = issueSessionCookie(res, newUser);
 
+      // Dispatch non-blocking welcome email via Mailtrap API
+      mailService.sendWelcomeEmail(newUser).catch((mailErr) => {
+        console.error('[ApiUserController.register] Mailtrap notification failed:', mailErr.message);
+      });
+
       return res.status(201).json({
         success: true,
         message: 'Registration completed successfully',
@@ -104,6 +189,104 @@ class ApiUserController {
       return res.status(err.statusCode || 400).json({
         success: false,
         error: err.message
+      });
+    }
+  }
+
+  /**
+   * [POST /api/users/forgot-password]
+   * Public endpoint allowing any registered user to request a 6-digit password reset code via Mailtrap.
+   */
+  async forgotPassword(req, res) {
+    try {
+      const email = req.body && req.body.email ? String(req.body.email).trim().toLowerCase() : '';
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Lütfen geçerli bir e-posta adresi giriniz.'
+        });
+      }
+
+      const user = await User.findByEmail(email);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          error: 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.'
+        });
+      }
+
+      const issued = await verificationService.issueCode(email, 'password_reset');
+      const mailResult = await mailService.sendPasswordResetEmail(user.email, issued.code, user.name);
+
+      return res.status(200).json({
+        success: true,
+        message: mailResult && mailResult.sent
+          ? '6 haneli şifre yenileme kodu Mailtrap üzerinden e-posta adresinize gönderildi.'
+          : 'Şifre yenileme kodu oluşturuldu ancak Mailtrap API yapılandırılmadığı için gönderilemedi.',
+        expiresInSeconds: issued.expiresInSeconds,
+        mail: {
+          provider: mailResult?.provider || 'mailtrap',
+          mode: mailResult?.mode || 'live',
+          sent: Boolean(mailResult?.sent)
+        }
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 502).json({
+        success: false,
+        error: err.message || 'Şifre yenileme e-postası gönderilirken bir hata oluştu.'
+      });
+    }
+  }
+
+  /**
+   * [POST /api/users/reset-password]
+   * Public endpoint verifying 6-digit reset OTP and updating user password via pgcrypto.
+   */
+  async resetPassword(req, res) {
+    try {
+      const body = req.body || {};
+      const email = body.email ? String(body.email).trim().toLowerCase() : '';
+      const verificationCode = body.verificationCode || body.verification_code || body.code || body.otp;
+      const newPassword = body.newPassword || body.new_password || body.password;
+
+      if (!email || !verificationCode || !newPassword) {
+        return res.status(400).json({
+          success: false,
+          error: 'E-posta, 6 haneli doğrulama kodu ve yeni şifre alanları zorunludur.'
+        });
+      }
+
+      if (String(newPassword).length < 6) {
+        return res.status(400).json({
+          success: false,
+          error: 'Yeni şifre en az 6 karakter uzunluğunda olmalıdır.'
+        });
+      }
+
+      const check = await verificationService.verifyAndConsume(email, verificationCode, 'password_reset');
+      if (!check.valid) {
+        return res.status(400).json({
+          success: false,
+          error: check.reason
+        });
+      }
+
+      const updated = await User.updatePasswordByEmail(email, newPassword);
+      if (!updated) {
+        return res.status(404).json({
+          success: false,
+          error: 'Kullanıcı hesabı bulunamadı.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Şifreniz başarıyla yenilendi. Yeni şifrenizle giriş yapabilirsiniz.'
+      });
+    } catch (err) {
+      return res.status(err.statusCode || 500).json({
+        success: false,
+        error: err.message || 'Şifre güncellenirken bir hata oluştu.'
       });
     }
   }

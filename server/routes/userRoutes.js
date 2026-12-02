@@ -28,8 +28,11 @@ router.get('/', (req, res) => UserController.home(req, res));
 router.get('/about', (req, res) => UserController.about(req, res));
 router.get('/register', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'register.html')));
 router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'login.html')));
+router.get('/forgot-password', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'forgot-password.html')));
+router.get('/reset-password', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'forgot-password.html')));
 router.get('/profile', requireAuth, (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'profile.html')));
 router.get('/me', requireAuth, (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'profile.html')));
+router.get('/map', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'map.html')));
 router.get('/logout', (req, res) => {
   clearSessionCookie(res);
   return res.redirect('/login?loggedOut=1');

@@ -32,6 +32,7 @@
 const Application = require('../models/Application');
 const JobPosting = require('../models/JobPosting');
 const User = require('../models/User');
+const mailService = require('../services/mailService');
 
 class ApiApplicationController {
   /**
@@ -244,6 +245,11 @@ class ApiApplicationController {
       }
 
       const updated = await Application.update(req.params.id, req.body);
+
+      // Dispatch non-blocking candidate status notification via Mailtrap API
+      mailService.sendApplicationStatusEmail(updated).catch((mailErr) => {
+        console.error('[ApiApplicationController.update] Mailtrap notification failed:', mailErr.message);
+      });
 
       return res.status(200).json({
         success: true,
