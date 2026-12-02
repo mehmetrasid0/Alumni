@@ -21,13 +21,14 @@ A modern, containerized full-stack web application for tracking and managing uni
 - **🧭 Dynamic Role Navigation & User-Specific Workspaces (`/profile`)**:
   - Role-aware top navigation (`GET /api/users/navigation` + `auth-nav.js`) for `guest`, `alumni`, `coordinator`, and `admin`.
   - Protected personal workspace (`/profile`) featuring self-profile editing, own application management, skill-matched job recommendations, and founder/staff modules.
+- **📧 Transactional Mailing Service (`Mailtrap Email API`)**:
+  - Zero-dependency Service Layer ([`server/services/mailService.js`](./server/services/mailService.js)) integrating **Mailtrap Sandbox & Live Sending REST APIs** (`Authorization: Bearer <MAILTRAP_API_TOKEN>`) with non-blocking welcome, application status, and RBAC role-change emails plus admin diagnostics (`/api/admin/mail/status`, `/api/admin/mail/test`).
 
 ### Planned Features
 - [ ] Event management for alumni reunions
 - [ ] Messaging system between alumni
 - [ ] Data visualization and analytics dashboard
 - [ ] Export alumni data (CSV/PDF)
-- [ ] Email notifications for events and updates
 
 ---
 
@@ -54,6 +55,7 @@ A modern, containerized full-stack web application for tracking and managing uni
 | 🔐 **Login & Register UI** | [`http://localhost:5000/login`](http://localhost:5000/login) / [`/register`](http://localhost:5000/register) | Public signup (blocks self-admin), signed session login, and logout flow |
 | 👤 **Personal Workspace** | [`http://localhost:5000/profile`](http://localhost:5000/profile) | Auth-protected personal hub: own profile editor, my applications, skill-matched jobs |
 | ⚙️ **Admin Control Center** | [`http://localhost:5000/admin`](http://localhost:5000/admin) | Admin-only RBAC role assignment, record/date manipulation & `logs/error.logs` audit |
+| 🏛️ **Layers & Services** | [System Architecture, Layers & Platform Services](#-system-architecture-layers--platform-services) | Full 6-layer stack breakdown & 8 domain/infrastructure services |
 | 🛡️ **HTTP Middleware Suite** | [Middleware Specification](#-enterprise-http-middleware-suite--resilience-guardians) | Terminal Logger `<time> <method> <route> <res-type> <duration>`, 404/5xx Guardians & `logs/error.logs` |
 | 🚫 **Generic 404 Error Page** | [`http://localhost:5000/404`](http://localhost:5000/404) | Branded responsive error screen preventing raw JSON in browser with dynamic route & reason |
 | 💼 **Career Board (Jobs UI)** | [`http://localhost:5000/jobs`](http://localhost:5000/jobs) | Multi-mode job vacancies, dynamic filtering, candidate application modal & live metrics |
@@ -87,7 +89,7 @@ This project is developed in weekly milestones throughout the academic semester.
 | **W5** | Oct 14, 2026 | PostgreSQL Persistence, Migrations Runner, Job Postings DDL & Seeders | `e6c4160`, `f0dcf3e` | ✅ Completed |
 | **W6** | Oct 21 – 28, 2026 | Decoupled M:N Career Architecture, Candidate Applications Table & Portals | `ac3b67f`, `73e7483`, `65495eb` | ✅ Completed |
 | **W7** | Nov 11 – 18, 2026 | Job Domain Rules, Enterprise HTTP Middleware Suite, Error File Logging & Unified Design System | `8ba2d59`, `b47d136`, `bef6a51`, `6e253eb` | ✅ Completed |
-| **W8** | **Nov 25, 2026** | **Authentication (`login`/`register`/`logout`), RBAC Middleware, Admin Panel (`/admin`), Dynamic Role Nav & User Workspace (`/profile`)** | *Pending push* | 🚀 **This Week (Active)** |
+| **W8** | **Nov 25 – Dec 02, 2026** | **Authentication (`login`/`register`/`logout`), RBAC Middleware, Admin Panel (`/admin`), Dynamic Role Nav, User Workspace (`/profile`) & Layers/Services Docs** | `2797282`–`7c82771` | 🚀 **This Week (Active)** |
 
 ---
 
@@ -275,104 +277,142 @@ This project is developed in weekly milestones throughout the academic semester.
 
 ---
 
-## 🏛️ System Architecture
+## 🏛️ System Architecture, Layers & Platform Services
+
+The **Alumni Tracker** backend and presentation stack follow a strict **6-layer modular MVC architecture** backed by containerized PostgreSQL 15 and Docker Compose orchestration.
 
 ```mermaid
 graph TD
-    User(["🌐 Web Client / Browser"]) -->|HTTP Requests| Middleware["🛡️ Middleware Pipeline: Logger, 404 & 5xx Guardians"]
-    Middleware -->|Passes Valid Requests| View["👁️ View Layer: Static HTML / CSS / Vanilla JS :5000"]
-    Middleware -.->|Appends 4xx/5xx Errors| ErrorLog[("📁 server/logs/error.logs")]
-    View -->|REST API Calls via Fetch| Controller["🎮 Controller Layer: Express.js Routing & Handlers :5000"]
-    Controller -->|CRUD & Validation| Model["🧠 Model Layer: In-Memory Store & Swagger Schemas"]
-    Controller -.->|Target DB Integration| DB[("PostgreSQL via Prisma / pg")]
-    Controller -->|Interactive API Docs| SwaggerUI["📘 Swagger UI: /api/swagger"]
-    Middleware -.->|Redirects Invalid Web Requests| NotFoundPage["🚫 Generic 404 View: /404"]
+    Client(["🌐 Browser / Swagger / API Client"]) --> L1["1. Middleware & Security Layer<br/>logger.js • authSession.js • authMiddleware.js"]
+    L1 -->|401 / 403 / 404 / 5xx| Guardians["Error Guardians & Ledger<br/>notFoundGuardian • serverErrorGuardian • logs/error.logs"]
+    L1 -->|Authorized HTTP Request| L2["2. Routing Layer (server/routes/)<br/>9 Web & REST Routers (Direct + Nested mergeParams)"]
+    L2 --> L3["3. Presentation / View Layer (server/public/)<br/>HTML5 • CSS3 (style.css) • auth-nav.js • Swagger UI"]
+    L2 --> L4["4. Controller Layer (server/controllers/)<br/>4 Web SSR + 4 REST API Controllers + AdminController"]
+    L4 --> L5["5. Model / DAO Layer (server/models/)<br/>User • Announcement • JobPosting • Application (pgcrypto + SQL)"]
+    L5 --> L6[("6. Persistence & Provisioning Layer<br/>PostgreSQL 15 (db.js pg.Pool) • Migrations • Seeders")]
 ```
+
+### 🧱 Application Architectural Layers
+
+| Layer | Directory / Entry Point | Responsibility & Key Contracts |
+| :--- | :--- | :--- |
+| **1. Presentation / View Layer** | [`server/public/`](./server/public/) + SSR views in Web Controllers | Serves Clubhouse + MIS 2021 responsive UIs (`index.html`, `alumni.html`, `jobs.html`, `applications.html`, `announcements.html`, `login.html`, `register.html`, `profile.html`, `admin.html`, `404.html`), shared tokens ([`css/style.css`](./server/public/css/style.css)), role-aware navbar script ([`js/auth-nav.js`](./server/public/js/auth-nav.js)), and interactive Swagger UI (`/api/swagger`). |
+| **2. Middleware & Security Layer** | [`server/middleware/`](./server/middleware/) | Ordered request pipeline: live terminal telemetry & 4xx/5xx disk logging (`logger.js`), signed `HttpOnly` cookie & Bearer token verification (`authSession.js`), RBAC & ownership guards (`requireAuth`, `requireRole`, `requireAdmin`, `requireStaff`, `requireOwnership`, `preventRoleEscalation` in `authMiddleware.js`), plus `notFoundGuardian.js` and `serverErrorGuardian.js`. |
+| **3. Routing Layer** | [`server/routes/`](./server/routes/) | 9 modular Express routers separating headless JSON endpoints (`/api/users`, `/api/announcements`, `/api/jobs`, `/api/applications`, `/api/admin/*`) from browser presentation routes (`/`, `/login`, `/register`, `/logout`, `/profile`, `/admin`, `/users`, `/jobs`, `/announcements`, `/applications`), including nested sub-resource mounting (`mergeParams: true`). |
+| **4. Controller Layer** | [`server/controllers/`](./server/controllers/) | 9 domain controllers: 4 headless REST JSON controllers (`ApiUserController`, `ApiAnnouncementController`, `ApiJobController`, `ApiApplicationController`), 4 browser view/form lifecycle controllers (`UserController`, `AnnouncementController`, `JobController`, `ApplicationController`), and `AdminController`. |
+| **5. Service Layer** | [`server/services/`](./server/services/) | External provider & cross-cutting business services decoupled from controllers — currently powered by **Mailtrap Email API** ([`mailService.js`](./server/services/mailService.js)) for transactional notifications (`logs/mail.logs` audit fallback when unconfigured). |
+| **6. Model / DAO & Contract Layer** | [`server/models/`](./server/models/) & [`server/swagger.js`](./server/swagger.js) | PostgreSQL-backed Data Access Objects (`User.js`, `Announcement.js`, `JobPosting.js`, `Application.js`) executing parameterized SQL (`$1..$N`), atomic transactions (`BEGIN`/`COMMIT`), `pgcrypto` password verification (`verifyCredentials`), GIN JSONB queries, and OpenAPI 3.0 schemas. |
+| **7. Data Persistence & Provisioning Layer** | [`server/db.js`](./server/db.js), [`database/`](./database/), [`server/database/`](./server/database/) | Manages PostgreSQL 15 connection pooling (`pg.Pool`), SQL/JS schema migrations (`migrate.js`, `001`–`003`), mock data factories (`UserFactory`, `AlumniProfileFactory`, `AnnouncementFactory`, `JobPostingFactory`, `ApplicationFactory`), and seed orchestrators (`DatabaseSeeder.js`). |
+
+---
+
+### ⚙️ Platform & Infrastructure Services ("Our Services")
+
+| Service | Implementing Components | Exposed Endpoints & Capabilities |
+| :--- | :--- | :--- |
+| **1. Authentication, Session & RBAC Service** | `authSession.js`, `authMiddleware.js`, `ApiUserController`, `login.html`, `register.html` | Self-registration (`POST /api/users/register`, blocks self-`admin`), `pgcrypto` credential login (`POST /api/users/login`), HMAC-SHA256 `alumni_session` cookie + Bearer tokens, logout (`POST /api/users/logout`, `GET /logout`), session hydration (`GET /api/users/me`), and role-based dynamic menus (`GET /api/users/navigation`). |
+| **2. Alumni Directory & Profile Service** | `User.js`, `ApiUserController`, `UserController`, `alumni.html`, `profile.html` | Transactional `users` + `alumni_profiles` CRUD, multi-filter directory search (`GET /api/users`), owner/admin-scoped profile editing (`PUT`/`PATCH /api/users/:id`), and auth-protected Personal Workspace (`/profile`, `/me`). |
+| **3. Campus Announcements Service** | `Announcement.js`, `ApiAnnouncementController`, `AnnouncementController`, `announcements.html` | Bulletin lifecycle (`draft`, `published`, `archived`), priority/pinned sorting, staff-only draft visibility, and author-ownership checks for `coordinator` edits (`POST`/`PUT`/`PATCH`/`DELETE /api/announcements`). |
+| **4. Career Board & Vacancy Service** | `JobPosting.js`, `ApiJobController`, `JobController`, `jobs.html` | Active vacancy listing with work-mode (`Remote`, `Hybrid`, `On-site`), seniority, GIN skill-tag containment, `minWageMultiplier` & `processDuration` metadata, staff publishing, and impression counters. |
+| **5. Candidate Applications & Matching Service** | `Application.js`, `ApiApplicationController`, `ApplicationController`, `applications.html`, `profile.html` | Decoupled M:N candidate workflow (`JobPosting <-> Application <-> User`), duplicate submission guard (`uq_applications_job_applicant`), `alumni` self-scoping & withdrawal (`DELETE`), recruiter status/notes review (`PUT`/`PATCH`), and skill/department job matching in `/profile`. |
+| **6. Admin Governance & Audit Service** | `AdminController.js`, `adminRoutes.js`, `admin.html` | Restricted to `admin` (`requireAuth + requireAdmin`): aggregate platform KPIs (`GET /api/admin/overview`), dynamic RBAC role assignment (`PATCH /api/admin/users/:id/role`), timestamp/deadline manipulation across core entities (`PATCH /api/admin/dates/:resource/:id`), and live security error log review (`GET /api/admin/logs`). |
+| **7. Observability, Diagnostics & Recovery Service** | `logger.js`, `notFoundGuardian.js`, `serverErrorGuardian.js`, `server.js`, `swagger.js`, `404.html` | Live stdout HTTP telemetry, automatic `4xx`/`5xx` disk persistence (`server/logs/error.logs`), branded `/404` and homepage error recovery modals, real-time OS/CPU/RAM health check (`GET /api/health`), and interactive OpenAPI UI (`/api/swagger`). |
+| **8. Containerized Runtime Services (`docker-compose.yml`)** | `Dockerfile`, `docker-compose.yml`, `docker-start.ps1`, `db-migrate.ps1`, `db-seed.ps1` | Two orchestrated Docker services: **`alumni`** (Node.js + Express + `nodemon` hot-reload server on port `5000`) and **`db` / `alumni-postgres`** (PostgreSQL 15 Alpine with `pg_isready` healthcheck and persistent `postgres_data` volume on port `5432`). |
+| **9. Mailing & Notification Service (`Mailtrap API`)** | [`server/services/mailService.js`](./server/services/mailService.js), [`verificationService.js`](./server/services/verificationService.js) | Transactional email dispatch via **Mailtrap Email API** (6-digit registration OTP, password reset OTP, welcome, status & RBAC emails, admin composer & logs). |
+| **10. Media & Upload Service (`Cloudinary API`)** | [`server/services/cloudinaryService.js`](./server/services/cloudinaryService.js), `ApiIntegrationController`, `profile.html` | SHA-1 signed **Cloudinary Upload API** for profile avatars (face-crop URL) and CV PDFs (`POST /api/integrations/media/upload`) with safe local `/uploads/` fallback. |
+| **11. Developer Profile Enrichment (`GitHub REST API`)** | [`server/services/githubService.js`](./server/services/githubService.js), `ApiIntegrationController`, `profile.html` | Queries **GitHub REST API v3** (`GET /api/integrations/github/:username`, `POST /api/integrations/github/sync`) to import repositories, stars, and programming languages into alumni `skills`. |
+| **12. Geocoding & Alumni Map (`OpenStreetMap Nominatim`)** | [`server/services/geocodingService.js`](./server/services/geocodingService.js), `ApiIntegrationController`, [`map.html`](./server/public/map.html) | Resolves alumni cities and job locations via **Nominatim API** (`GET /api/integrations/geocode`, `GET /api/integrations/map-data`) powering the interactive Leaflet map (`/map`). |
+
+#### 📧 Mailing & Notification Service — Mailtrap API Provider (`server/services/mailService.js`)
+
+Outbound transactional emails run through a dedicated zero-dependency **Service Layer** ([`server/services/mailService.js`](./server/services/mailService.js)) backed by the **[Mailtrap Email API](https://docs.mailtrap.io/api-docs)** over HTTPS (`Authorization: Bearer <MAILTRAP_API_TOKEN>`):
+
+```mermaid
+flowchart LR
+    CTRL["Controllers<br/>ApiUser • ApiApplication • AdminController"] -->|Async Non-Blocking Event| MAIL["Service Layer<br/>server/services/mailService.js"]
+    MAIL -->|MAILTRAP_MODE=sandbox| SANDBOX["Mailtrap Sandbox API<br/>POST https://sandbox.api.mailtrap.io/api/send/{inbox_id}"]
+    MAIL -->|MAILTRAP_MODE=live| LIVE["Mailtrap Live Sending API<br/>POST https://send.api.mailtrap.io/api/send"]
+    MAIL -.->|Audit & Unconfigured Fallback| LOG["server/logs/mail.logs"]
+```
+
+| Trigger Source | Method | Recipient | Email Template / Purpose |
+| :--- | :--- | :--- | :--- |
+| **`POST /api/users/register/send-code`** (`ApiUserController`) | `sendVerificationCodeEmail(email, code, name)` | Prospective User | 6-digit single-use OTP (10 min TTL in `email_verifications`) required to complete signup. |
+| **`POST /api/users/forgot-password`** (`ApiUserController`) | `sendPasswordResetEmail(email, code, name)` | Any Registered User | 6-digit single-use password reset OTP (`password_reset` scope, 10 min TTL) + `/forgot-password` link. |
+| **`POST /api/users/register`** (`ApiUserController`) | `sendWelcomeEmail(user)` | Newly Registered User | Welcome email & assigned role confirmation (`alumni` / `coordinator`) after OTP verified. |
+| **`PUT`/`PATCH /api/applications/:id`** (`ApiApplicationController`) | `sendApplicationStatusEmail(app)` | Applicant (`applicantEmail`) | Recruitment stage notification (`under_review`, `interview`, `accepted`, `rejected`) + notes. |
+| **`PATCH /api/admin/users/:id/role`** (`AdminController`) | `sendRoleChangeEmail(user, role)` | Target Account | RBAC role assignment/promotion audit notice. |
+| **`POST /api/admin/mail/test`** (`AdminController`) | `sendMail(...)` | Admin / Specified `to` | Admin-only live Mailtrap connectivity & delivery test. |
+
+* **Environment Variables (`.env` / `docker-compose.yml`):**
+  * `MAILTRAP_MODE`: `sandbox` (Email Testing API, default) or `live` (Production Sending API)
+  * `MAILTRAP_API_TOKEN`: Mailtrap API Bearer token
+  * `MAILTRAP_INBOX_ID`: Sandbox inbox ID (required when `MAILTRAP_MODE=sandbox`)
+  * `MAIL_FROM_EMAIL` / `MAIL_FROM_NAME`: Sender identity (`noreply@alumni.istanbul.edu.tr` / `Alumni Tracker — İÜ YBS`)
 
 ---
 
 ## 🏗️ MVC Architecture (Model - View - Controller)
 
-The **Alumni Tracker** application is designed following the **Model-View-Controller (MVC)** architectural pattern. This pattern separates the application into three interconnected components, decoupling internal representations of information from the ways that information is presented to and accepted from the user.
+The **Alumni Tracker** application implements the **Model-View-Controller (MVC)** pattern across all 4 PostgreSQL-backed domain entities (`User`, `Announcement`, `JobPosting`, `Application`) and administrative governance workflows.
 
-> 📘 **Data Design Documentation (DDD):** For the complete database design specification—including **Conceptual Data Model (CDM)**, **Logical 3NF Normalization (LDM)**, **Comprehensive Data Dictionary**, **PostgreSQL DDL & GIN Indexing**, and **Data Security**—consult the dedicated companion document: [**Data Design Documentation (`DDD.md`)**](./DDD.md).
+> 📘 **Data Design Documentation (DDD):** For the complete database design specification—including **Conceptual Data Model (CDM)**, **Logical 3NF Normalization (LDM)**, **Comprehensive Data Dictionary**, **PostgreSQL DDL & GIN Indexing**, and **RBAC Security Matrix**—consult [**Data Design Documentation (`DDD.md`)**](./DDD.md).
 
 ```mermaid
 graph TD
-    subgraph VIEW_LAYER ["👁️ VIEW LAYER (Client Presentation)"]
-        V_Home["index.html<br/>(Landing Page)"]
-        V_About["about.html<br/>(About Page)"]
-        V_Alumni["alumni.html<br/>(Alumni Directory & Form)"]
-        V_CSS["css/style.css<br/>(Design Tokens & Layout)"]
-        V_Swagger["Swagger UI<br/>(/api/swagger)"]
+    subgraph VIEW_LAYER ["👁️ VIEW LAYER (server/public/)"]
+        V_Public["Public Views<br/>index.html • about.html • alumni.html • jobs.html • announcements.html"]
+        V_Auth["Auth & Protected Workspaces<br/>login.html • register.html • profile.html • admin.html • 404.html"]
+        V_Assets["Shared Assets & API Docs<br/>css/style.css • js/auth-nav.js • Swagger UI (/api/swagger)"]
     end
 
-    subgraph CONTROLLER_LAYER ["🎮 CONTROLLER LAYER (Application Logic)"]
-        C_Middleware["Middleware Pipeline<br/>(express.json, urlencoded, multer)"]
-        C_WebCtrl["UserController<br/>(Web Pages & Form CRUD)"]
-        C_ApiCtrl["ApiUserController<br/>(REST API JSON CRUD)"]
-        C_Health["Diagnostics Controller<br/>(GET /api/health)"]
-        C_Util["Utility Controllers<br/>(GET /hello, GET /sum)"]
+    subgraph CONTROLLER_LAYER ["🎮 CONTROLLER & MIDDLEWARE LAYER"]
+        C_Middleware["Middleware Pipeline<br/>logger • authSession • authMiddleware • multer • Guardians"]
+        C_WebCtrl["Web Controllers<br/>User • Announcement • Job • Application"]
+        C_ApiCtrl["REST API Controllers<br/>ApiUser • ApiAnnouncement • ApiJob • ApiApplication"]
+        C_AdminCtrl["AdminController + Diagnostics<br/>/api/admin/* • /api/health"]
     end
 
-    subgraph MODEL_LAYER ["🧠 MODEL LAYER (Data & Schema)"]
-        M_Memory["In-Memory Data Store<br/>(User Model & nextId counter)"]
-        M_Validation["Business Rules & Validation<br/>(Required fields, Email uniqueness)"]
-        M_Swagger["OpenAPI 3.0 Schemas<br/>(User, UserInput, UserPatch)"]
-        M_TargetDB[("Target: PostgreSQL + Prisma/pg<br/>(Relational & JSONB Schemas)")]
+    subgraph MODEL_LAYER ["🧠 MODEL / DAO LAYER (server/models/)"]
+        M_PG["PostgreSQL Models via pg.Pool<br/>User.js • Announcement.js • JobPosting.js • Application.js"]
+        M_Security["RBAC & Credential Rules<br/>pgcrypto crypt() • Role CHECK • Unique Constraints"]
+        M_Swagger["OpenAPI 3.0 Schemas (swagger.js)"]
+        M_DB[("PostgreSQL 15 Container<br/>(alumni-postgres :5432)")]
     end
 
-    User(["👤 End User"]) -->|Interacts with UI| VIEW_LAYER
-    VIEW_LAYER -->|Dispatches HTTP Requests| C_Middleware
+    User(["👤 End User / API Client"]) -->|HTTP Requests| C_Middleware
     C_Middleware --> C_WebCtrl
     C_Middleware --> C_ApiCtrl
-    C_Middleware --> C_Health
-    C_Middleware --> C_Util
+    C_Middleware --> C_AdminCtrl
 
-    C_ApiCtrl -->|Queries / Validates / Modifies| M_Memory
-    C_WebCtrl -->|Queries / Persists| M_Memory
-    C_ApiCtrl -.->|Conforms to Schemas| M_Swagger
-    C_ApiCtrl -.->|Target Persistence| M_TargetDB
+    C_ApiCtrl -->|Parameterized SQL| M_PG
+    C_WebCtrl -->|Parameterized SQL| M_PG
+    C_AdminCtrl -->|Governance & Date SQL| M_PG
+    M_PG <-->|pg.Pool Queries| M_DB
+    M_PG -.-> M_Security
+    C_ApiCtrl -.-> M_Swagger
 
-    M_Memory -->|Returns State / Records| C_ApiCtrl
-    M_Memory -->|Returns State / Records| C_WebCtrl
-    C_ApiCtrl -->|JSON Response (200, 201, 400, 404, 409)| VIEW_LAYER
-    C_WebCtrl -->|Serves HTML Pages & Form Redirects| VIEW_LAYER
-    VIEW_LAYER -->|Renders Dynamic Cards & Feedback| User
+    C_ApiCtrl -->|JSON (200, 201, 400, 401, 403, 404, 409)| VIEW_LAYER
+    C_WebCtrl -->|HTML Pages & Redirects| VIEW_LAYER
+    VIEW_LAYER -->|Role-Aware UI & Feedback| User
 ```
 
 ---
 
-### 🧠 1. Model Layer (Data & Schema Contracts)
-The **Model** represents core data structures, business logic constraints, and schema validations without requiring external database connections:
+### 🧠 1. Model Layer (PostgreSQL Data Access & Schema Contracts)
+All domain models under [`server/models/`](./server/models/) persist directly to **PostgreSQL 15** via connection pool [`server/db.js`](./server/db.js) using parameterized SQL placeholders (`$1..$N`):
 
-* **1. User Model (`server/models/User.js` & `server/swagger.js`)**:
-  * Encapsulates all data state and business validation without requiring an external database connection.
-  * Implements comprehensive **CRUD methods**:
-    * `findAll(filters)`: Retrieves the alumni collection with optional keyword search, department, and graduation year filtering.
-    * `findById(id)`: Fetches a single user record by numeric ID.
-    * `findByEmail(email)`: Queries user by email for duplicate checks and authentication.
-    * `create(userData)`: Validates required fields, enforces email uniqueness, auto-increments primary ID, and timestamps creation.
-    * `update(id, updateData, isPartial)`: Handles both full entity replacement (`PUT`) and selective field mutations (`PATCH`) while guarding immutable fields.
-    * `delete(id)`: Removes user record from the data store by ID.
-    * `count()`: Returns active total record count.
-    * `reset()`: Re-initializes seed records for predictable testing.
-
-* **2. Announcement Model (`server/models/Announcement.js` & `server/swagger.js`)**:
-  * Encapsulates campus bulletins, career opportunities, event notices, and institutional updates without a database connection.
-  * Entity attributes: `id`, `title`, `content`, `category` (Event, Career, Academic, Networking, General), `priority` (low, medium, high, urgent), `status` (published, draft, archived), `author`, `targetAudience`, `pinned`, `createdAt`, `updatedAt`.
-  * Implements comprehensive **CRUD methods**:
-    * `findAll(filters)`: Retrieves announcements sorted by pinned status and newest first, with query (`query`/`q`), category, status, and priority filtering.
-    * `findById(id)`: Fetches a single announcement record by numeric ID.
-    * `create(data)`: Validates mandatory title and content fields, applies default category and priority, auto-increments ID.
-    * `update(id, updateData, isPartial)`: Supports full replacement (`PUT`) and selective field updates (`PATCH`).
-    * `delete(id)`: Removes announcement record by ID.
-    * `count(filters)`: Returns active announcement count.
-    * `reset()`: Re-initializes seed announcements.
-
-* **Schema Definition & Data Contracts (`server/swagger.js`)**:
-  * Models: `User`, `UserInput`, `UserPatch`, `Announcement`, `AnnouncementInput`, `AnnouncementPatch`.
-  * Response Schemas: `SuccessResponse`, `UsersListResponse`, `AnnouncementSuccessResponse`, `AnnouncementListResponse`, `ErrorResponse`.
+* **1. User Model (`server/models/User.js`):**
+  * Bridges `users` and `alumni_profiles` (`1:1`) with atomic transactions (`BEGIN`/`COMMIT`), `pgcrypto` password hashing/verification (`verifyCredentials`), dual UUID/studentId lookups, and credential stripping (`formatUser` omits `password_hash`).
+  * Methods: `findAll(filters)`, `findById(id)`, `findByEmail(email)`, `verifyCredentials(email, password)`, `create(userData)`, `update(id, updateData, isPartial)`, `delete(id)`, `count()`.
+* **2. Announcement Model (`server/models/Announcement.js`):**
+  * Joins `announcements` with author records (`users`/`alumni_profiles`), sorting pinned items first and supporting keyword, category, priority, and status (`published`, `draft`, `archived`) filtering.
+* **3. JobPosting Model (`server/models/JobPosting.js`):**
+  * Manages `job_postings` with title length (`<= 120` chars), `min_wage_multiplier`, `process_duration`, GIN JSONB skill containment filtering, and impression counting (`incrementViews`).
+* **4. Application Model (`server/models/Application.js`):**
+  * Implements the decoupled `M:N` join entity (`applications`) linking `users` and `job_postings` with duplicate prevention (`findByJobAndApplicant`, `409 Conflict`) and multi-table candidate enrichment.
+* **Schema Definition & Data Contracts (`server/swagger.js`):**
+  * OpenAPI 3.0 schemas for `User`, `Announcement`, `JobPosting`, `Application`, input payloads, and standardized response wrappers.
 
 ---
 
@@ -393,12 +433,16 @@ The **View** is responsible for presenting data to the user, capturing user inte
     * **Management Table & Actions**: Comprehensive grid displaying notice title, excerpt, category badge, color-coded priority pill, status tag, audience, author, and date.
     * **Direct Action Buttons**: In-line "View" (`/announcements/:id`), "Edit" (`/announcements/:id/edit`), and "Delete" with browser confirmation.
     * **Creation & Edit Modal**: Embedded responsive modal form enabling seamless in-page authoring and updates.
+  * **`jobs.html` & `applications.html` (Career Board & Application Pipeline)**: Multi-mode job grid (`Remote`, `Hybrid`, `On-site`), role-aware apply/review actions, and candidate status workflows.
+  * **`login.html` & `register.html` (Authentication Views)**: Public sign-in/sign-up UIs with demo quick-fill and `pgcrypto`/cookie session issuance.
+  * **`profile.html` & `admin.html` (Protected Role Workspaces)**: Personal Hub (`/profile`) with self-editing, own application withdrawal, and skill-matched jobs; Admin Center (`/admin`) with RBAC role assignment, date/deadline manipulation, and `error.logs` auditing.
+  * **`js/auth-nav.js` (Dynamic Role Navigation Client)**: Queries `/api/users/navigation`, renders role-scoped menus (`guest`, `alumni`, `coordinator`, `admin`), dispatches `auth:ready`, and binds logout.
   * **Dedicated Server-Rendered HTML Views (`server/controllers/`)**:
-    * `create()`: Dedicated HTML registration forms (`/users/create`, `/announcements/create`).
-    * `show()`: Standalone HTML presentation cards with action controls (`/users/:id`, `/announcements/:id`).
-    * `edit()`: Pre-populated HTML editing form views (`/users/:id/edit`, `/announcements/:id/edit`).
+    * `create()`: Dedicated HTML registration/authoring forms (`/users/create`, `/announcements/create`, `/jobs/create`).
+    * `show()`: Owner/admin-aware profile & detail cards (`/users/:id`, `/announcements/:id`, `/jobs/:id`, `/applications/:id`).
+    * `edit()`: Pre-populated HTML editing form views (`/users/:id/edit`, `/announcements/:id/edit`, `/jobs/:id/edit`).
   * **`css/style.css` (Visual Design System)**:
-    * CSS Custom Properties (design tokens for colors: `--navy-900`, `--gold-400`, typography, elevation shadows, transitions).
+    * CSS Custom Properties implementing the Clubhouse + MIS 2021 palette (`--espresso`, `--paper`, `--mis-yellow`, `--mis-green`, `--mis-blue`, typography, elevation shadows, transitions).
     * Responsive CSS Grid and Flexbox layouts supporting desktop, tablet, and mobile breakpoints.
   * **Swagger UI View (`/api/swagger`)**:
     * Interactive documentation portal allowing live exploration, testing, and debugging of all API endpoints directly within the browser.
@@ -486,23 +530,25 @@ The **Controller** layer serves as the intermediary orchestrator between incomin
     * `patch(req, res)`: `PATCH /api/applications/:id` $\rightarrow$ Partial status mutation (`200 OK`).
     * `delete(req, res)`: `DELETE /api/applications/:id` $\rightarrow$ Withdraws application (`200 OK`).
 
+* **9. `AdminController` (`server/controllers/AdminController.js`) — Platform Governance & Date Audit**:
+  * Restricted strictly to `admin` principals (`requireAuth + requireAdmin`):
+    * `overview(req, res)`: `GET /api/admin/overview` $\rightarrow$ Live aggregate counts across `users`, `announcements`, `job_postings`, and `applications`.
+    * `updateUserRole(req, res)`: `PATCH /api/admin/users/:id/role` $\rightarrow$ Assigns `alumni`, `coordinator`, or `admin` in PostgreSQL.
+    * `updateRecordDates(req, res)`: `PATCH /api/admin/dates/:resource/:id` $\rightarrow$ Updates timestamps/deadlines (`created_at`, `deadline`, `applied_at`, `graduation_year`) and workflow states across core tables.
+    * `getErrorLogs(req, res)`: `GET /api/admin/logs` $\rightarrow$ Streams trailing audit entries from `server/logs/error.logs`.
+
 * **Modular Routing Layer (`server/routes/`)**:
-  * **`userRoutes.js` (`server/routes/userRoutes.js`)**: Encapsulates browser endpoints and form actions for alumni directory and profiles.
-  * **`apiUserRoutes.js` (`server/routes/apiUserRoutes.js`)**: Encapsulates RESTful JSON endpoints mounted at `/api/users`, including nested route mountings (`/:userId/jobs`, `/:userId/applications`).
-  * **`announcementRoutes.js` (`server/routes/announcementRoutes.js`)**: Encapsulates browser management routes and form actions for announcements (`/announcements`).
-  * **`apiAnnouncementRoutes.js` (`server/routes/apiAnnouncementRoutes.js`)**: Encapsulates RESTful JSON endpoints mounted at `/api/announcements`.
-  * **`jobRoutes.js` (`server/routes/jobRoutes.js`)**: Encapsulates browser career board routes and nested user job views (`/jobs`, `/users/:userId/jobs`).
-  * **`apiJobRoutes.js` (`server/routes/apiJobRoutes.js`)**: Encapsulates RESTful JSON endpoints mounted at `/api/jobs`, with nested `/jobs/:jobId/applications` mounting.
-  * **`applicationRoutes.js` (`server/routes/applicationRoutes.js`)**: Encapsulates browser candidate review and application submission views (`/applications`, `/jobs/:jobId/apply`).
-  * **`apiApplicationRoutes.js` (`server/routes/apiApplicationRoutes.js`)**: Encapsulates RESTful JSON endpoints supporting parameter merging (`mergeParams: true`) mounted directly at `/api/applications`, under `/api/jobs/:jobId/applications`, and under `/api/users/:userId/applications`.
+  * **`userRoutes.js` (`server/routes/userRoutes.js`)**: Browser page routes (`/`, `/about`, `/login`, `/register`, `/logout`, `/profile`, `/me`, `/alumni`, `/users`, `/404`) with ownership/admin guards on mutations.
+  * **`apiUserRoutes.js` (`server/routes/apiUserRoutes.js`)**: REST endpoints mounted at `/api/users`, including `/register`, `/login`, `/logout`, `/me`, `/navigation`, and nested `/:userId/announcements`, `/:userId/profile`, `/:userId/applications`.
+  * **`announcementRoutes.js` / `apiAnnouncementRoutes.js`**: Browser & REST routes for campus bulletins with staff role and author-ownership guards.
+  * **`jobRoutes.js` / `apiJobRoutes.js`**: Browser & REST routes for job postings (`mergeParams: true` + nested `/api/jobs/:jobId/applications`).
+  * **`applicationRoutes.js` / `apiApplicationRoutes.js`**: Browser & REST candidate application tracking (`mergeParams: true`) scoped to applicant identity or staff reviewers.
+  * **`adminRoutes.js` (`server/routes/adminRoutes.js`)**: Mounts `/admin` and `/api/admin/*` protected by `requireAuth + requireAdmin`.
 
 * **Application Dispatcher & System Endpoints (`server/server.js`)**:
-  * Initializes Express middleware pipeline (`express.json()`, `urlencoded`, `express.static`).
-  * Mounts direct API routers: `app.use('/api/users', apiUserRoutes)`, `app.use('/api/announcements', apiAnnouncementRoutes)`, `app.use('/api/jobs', apiJobRoutes)`, `app.use('/api/applications', apiApplicationRoutes)`.
-  * Mounts web presentation routers: `app.use('/', userRoutes)`, `app.use('/', announcementRoutes)`, `app.use('/', jobRoutes)`, `app.use('/', applicationRoutes)`.
-  * Serves interactive OpenAPI 3.0 documentation via Swagger UI (`/api/swagger`) and raw spec (`/api/swagger.json`).
-  * System diagnostics & health check: `GET /api/health`.
-  * Parameterized utilities: `GET /hello/:name`, `GET /sum/:number1/:number2`.
+  * Initializes ordered Express middleware (`loggerMiddleware`, `attachAuthSession`, `express.json()`, `urlencoded`, `express.static`).
+  * Mounts API routers (`/api/users`, `/api/announcements`, `/api/jobs`, `/api/applications`), web routers (`userRoutes`, `announcementRoutes`, `jobRoutes`, `applicationRoutes`, `adminRoutes`), and fallback Error Guardians (`notFoundGuardian`, `serverErrorGuardian`).
+  * Serves interactive OpenAPI 3.0 documentation via Swagger UI (`/api/swagger`) and raw spec (`/api/swagger.json`), plus diagnostics (`GET /api/health`).
 
 ---
 
@@ -563,157 +609,144 @@ alumni-tracker/
     ├── .gitignore                              # [VCS] Git version control exclusion rules
     ├── Dockerfile                              # [DevOps] Node.js 18 Alpine container image specification
     ├── docker-compose.yml                      # [DevOps] Multi-container orchestration, port mapping & live volume mount
-    ├── README.md                               # [Documentation] Comprehensive project documentation & MVC guide
-    ├── DDD.md                                  # [Documentation] Data Design Document (CDM, LDM, PDM & DDL)
+    ├── README.md                               # [Documentation] Comprehensive project documentation & architecture guide
+    ├── DDD.md                                  # [Documentation] Data Design Document (CDM, LDM, PDM, RBAC & DDL)
     ├── brand.md                                # [Documentation] Brand identity, institutional tone & visual tokens
-    ├── design.md                               # [Documentation] 9-section DESIGN.md spec (MIS colors, LinkedIn & Lightcast UI)
+    ├── design.md                               # [Documentation] Clubhouse + MIS 2021 DESIGN.md visual specification
+    ├── docker-start.ps1 / .bat                 # [DevOps] Launches Docker Desktop & containerized services
+    ├── db-init.ps1 / .bat                      # [Persistence CLI] Initializes PostgreSQL schema & extensions
+    ├── db-migrate.ps1 / .bat                   # [Persistence CLI] Executes versioned migrations inside container
+    ├── db-seed.ps1 / .bat                      # [Persistence CLI] Executes DatabaseSeeder pipeline
+    │
+    ├── database/                               # 🗄️ [SQL BASELINE]
+    │   └── init.sql                            # Initial PostgreSQL DDL, pgcrypto extension & constraints
     │
     └── server/                                 # [Application Server Root]
-        ├── .env                                # [Config] Environment variables (PORT=5000, NODE_ENV=development)
+        ├── .env                                # [Config] Environment variables (PORT=5000, NODE_ENV, DATABASE_URL)
+        ├── db.js                               # 🗄️ [Database Pool] PostgreSQL pg.Pool connection & health wrapper
         ├── package.json                        # [Manifest] Project metadata, NPM dependencies & run scripts
         ├── package-lock.json                   # [Manifest] Deterministic dependency lockfile
         │
-        ├── middleware/                         # 🛡️ [MIDDLEWARE & GUARDIAN PIPELINE]
+        ├── database/                           # 🌱 [MIGRATIONS, FACTORIES & SEEDERS]
+        │   ├── migrate.js                      # Custom versioned migration runner with schema_migrations ledger
+        │   ├── migrations/                     # 001_create_initial_schema.js, 002_create_job_postings_table.js, 003_create_applications_table.js
+        │   ├── factories/                      # Factory.js, UserFactory.js, AlumniProfileFactory.js, AnnouncementFactory.js, JobPostingFactory.js, ApplicationFactory.js
+        │   └── seeders/                        # DatabaseSeeder.js, UserSeeder.js, AnnouncementSeeder.js, JobPostingSeeder.js, ApplicationSeeder.js
+        │
+        ├── middleware/                         # 🛡️ [MIDDLEWARE & SECURITY LAYER]
         │   ├── logger.js                       # Terminal HTTP Logger (<time> <method> <route> <res-type> <duration>) & error file trigger
+        │   ├── authSession.js                  # Signed HttpOnly cookie (alumni_session) & Bearer token HMAC-SHA256 verification
+        │   ├── authMiddleware.js               # RBAC & ownership guards (requireAuth, requireRole, requireOwnership, preventRoleEscalation, getNavigationByRole)
         │   ├── notFoundGuardian.js             # 404 Guardian (Structured JSON for API & generic /404 redirect for browsers)
         │   └── serverErrorGuardian.js          # 5xx Server Error Guardian (Exception handling, diagnostic reasons & fallback modal)
         │
         ├── logs/                               # 📁 [LOGGING & AUDIT ARTIFACTS]
-        │   └── error.logs                      # Persistent append-only HTTP 4xx & 5xx error ledger with diagnostics & stack traces
+        │   ├── error.logs                      # Persistent append-only HTTP 4xx & 5xx error ledger with diagnostics & stack traces
+        │   └── mail.logs                       # Mailtrap API dispatch & unconfigured fallback audit log
+        │
+        ├── services/                           # 📧 [SERVICE LAYER]
+        │   └── mailService.js                  # Mailtrap Email API provider (Sandbox & Live Sending REST client)
         │
         ├── routes/                             # 🚦 [ROUTING LAYER]
-        │   ├── userRoutes.js                   # Web routes mapped to UserController (/, /about, /alumni, /users, /404)
-        │   ├── apiUserRoutes.js                # REST API routes mapped to ApiUserController (/api/users, /:userId/applications)
+        │   ├── userRoutes.js                   # Web routes (/, /about, /login, /register, /logout, /profile, /me, /alumni, /users, /404)
+        │   ├── apiUserRoutes.js                # REST API routes (/api/users, /register, /login, /logout, /me, /navigation, nested sub-resources)
         │   ├── announcementRoutes.js           # Web routes mapped to AnnouncementController (/announcements)
         │   ├── apiAnnouncementRoutes.js        # REST API routes mapped to ApiAnnouncementController (/api/announcements)
         │   ├── jobRoutes.js                    # Web routes mapped to JobController (/jobs)
         │   ├── apiJobRoutes.js                 # REST API routes mapped to ApiJobController (/api/jobs, /:jobId/applications)
         │   ├── applicationRoutes.js            # Web routes mapped to ApplicationController (/applications, /jobs/:jobId/apply)
-        │   └── apiApplicationRoutes.js         # REST API routes mapped to ApiApplicationController (/api/applications)
+        │   ├── apiApplicationRoutes.js         # REST API routes mapped to ApiApplicationController (/api/applications)
+        │   └── adminRoutes.js                  # Protected Admin routes (/admin, /api/admin/overview, /users/:id/role, /dates/:resource/:id, /logs)
         │
         ├── controllers/                        # 🎮 [CONTROLLER LAYER]
-        │   ├── UserController.js               # Web User & View Controller (home, about, index, show, create, store, edit, update, destroy)
-        │   ├── ApiUserController.js            # RESTful JSON User Controller (getAll, getById, create, update, patch, delete)
+        │   ├── UserController.js               # Web User & View Controller (owner/admin-aware show, edit, create, store, update, destroy)
+        │   ├── ApiUserController.js            # RESTful JSON User & Auth Controller (register, login, logout, me, navigation, CRUD)
         │   ├── AnnouncementController.js       # Web Announcement Controller (index, show, create, store, edit, update, destroy)
-        │   ├── ApiAnnouncementController.js    # RESTful JSON Announcement Controller (getAll, getById, create, update, patch, delete)
+        │   ├── ApiAnnouncementController.js    # RESTful JSON Announcement Controller (published/draft scoping + CRUD)
         │   ├── JobController.js                # Web Career Board Controller (index, show, create, store, edit, update, destroy)
-        │   ├── ApiJobController.js             # RESTful JSON Career Controller (getAll, getById, create, update, patch, delete)
-        │   ├── ApplicationController.js        # Web Application Ledger Controller (index, show, create, store)
-        │   └── ApiApplicationController.js     # RESTful JSON Application Controller (getAll, getById, create, update, patch, delete)
+        │   ├── ApiJobController.js             # RESTful JSON Career Controller (getAll, getById, create, update, patch, delete, apply)
+        │   ├── ApplicationController.js        # Web Application Ledger Controller (index, show, create, store, userApplications)
+        │   ├── ApiApplicationController.js     # RESTful JSON Application Controller (role-scoped CRUD & candidate matching)
+        │   └── AdminController.js              # Admin Control Controller (overview, role assignment, record/date manipulation, audit logs)
         │
-        ├── models/                             # 🧠 [MODEL LAYER]
-        │   ├── User.js                         # In-memory User Model with complete CRUD methods & business validation
-        │   ├── Announcement.js                 # In-memory Announcement Model with CRUD methods, filters & categories
-        │   ├── JobPosting.js                   # PostgreSQL-backed JobPosting Model with title (max 120), wage multiplier & duration
-        │   └── Application.js                  # PostgreSQL-backed Application Model (M:N associative joins & status workflows)
+        ├── models/                             # 🧠 [MODEL / DAO LAYER — PostgreSQL]
+        │   ├── User.js                         # PostgreSQL users + alumni_profiles DAO with pgcrypto verifyCredentials & transactions
+        │   ├── Announcement.js                 # PostgreSQL announcements DAO with author join, pinned sort & status filters
+        │   ├── JobPosting.js                   # PostgreSQL job_postings DAO with title (max 120), wage multiplier & GIN skills search
+        │   └── Application.js                  # PostgreSQL applications DAO (M:N associative joins & duplicate prevention)
         │
-        ├── swagger.js                          # 🧠 [MODEL & SCHEMA CONTRACTS]
-        │                                       # • OpenAPI 3.0 specification & Swagger UI configuration
-        │                                       # • Entity schemas: User, UserInput, Announcement, JobPosting, Application
-        │                                       # • Response schemas: SuccessResponse, ErrorResponse, JobsResponse
-        │                                       # • Endpoint parameter docs & HTTP status code contracts
-        │
-        ├── server.js                           # 🎮 [APPLICATION DISPATCHER & BOOTSTRAP]
-        │                                       # • Express application initialization & middleware chain (Logger, Parsers)
-        │                                       # • Mounts web & REST routers (Users, Announcements, Jobs, Applications)
-        │                                       # • Mounts 404 Guardian & 5xx Server Error Guardian
-        │                                       # • System health diagnostics controller: GET /api/health
-        │                                       # • Diagnostic endpoints: GET /api/trigger-500, GET /error-test
-        │                                       # • Server lifecycle listener on configured PORT
+        ├── swagger.js                          # 🧠 [API SCHEMA CONTRACTS] OpenAPI 3.0 spec & Swagger UI config
+        ├── server.js                           # 🎮 [DISPATCHER & HEALTH SERVICE] Express bootstrap, router mounting, /api/health & guardians
         │
         └── public/                             # 👁️ [VIEW LAYER] Client-Facing Presentation
-            ├── index.html                      # [View - Home] Landing page, platform highlights & in-site Error Guardian modal
+            ├── index.html                      # [View - Home] Landing page, campus carousel & Error Guardian modal
             ├── about.html                      # [View - About] University, department (YBS) & project mission info
-            ├── alumni.html                     # [View - Alumni] Main interactive directory & card grid
-            ├── announcements.html              # [View - Announcements] Management Interface & Dashboard
-            ├── jobs.html                       # [View - Jobs] Career Board UI with multi-filter grid & posting modal
+            ├── alumni.html                     # [View - Alumni] Interactive directory & role-aware controls
+            ├── announcements.html              # [View - Announcements] Management Interface with author/staff-scoped actions
+            ├── jobs.html                       # [View - Jobs] Career Board UI with role-aware posting & self-application modal
             ├── applications.html               # [View - Applications] Candidate Pipeline Ledger & status transitions
+            ├── login.html                      # [View - Auth] Sign-in & active session card with quick-fill accounts
+            ├── register.html                   # [View - Auth] Self-service alumni/coordinator registration form
+            ├── profile.html                    # [View - Personal Workspace] Auth-protected hub (/profile): self edit, my apps & job matches
+            ├── admin.html                      # [View - Admin Center] Admin-only panel (/admin): RBAC roles, dates & error log audit
             ├── 404.html                        # [View - Generic 404] Branded standalone 404 error page with diagnostic reason
             │
+            ├── js/
+            │   └── auth-nav.js                 # [Client Service] Dynamic role-based navbar renderer & logout handler
+            │
             └── css/
-                └── style.css                   # [View - Styling] Global stylesheet:
-                                                #   • Design tokens (Navy/Gold university palette)
-                                                #   • CSS Grid, Flexbox & responsive breakpoints
-                                                #   • Animations, card micro-interactions & modals
+                └── style.css                   # [View - Styling] Global Clubhouse + MIS 2021 stylesheet & responsive tokens
 ```
 
 ---
 
 ### 📊 Component Mapping & Responsibility Matrix
 
-| Path | MVC Layer | Component Type | Primary Responsibilities |
+| Path | Layer | Service / Type | Primary Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **`Alumni/server/middleware/logger.js`** | **Middleware** | HTTP Telemetry | Real-time terminal request logger (`<time> <method> <route> <res-type> <duration>`) and triggers file persistence on `status >= 400`. |
-| **`Alumni/server/logs/error.logs`** | **Artifact** | Audit Log | Persistent on-disk append ledger recording all 4xx/5xx errors with timestamps, routes, IPs, reasons, and stack traces. |
-| **`Alumni/server/middleware/notFoundGuardian.js`** | **Middleware** | Error Guardian | Intercepts unhandled routes: returns structured JSON with reason for API clients; redirects browser clients to `/404`. |
-| **`Alumni/server/middleware/serverErrorGuardian.js`** | **Middleware** | Error Guardian | Express error handling middleware (`err, req, res, next`): logs stack traces, returns JSON for API, renders in-site fallback for web. |
-| **`Alumni/server/public/404.html`** | **View** | Presentation (HTML5) | Branded standalone Generic 404 page styled with university tokens, displaying requested route, diagnostic reason, and recovery links. |
-| **`Alumni/server/models/JobPosting.js`** | **Model** | Domain Model | PostgreSQL Job Posting entity with validation (title max 120, optional location/desc, `minWageMultiplier`, `processDuration`). |
-| **`Alumni/server/models/Application.js`** | **Model** | Domain Model | Associative M:N entity resolving Alumni-to-Job applications with status workflows (`submitted`, `interview`, `offered`). |
-| **`Alumni/server/models/User.js`** | **Model** | Model Class (ES6) | In-memory User data store and complete CRUD operations (`findAll`, `findById`, `findByEmail`, `create`, `update`, `delete`). |
-| **`Alumni/server/models/Announcement.js`** | **Model** | Model Class (ES6) | In-memory Announcement data store with full CRUD operations (`findAll`, `findById`, `create`, `update`, `delete`), categories, priorities, and search. |
-| **`Alumni/server/swagger.js`** | **Model** | Schema Contracts | Defines formal OpenAPI data models (`User`, `Announcement`, `JobPosting`, `Application`), constraints, and examples. |
-| **`Alumni/server/public/index.html`** | **View** | Presentation (HTML5) | Application landing page with hero banner, live counters, feature highlights, and embedded in-site Error Guardian modal. |
-| **`Alumni/server/public/about.html`** | **View** | Presentation (HTML5) | Department context (Istanbul University YBS), project objectives, and author details. |
-| **`Alumni/server/public/alumni.html`** | **View** | Interactive UI (HTML5 + JS) | Search input, filter selectors, alumni card grid rendering, modal form, and toast alerts. |
-| **`Alumni/server/public/announcements.html`** | **View** | Interactive Management UI | Announcement Management Dashboard: KPI counters, category/status filters, search bar, table, modal authoring. |
-| **`Alumni/server/public/jobs.html`** | **View** | Interactive UI (HTML5 + JS) | Career Board: vacancy cards, search, remote/hybrid tags, salary multiplier badges, and posting modal. |
-| **`Alumni/server/public/applications.html`** | **View** | Interactive UI (HTML5 + JS) | Candidate Pipeline Ledger: review cards, resume document modal, pipeline status transitions. |
-| **`Alumni/server/public/css/style.css`** | **View** | Styling (CSS3) | Design tokens, color system, typography, animations, responsive layout rules, card styling. |
-| **`http://localhost:5000/api/swagger`** | **View** | API UI (Swagger) | Interactive OpenAPI 3.0 browser view for testing endpoints and inspecting model schemas. |
-| **`Alumni/server/routes/userRoutes.js`** | **Routing** | Web Router | Dispatches browser page requests (/, /about, /alumni, /404) and web form submissions to `UserController`. |
-| **`Alumni/server/routes/apiUserRoutes.js`** | **Routing** | REST API Router | Dispatches `/api/users` RESTful CRUD endpoints and nested `/:userId/applications` to `ApiUserController`. |
-| **`Alumni/server/routes/jobRoutes.js`** | **Routing** | Web Router | Dispatches browser career board requests and vacancy publishing to `JobController`. |
-| **`Alumni/server/routes/apiJobRoutes.js`** | **Routing** | REST API Router | Dispatches `/api/jobs` RESTful CRUD and nested `/api/jobs/:jobId/applications` to `ApiJobController`. |
-| **`Alumni/server/routes/applicationRoutes.js`** | **Routing** | Web Router | Dispatches candidate application views (`/applications`, `/jobs/:jobId/apply`) to `ApplicationController`. |
-| **`Alumni/server/routes/apiApplicationRoutes.js`** | **Routing** | REST API Router | Dispatches `/api/applications` RESTful CRUD endpoints to `ApiApplicationController`. |
-| **`Alumni/server/routes/announcementRoutes.js`** | **Routing** | Web Router | Dispatches `/announcements` management interface and web form CRUD submissions to `AnnouncementController`. |
-| **`Alumni/server/routes/apiAnnouncementRoutes.js`** | **Routing** | REST API Router | Dispatches `/api/announcements` RESTful JSON CRUD endpoints to `ApiAnnouncementController`. |
-| **`Alumni/server/controllers/UserController.js`** | **Controller** | Web Controller | Handles browser page delivery (`home`, `about`, `index`, `show`, `notFoundPage`) and web form CRUD submissions. |
-| **`Alumni/server/controllers/ApiUserController.js`** | **Controller** | REST API Controller | Handles headless JSON REST endpoints with full CRUD operations (`getAll`, `getById`, `create`, `update`, `patch`, `delete`). |
-| **`Alumni/server/controllers/JobController.js`** | **Controller** | Web Controller | Handles Career Board delivery (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). |
-| **`Alumni/server/controllers/ApiJobController.js`** | **Controller** | REST API Controller | Handles headless JSON REST endpoints for jobs with full CRUD and validation. |
-| **`Alumni/server/controllers/ApplicationController.js`** | **Controller** | Web Controller | Handles Candidate Pipeline Ledger delivery (`index`, `show`, `create`, `store`). |
-| **`Alumni/server/controllers/ApiApplicationController.js`** | **Controller** | REST API Controller | Handles headless JSON REST candidate applications and status transitions. |
-| **`Alumni/server/controllers/AnnouncementController.js`** | **Controller** | Web Controller | Handles Announcement Management Interface delivery (`index`), detail view (`show`), create view (`create`), and form mutations. |
-| **`Alumni/server/controllers/ApiAnnouncementController.js`** | **Controller** | REST API Controller | Handles headless JSON REST endpoints with full CRUD operations (`getAll`, `getById`, `create`, `update`, `patch`, `delete`). |
-| **`Alumni/server/server.js`** *(Dispatcher)* | **Controller** | Router & Dispatcher | Initializes Express middleware pipeline (Logger, Parsers, Guardians), registers Swagger docs, and mounts route modules. |
-| **`Alumni/server/server.js`** *(Health & Util)* | **Controller** | Diagnostics & Utilities | Computes CPU core utilization, memory thresholds, OS metrics, uptime statistics, and test endpoints. |
-| **`Alumni/Dockerfile`** | **DevOps** | Containerization | Defines container build instructions for Node.js 18 Alpine runtime environment. |
-| **`Alumni/docker-compose.yml`** | **DevOps** | Orchestration | Coordinates container startup, port forwarding (`5000:5000`), and live volume mounting. |
-| **`Alumni/server/.env`** | **Config** | Environment | Stores runtime environment variables (`PORT`, `NODE_ENV`). |
-| **`postman/`** | **Testing** | Verification | Houses automated Postman test suites and collections to validate controller endpoints. |
+| **`Alumni/server/middleware/logger.js`** | **Middleware** | Observability Service | Real-time terminal HTTP telemetry (`<time> <method> <route> <status> <duration>`) and `4xx`/`5xx` disk persistence. |
+| **`Alumni/server/middleware/authSession.js`** | **Middleware** | Auth & Session Service | Signs and verifies HMAC-SHA256 tokens across `alumni_session` `HttpOnly` cookies and `Authorization: Bearer` headers. |
+| **`Alumni/server/middleware/authMiddleware.js`** | **Middleware** | RBAC & Nav Service | Enforces `requireAuth`, `requireRole`, `requireOwnership`, `preventRoleEscalation`, and generates role-scoped navigation (`getNavigationByRole`). |
+| **`Alumni/server/middleware/notFoundGuardian.js`** | **Middleware** | Error Recovery | Intercepts unhandled routes: returns structured JSON (`404`) for API clients or redirects browsers to `/404`. |
+| **`Alumni/server/middleware/serverErrorGuardian.js`** | **Middleware** | Error Recovery | Traps `5xx` exceptions, logs stack traces, returns sanitized JSON for API or triggers homepage modal for browsers. |
+| **`Alumni/server/logs/error.logs`** | **Artifact** | Audit Ledger | Persistent append-only log storing `4xx`/`5xx` security & runtime events with timestamps, IPs, reasons, and stacks. |
+| **`Alumni/server/services/mailService.js`** | **Service** | Mailtrap API Provider | Dispatches transactional welcome, application status, RBAC audit, and test emails via Mailtrap Sandbox/Live REST APIs. |
+| **`Alumni/server/models/User.js`** | **Model / DAO** | Auth & Profile DAO | Transactional PostgreSQL `users` + `alumni_profiles` DAO with `pgcrypto` `crypt()` verification and credential stripping. |
+| **`Alumni/server/models/Announcement.js`** | **Model / DAO** | Announcements DAO | PostgreSQL `announcements` queries joined with author identity, pinned sorting, and category/status filtering. |
+| **`Alumni/server/models/JobPosting.js`** | **Model / DAO** | Career DAO | PostgreSQL `job_postings` DAO enforcing title limits, optional fields, `minWageMultiplier`, `processDuration`, and GIN skill filters. |
+| **`Alumni/server/models/Application.js`** | **Model / DAO** | Applications DAO | PostgreSQL associative `M:N` DAO resolving candidate submissions, duplicate constraints, and status workflows. |
+| **`Alumni/server/db.js`** | **Persistence** | DB Connection Pool | Manages `pg.Pool` connections to PostgreSQL 15 (`alumni-postgres`) with retry logic and graceful shutdown. |
+| **`Alumni/server/database/`** | **Persistence** | Migrations & Seeders | Runs versioned schema migrations (`001`–`003`) and factory-driven data seeding (`DatabaseSeeder.js`). |
+| **`Alumni/server/controllers/AdminController.js`** | **Controller** | Admin Service | Provides `/api/admin/overview`, `/api/admin/users/:id/role`, `/api/admin/dates/:resource/:id`, and `/api/admin/logs`. |
+| **`Alumni/server/controllers/ApiUserController.js`** | **Controller** | User & Auth API | Exposes REST `/api/users` CRUD plus `/register`, `/login`, `/logout`, `/me`, and `/navigation`. |
+| **`Alumni/server/controllers/Api*Controller.js`** | **Controller** | Domain REST APIs | Handles JSON CRUD and RBAC scoping for `Announcement`, `JobPosting`, and `Application` resources. |
+| **`Alumni/server/controllers/*Controller.js`** | **Controller** | Web SSR Controllers | Delivers HTML views and handles browser form actions (`User`, `Announcement`, `Job`, `Application`). |
+| **`Alumni/server/routes/*.js`** | **Routing** | Web & API Routers | 9 modular Express routers (`userRoutes`, `apiUserRoutes`, `adminRoutes`, `jobRoutes`, `apiJobRoutes`, etc.) attaching RBAC guards. |
+| **`Alumni/server/public/js/auth-nav.js`** | **View / Client** | Dynamic Nav Service | Hydrates `#navLinks` from `/api/users/navigation`, dispatches `auth:ready`, and handles sign-out. |
+| **`Alumni/server/public/{admin,profile,login,register}.html`** | **View** | Auth & Role UIs | Dedicated interfaces for authentication (`/login`, `/register`), personal user hub (`/profile`), and system governance (`/admin`). |
+| **`Alumni/server/public/{index,about,alumni,jobs,announcements,applications,404}.html`** | **View** | Portal UIs | Core public & role-reactive pages styled with [`css/style.css`](./server/public/css/style.css). |
+| **`Alumni/server/server.js`** | **Dispatcher** | Bootstrap & Health | Registers middleware pipeline, Swagger UI (`/api/swagger`), routers, and live OS diagnostics (`GET /api/health`). |
+| **`Alumni/docker-compose.yml` & `Dockerfile`** | **Infrastructure** | Docker Services | Orchestrates **`alumni`** (Node.js API/UI `:5000`) and **`alumni-postgres`** (PostgreSQL 15 `:5432`) services. |
 
 ---
 
-### 🚀 Target Modular MVC Architecture (Scaling Roadmap)
+### 🐳 Runtime Container & Service Topology
 
-As the project expands in Phase 5 through Phase 7 (database persistence and authentication), the modular MVC controllers cleanly scale into specialized domain services and sub-packages:
+Both application services run together seamlessly inside Docker Compose (`docker-compose.yml`):
 
 ```text
-Alumni/server/
-├── config/
-│   └── db.js                   # [Model/Config] PostgreSQL connection pool via pg / Prisma client
-├── models/
-│   ├── User.js                 # [Model] PostgreSQL User entity & password hashing hooks
-│   └── Alumni.js               # [Model] PostgreSQL Alumni profile entity & relational mapping
-├── controllers/
-│   ├── authController.js       # [Controller] Register, Login, JWT issuance
-│   ├── alumniController.js     # [Controller] Alumni directory query, search & CRUD operations
-│   ├── healthController.js     # [Controller] Health check & server telemetry
-│   └── pageController.js       # [Controller] Static view serving & routing
-├── routes/
-│   ├── authRoutes.js           # [Routes] /api/auth routes
-│   ├── alumniRoutes.js         # [Routes] /api/users & /api/alumni routes
-│   └── pageRoutes.js           # [Routes] Web page routes (/, /about, /alumni)
-├── middleware/
-│   ├── auth.js                 # [Middleware] JWT verification & role validation
-│   └── errorHandler.js         # [Middleware] Centralized HTTP error handling
-├── public/                     # [View] Static views or compiled React/Vite SPA bundle
-└── server.js                   # [Entry Point] Express bootstrap & middleware registration
+docker-compose.yml
+├── alumni (Node.js 18 + Express + nodemon :5000)
+│   ├── Express HTTP Pipeline (logger → authSession → routers → guardians)
+│   ├── Serves HTML5/CSS3/JS View Layer & Swagger UI (/api/swagger)
+│   └── Connects via pg.Pool to postgresql://postgres:postgres@db:5432/alumni_db
+└── db / alumni-postgres (postgres:15-alpine :5432)
+    ├── Persistent volume: postgres_data (/var/lib/postgresql/data)
+    ├── Bootstrap DDL: database/init.sql + pgcrypto extension
+    └── Healthcheck: pg_isready -U postgres -d alumni_db
 ```
 
-> 💡 **Data Architecture & Persistence Mapping:** To see how this directory blueprint interfaces with the database layer, DAO/repository contracts, and PostgreSQL Docker volumes, consult [**Data Design Documentation (`DDD.md`) — Section 7**](./DDD.md#-in-memory-to-persistent-storage-transition-strategy).
+> 💡 **Data Architecture & Persistence Mapping:** To inspect the complete database ER schema, normalization proofs, and RBAC matrices, consult [**Data Design Documentation (`DDD.md`)**](./DDD.md).
 
 ---
 
@@ -995,7 +1028,13 @@ To interactively explore, test, and view schemas for all API endpoints, use **Sw
 ### Authentication, Sessions & Admin APIs
 | Method | Endpoint | Access / Guard | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/users/register` | Public (`admin` blocked `403`) | Self-registration with `pgcrypto` password hashing & session cookie |
+| `POST` | `/api/users/register/send-code` | Public (`admin` blocked `403`) | Issue 6-digit OTP (`email_verifications`) and send via Mailtrap Email API |
+| `POST` | `/api/users/register` | Public (OTP required, `admin` blocked `403`) | Verify 6-digit OTP, hash password with `pgcrypto`, create account & issue session cookie |
+| `POST` | `/api/users/forgot-password` | Public (Any User) | Issue 6-digit password reset OTP and send reset email via Mailtrap API |
+| `POST` | `/api/users/reset-password` | Public (OTP required) | Verify 6-digit reset OTP and update `users.password_hash` via `pgcrypto` |
+| `GET` | `/api/auth/providers` | Public | Report Google & GitHub OAuth 2.0 readiness and callback URLs |
+| `GET` | `/auth/google` & `/auth/google/callback` | Public (OAuth 2.0) | Sign in or auto-provision alumni account via Google OAuth 2.0 (`alumni_session`) |
+| `GET` | `/auth/github` & `/auth/github/callback` | Public (OAuth 2.0) | Sign in or auto-provision alumni account via GitHub OAuth 2.0 (`alumni_session`) |
 | `POST` | `/api/users/login` | Public | Verify credentials (`crypt`), issue `alumni_session` cookie & Bearer token |
 | `POST` | `/api/users/logout` | Public | Clear `alumni_session` cookie (`Max-Age=0`) |
 | `GET` | `/api/users/me` | Authenticated | Return current user DTO & role-scoped navigation menu |
@@ -1004,6 +1043,8 @@ To interactively explore, test, and view schemas for all API endpoints, use **Sw
 | `PATCH` | `/api/admin/users/:id/role` | `requireAuth + requireAdmin` | Assign `alumni`, `coordinator`, or `admin` role in PostgreSQL |
 | `PATCH` | `/api/admin/dates/:resource/:id` | `requireAuth + requireAdmin` | Admin manipulation of timestamps/deadlines (`announcements`, `jobs`, `applications`, `users`) |
 | `GET` | `/api/admin/logs` | `requireAuth + requireAdmin` | Read latest 50 security & HTTP error entries from `server/logs/error.logs` |
+| `GET` | `/api/admin/mail/status` | `requireAuth + requireAdmin` | Inspect Mailtrap API provider mode (`sandbox`/`live`), endpoint, and configuration readiness |
+| `POST` | `/api/admin/mail/test` | `requireAuth + requireAdmin` | Send diagnostic test email through the Mailtrap Email API provider |
 
 ### Users (CRUD)
 | Method | Endpoint | Description | Accepted Formats |
@@ -1364,6 +1405,7 @@ npm run dev
   - Reusable Express authorization guards (`requireAuth`, `requireRole`, `requireAdmin`, `requireStaff`, `requireOwnership`, `preventRoleEscalation`).
   - Admin Control Center (`/admin`) for RBAC role assignment, entity & date/deadline manipulation, and `server/logs/error.logs` inspection.
   - Dynamic role-based top navigation (`GET /api/users/navigation`, `auth-nav.js`) and protected Personal Workspace (`/profile`).
+  - **Mailtrap API Mailing Service** (`server/services/mailService.js`) supporting Sandbox & Live Sending endpoints with non-blocking notifications and admin diagnostic routes.
 - [ ] **Phase 9 (W9): Analytics Export (CSV/PDF) & Cloud Deployment**
   - Export alumni and applicant records (CSV and PDF formats).
   - Automated CI/CD deployment and production HTTPS configuration.
