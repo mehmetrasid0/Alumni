@@ -1,0 +1,22 @@
+# Production image (Coolify / DigitalOcean)
+FROM node:18-alpine
+
+ENV NODE_ENV=production
+WORKDIR /app/server
+
+COPY server/package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+COPY server/ ./
+COPY database/ /app/database/
+
+RUN mkdir -p public/uploads logs && chown -R node:node /app
+USER node
+
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:5000/api/health > /dev/null || exit 1
+
+# Migrations are idempotent (IF NOT EXISTS + schema_migrations), then start the API
+CMD ["sh", "-c", "node database/migrate.js && node server.js"]
