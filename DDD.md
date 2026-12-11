@@ -229,6 +229,7 @@ erDiagram
         VARCHAR phone "Contact Phone"
         TEXT bio "Professional Summary"
         JSONB skills "Structured Competencies"
+        VARCHAR avatar_url "Profile Photo URL"
         TIMESTAMP updated_at "Modification timestamp"
     }
 
@@ -336,6 +337,7 @@ The `alumni_profiles` table stores detailed academic history, career progression
 | **`phone`** | `VARCHAR(50)` | ⚠️ Yes | - | *None* | Telephone number with country code. | Max 50 chars |
 | **`bio`** | `TEXT` | ⚠️ Yes | - | *None* | Freeform professional biography / summary. | Max 2000 chars |
 | **`skills`** | `JSONB` | ❌ No | - | `'[]'::jsonb` | Binary JSON array of technical/managerial skills. | Must be valid JSON array of strings |
+| **`avatar_url`** | `VARCHAR(500)` | ⚠️ Yes | - | *None* | Profile photo URL (Cloudinary upload or Google/GitHub OAuth avatar). Added by migration `004`. | Must begin with `https://` if provided |
 | **`updated_at`** | `TIMESTAMP WITH TIME ZONE` | ❌ No | - | `CURRENT_TIMESTAMP` | Last profile modification timestamp. | Auto-updated via trigger |
 
 ---
@@ -408,11 +410,23 @@ The `applications` table tracks job and internship submissions made by alumni ca
 
 > 🔒 **Composite Uniqueness Invariant:** `CONSTRAINT uq_applications_job_applicant UNIQUE (job_id, applicant_id)` guarantees that an alumnus cannot submit multiple concurrent applications to the same job posting.
 
+### 5.6 `email_verifications` Table Dictionary
+
+The `email_verifications` table stores single-use 6-digit OTP codes for signup and password reset (migration `004`; `server/services/verificationService.js`).
+
+| Column Name | Physical Data Type | Nullable | Key | Default Value | Description & Constraints | Validation Rules |
+| :--- | :--- | :---: | :---: | :--- | :--- | :--- |
+| **`email`** | `VARCHAR(255)` | ❌ No | **PK** | *None* | Lower-cased email for registration codes, or `<purpose>:<email>` (e.g. `password_reset:`) for other purposes. | Valid email |
+| **`code`** | `VARCHAR(6)` | ❌ No | - | *None* | 6-digit numeric OTP. | Exactly 6 digits |
+| **`attempts`** | `INTEGER` | ❌ No | - | `0` | Failed verification attempts. | Max 5, then the code is void |
+| **`expires_at`** | `TIMESTAMPTZ` | ❌ No | - | *None* | Code expiry (issue time + 10 minutes). | UTC timestamp |
+| **`created_at`** | `TIMESTAMPTZ` | ❌ No | - | `CURRENT_TIMESTAMP` | Code issue timestamp. | UTC timestamp |
+
 ---
 
 ## ⚙️ Physical Data Model (PDM) & PostgreSQL DDL
 
-> 💡 **Database Migrations:** In addition to the baseline initialization script ([`database/init.sql`](./database/init.sql)), incremental schema evolutions are version-controlled in [`database/migrations/`](./database/migrations/). The migrations [`002_create_job_postings_table.sql`](./database/migrations/002_create_job_postings_table.sql) and [`003_create_applications_table.sql`](./database/migrations/003_create_applications_table.sql) safely provision the `job_postings` and `applications` tables, constraints, triggers, and indexes without destroying existing live alumni records. Run via `npm run db:migrate` or [`./db-migrate.ps1`](./db-migrate.ps1).
+> 💡 **Database Migrations:** In addition to the baseline initialization script ([`database/init.sql`](./database/init.sql)), incremental schema evolutions are version-controlled in [`database/migrations/`](./database/migrations/). The migrations [`002_create_job_postings_table.sql`](./database/migrations/002_create_job_postings_table.sql) and [`003_create_applications_table.sql`](./database/migrations/003_create_applications_table.sql) safely provision the `job_postings` and `applications` tables, constraints, triggers, and indexes without destroying existing live alumni records. [`004_add_avatar_url_and_email_verifications.sql`](./database/migrations/004_add_avatar_url_and_email_verifications.sql) adds `alumni_profiles.avatar_url` and the `email_verifications` OTP table, which the app previously created lazily at runtime (a fresh production database could not log in or register without them). Run via `npm run db:migrate` or [`./db-migrate.ps1`](./db-migrate.ps1).
 
 ### 6.1 Complete PostgreSQL DDL Script
 
@@ -472,6 +486,7 @@ CREATE TABLE alumni_profiles (
     phone VARCHAR(50),
     bio TEXT,
     skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+    avatar_url VARCHAR(500),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     -- Foreign Key Constraint (1:1 with Cascade Delete)
