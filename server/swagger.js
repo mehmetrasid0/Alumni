@@ -54,7 +54,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
       { name: 'Web Announcements', description: 'Web Announcement Management Interface and form actions (/announcements)' },
       { name: 'Health', description: 'System health diagnostic telemetry endpoints' },
       { name: 'Utility', description: 'Greeting and mathematical utility endpoints' },
-      { name: 'Pages', description: 'Client HTML presentation page routes' }
+      { name: 'Pages', description: 'Client HTML presentation page routes' },
+      { name: 'Exports', description: 'Phase 9 CSV / PDF data export (admin & coordinator only)' }
     ],
     components: {
       schemas: {
@@ -1060,6 +1061,60 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
           summary: 'Alumni directory dashboard',
           description: 'Serves the interactive alumni directory dashboard view (alumni.html).',
           responses: { '200': { description: 'Alumni directory HTML' } }
+        }
+      },
+      '/api/exports/alumni.{format}': {
+        get: {
+          tags: ['Exports'],
+          summary: 'Export the alumni directory as CSV or PDF',
+          description: 'Downloads the alumni directory as a file. Requires an admin or coordinator session (cookie or Bearer token). CSV has every profile field with a UTF-8 BOM; PDF is a landscape A4 table with the main columns. Filters match GET /api/users.',
+          parameters: [
+            { name: 'format', in: 'path', required: true, schema: { type: 'string', enum: ['csv', 'pdf'] } },
+            { name: 'q', in: 'query', required: false, description: 'Keyword search across name, email, company, title and department', schema: { type: 'string' } },
+            { name: 'department', in: 'query', required: false, schema: { type: 'string', example: 'Computer Engineering' } },
+            { name: 'graduationYear', in: 'query', required: false, schema: { type: 'integer', example: 2020 } },
+            { name: 'skill', in: 'query', required: false, schema: { type: 'string', example: 'Python' } },
+            { name: 'delimiter', in: 'query', required: false, description: 'CSV only. `semicolon` gives ; separated output for Turkish-locale Excel', schema: { type: 'string', enum: ['comma', 'semicolon'] } }
+          ],
+          responses: {
+            '200': {
+              description: 'File download (Content-Disposition: attachment)',
+              content: {
+                'text/csv': { schema: { type: 'string' } },
+                'application/pdf': { schema: { type: 'string', format: 'binary' } }
+              }
+            },
+            '400': { description: 'Unsupported format' },
+            '401': { description: 'Not signed in' },
+            '403': { description: 'Signed in, but not admin or coordinator' }
+          }
+        }
+      },
+      '/api/exports/applications.{format}': {
+        get: {
+          tags: ['Exports'],
+          summary: 'Export job applications as CSV or PDF',
+          description: 'Downloads job applications joined with job posting and applicant profile. Requires an admin or coordinator session. Filters match GET /api/applications.',
+          parameters: [
+            { name: 'format', in: 'path', required: true, schema: { type: 'string', enum: ['csv', 'pdf'] } },
+            { name: 'jobId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
+            { name: 'applicantId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
+            { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['submitted', 'under_review', 'shortlisted', 'interview_scheduled', 'rejected', 'accepted', 'withdrawn'] } },
+            { name: 'search', in: 'query', required: false, description: 'Keyword search across job title, company, applicant name and email', schema: { type: 'string' } },
+            { name: 'delimiter', in: 'query', required: false, description: 'CSV only', schema: { type: 'string', enum: ['comma', 'semicolon'] } }
+          ],
+          responses: {
+            '200': {
+              description: 'File download (Content-Disposition: attachment)',
+              content: {
+                'text/csv': { schema: { type: 'string' } },
+                'application/pdf': { schema: { type: 'string', format: 'binary' } }
+              }
+            },
+            '400': { description: 'Unsupported format' },
+            '401': { description: 'Not signed in' },
+            '403': { description: 'Signed in, but not admin or coordinator' }
+          }
         }
       }
     }

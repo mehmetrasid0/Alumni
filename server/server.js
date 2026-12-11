@@ -23,6 +23,7 @@ const apiApplicationRoutes = require('./routes/apiApplicationRoutes');
 const apiIntegrationRoutes = require('./routes/apiIntegrationRoutes');
 const oauthRoutes = require('./routes/oauthRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const exportRoutes = require('./routes/exportRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -65,6 +66,7 @@ app.use('/api/announcements', apiAnnouncementRoutes);
 app.use('/api/jobs', apiJobRoutes);
 app.use('/api/applications', apiApplicationRoutes);
 app.use('/api/integrations', apiIntegrationRoutes);
+app.use('/api/exports', exportRoutes);
 app.use('/', userRoutes);
 app.use('/', announcementRoutes);
 app.use('/', jobRoutes);

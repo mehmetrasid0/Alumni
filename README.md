@@ -28,7 +28,7 @@ A modern, containerized full-stack web application for tracking and managing uni
 - [ ] Event management for alumni reunions
 - [ ] Messaging system between alumni
 - [ ] Data visualization and analytics dashboard
-- [ ] Export alumni data (CSV/PDF)
+- [x] Export alumni data (CSV/PDF) — `GET /api/exports/alumni.{csv|pdf}` and `GET /api/exports/applications.{csv|pdf}` (admin & coordinator)
 
 ---
 
@@ -1407,7 +1407,7 @@ npm run dev
   - Dynamic role-based top navigation (`GET /api/users/navigation`, `auth-nav.js`) and protected Personal Workspace (`/profile`).
   - **Mailtrap API Mailing Service** (`server/services/mailService.js`) supporting Sandbox & Live Sending endpoints with non-blocking notifications and admin diagnostic routes.
 - [ ] **Phase 9 (W9): Analytics Export (CSV/PDF) & Cloud Deployment**
-  - Export alumni and applicant records (CSV and PDF formats).
+  - [x] Export alumni and applicant records (CSV and PDF formats): `server/services/exportService.js`, `server/controllers/ExportController.js`, `server/routes/exportRoutes.js`, mounted at `/api/exports` behind `requireAuth` + `requireStaff`. CSV is UTF-8 with BOM (optional `?delimiter=semicolon` for Turkish Excel) and guards against formula injection; PDF is a landscape A4 table rendered with `pdfkit` and bundled DejaVu Sans fonts (`server/assets/fonts/`) so Turkish characters print correctly. Admin panel has "CSV İndir" / "PDF İndir" buttons on the users and applications tabs that pass the current search term.
   - Automated CI/CD deployment and production HTTPS configuration.
 
 ---
