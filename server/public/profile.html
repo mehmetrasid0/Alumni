@@ -662,7 +662,7 @@
           document.getElementById('heroAvatar').src = cacheBusted;
         }
         resBox.style.display = 'block';
-        resBox.innerHTML = `Yüklendi (${escapeHtml(json.data.mode)}): <a href="${escapeHtml(json.data.url)}" target="_blank" style="text-decoration:underline;">${escapeHtml(json.data.url)}</a>`;
+        resBox.innerHTML = `${escapeHtml(json.message || 'Yüklendi.')} <a href="${escapeHtml(json.data.url)}" target="_blank" style="text-decoration:underline;">Dosyayı aç</a>`;
         showToast(json.message);
       } catch (err) {
         showToast('Yükleme hatası: ' + err.message);
