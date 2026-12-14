@@ -14,6 +14,14 @@
 const crypto = require('crypto');
 
 const COOKIE_NAME = 'alumni_session';
+
+/**
+ * Add the Secure attribute when the visitor reached us over HTTPS
+ * (directly or via the reverse proxy), so the cookie never travels over plain HTTP.
+ */
+function secureAttr(res) {
+  return res && res.req && res.req.secure ? '; Secure' : '';
+}
 const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'alumni-tracker-iu-ybs-2026-session-secret';
 
@@ -134,7 +142,7 @@ function issueSessionCookie(res, user, remember = false) {
 
   res.setHeader(
     'Set-Cookie',
-    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${ttlSeconds}`
+    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${ttlSeconds}${secureAttr(res)}`
   );
   return token;
 }
@@ -145,12 +153,13 @@ function issueSessionCookie(res, user, remember = false) {
 function clearSessionCookie(res) {
   res.setHeader(
     'Set-Cookie',
-    `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`
+    `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secureAttr(res)}`
   );
 }
 
 module.exports = {
   COOKIE_NAME,
+  secureAttr,
   attachAuthSession,
   createSessionToken,
   verifyToken,

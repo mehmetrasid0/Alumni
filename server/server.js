@@ -28,6 +28,10 @@ const adminRoutes = require('./routes/adminRoutes');
 dotenv.config();
 
 const app = express();
+
+// Behind the Caddy reverse proxy in production: trust its X-Forwarded-* headers
+// so req.secure / req.protocol reflect the visitor's HTTPS connection.
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 // Middleware
