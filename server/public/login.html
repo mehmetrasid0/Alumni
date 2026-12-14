@@ -532,9 +532,10 @@
 
       const oauthError = params.get('oauthError');
       if (oauthError) {
+        const origin = window.location.origin;
         const oauthMessages = {
-          google_not_configured: 'Google OAuth henüz yapılandırılmadı. server/.env dosyasına GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET ekleyip (Callback: http://localhost:5000/auth/google/callback) tekrar deneyin.',
-          github_not_configured: 'GitHub OAuth henüz yapılandırılmadı. server/.env dosyasına GITHUB_CLIENT_ID ve GITHUB_CLIENT_SECRET ekleyip (Callback: http://localhost:5000/auth/github/callback) tekrar deneyin.',
+          google_not_configured: 'Google OAuth henüz yapılandırılmadı. Sunucudaki .env dosyasına GOOGLE_CLIENT_ID ve GOOGLE_CLIENT_SECRET ekleyip (Callback: ' + origin + '/auth/google/callback) tekrar deneyin.',
+          github_not_configured: 'GitHub OAuth henüz yapılandırılmadı. Sunucudaki .env dosyasına GITHUB_CLIENT_ID ve GITHUB_CLIENT_SECRET ekleyip (Callback: ' + origin + '/auth/github/callback) tekrar deneyin.',
           invalid_state: 'OAuth güvenlik doğrulaması (CSRF state) geçersiz veya süresi dolmuş. Lütfen tekrar deneyin.'
         };
         showAlert(oauthMessages[oauthError] || ('Sosyal giriş hatası: ' + oauthError), 'error');
