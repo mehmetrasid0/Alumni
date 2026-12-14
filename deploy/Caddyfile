@@ -1,0 +1,11 @@
+# Reverse proxy in front of the Node app (docker-compose.prod.yml -> caddy service).
+#
+# SITE_ADDRESS comes from /opt/alumni/.env:
+#   :80 -> plain HTTP on the droplet IP (before the domain is ready)
+#   iuybsmezunagi.com.tr -> automatic HTTPS (Let's Encrypt) + HTTP->HTTPS redirect
+#   iuybsmezunagi.com.tr, www.iuybsmezunagi.com.tr -> same, for both names
+# Change it with:  bash deploy/set-domain.sh iuybsmezunagi.com.tr
+{$SITE_ADDRESS::80} {
+	encode gzip
+	reverse_proxy app:5000
+}

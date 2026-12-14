@@ -81,9 +81,9 @@ class ApiIntegrationController {
 
       return res.status(201).json({
         success: true,
-        message: result.mode === 'cdn'
-          ? 'Dosya Cloudinary CDN üzerine yüklendi.'
-          : 'Dosya yerel /uploads/ klasörüne yüklendi (Cloudinary anahtarları eklenince CDN aktif olur).',
+        message: subfolder === 'avatars'
+          ? 'Profil fotoğrafınız güncellendi.'
+          : 'Dosyanız yüklendi.',
         data: result
       });
     } catch (err) {

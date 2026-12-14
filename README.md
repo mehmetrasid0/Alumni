@@ -1359,6 +1359,24 @@ npm install
 npm run dev
 ```
 
+### Production Deployment (DigitalOcean + https://iuybsmezunagi.com.tr)
+
+Production runs on a single DigitalOcean droplet with `docker-compose.prod.yml`: **Caddy** (ports 80/443, automatic Let's Encrypt HTTPS) → **app** (`Dockerfile.prod`, runs migrations then `server.js`) → **db** (PostgreSQL 15). The database starts empty; no demo seed data is loaded.
+
+```bash
+# 1) On a fresh Ubuntu droplet, as root: swap, Docker, firewall, clone, .env with random secrets, first build
+curl -fsSL https://raw.githubusercontent.com/mehmetrasid0/Alumni/main/deploy/setup-droplet.sh -o setup-droplet.sh
+bash setup-droplet.sh
+
+# 2) After the A records for iuybsmezunagi.com.tr and www point at the droplet IP: switch to HTTPS
+bash /opt/alumni/deploy/set-domain.sh iuybsmezunagi.com.tr
+
+# 3) Later updates
+bash /opt/alumni/deploy/update.sh
+```
+
+Secrets and API keys live only in `/opt/alumni/.env` on the server (template: [`deploy/.env.production.example`](./deploy/.env.production.example)). OAuth callback URLs: `https://iuybsmezunagi.com.tr/auth/google/callback` and `https://iuybsmezunagi.com.tr/auth/github/callback`.
+
 ---
 
 ## 🗺️ Roadmap & Weekly Milestones

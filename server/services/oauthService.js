@@ -123,7 +123,7 @@ class OAuthService {
     const value = `${nonce}.${sig}`;
     res.setHeader(
       'Set-Cookie',
-      `${STATE_COOKIE_NAME}=${encodeURIComponent(value)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600`
+      `${STATE_COOKIE_NAME}=${encodeURIComponent(value)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=600${res.req && res.req.secure ? "; Secure" : ""}`
     );
     return value;
   }
