@@ -450,7 +450,11 @@
         <div class="panel-card">
           <div class="panel-toolbar">
             <h2>Hesaplar, RBAC Rol Atama ve Kayıt Tarihleri</h2>
-            <input type="text" class="search-mini" id="userSearch" placeholder="Ad, e-posta veya bölüm ara..." oninput="renderUsersTable()">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input type="text" class="search-mini" id="userSearch" placeholder="Ad, e-posta veya bölüm ara..." oninput="renderUsersTable()">
+              <button type="button" class="btn-sm" onclick="downloadExport('alumni', 'csv')" title="Arama filtresi uygulanır">CSV İndir</button>
+              <button type="button" class="btn-sm" onclick="downloadExport('alumni', 'pdf')" title="Arama filtresi uygulanır">PDF İndir</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="admin-table">
@@ -526,7 +530,11 @@
         <div class="panel-card">
           <div class="panel-toolbar">
             <h2>Aday Başvuruları ve Başvuru Tarihi Yönetimi</h2>
-            <input type="text" class="search-mini" id="appSearch" placeholder="Aday veya ilan ara..." oninput="renderAppsTable()">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input type="text" class="search-mini" id="appSearch" placeholder="Aday veya ilan ara..." oninput="renderAppsTable()">
+              <button type="button" class="btn-sm" onclick="downloadExport('applications', 'csv')" title="Arama filtresi uygulanır">CSV İndir</button>
+              <button type="button" class="btn-sm" onclick="downloadExport('applications', 'pdf')" title="Arama filtresi uygulanır">PDF İndir</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="admin-table">
@@ -739,6 +747,17 @@
       el.textContent = msg;
       el.classList.add('show');
       setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    // Phase 9: CSV / PDF export. The browser sends the session cookie, so a plain
+    // navigation triggers the download (Content-Disposition: attachment).
+    function downloadExport(resource, format) {
+      const params = new URLSearchParams();
+      const searchInput = document.getElementById(resource === 'alumni' ? 'userSearch' : 'appSearch');
+      const term = searchInput ? searchInput.value.trim() : '';
+      if (term) params.set(resource === 'alumni' ? 'q' : 'search', term);
+      const qs = params.toString();
+      window.location.href = `/api/exports/${resource}.${format}${qs ? `?${qs}` : ''}`;
     }
 
     function switchTab(name, btn) {
