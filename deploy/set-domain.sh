@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Switch the droplet from IP to a domain with automatic HTTPS.
 # Run on the server AFTER the domain's A record points at this droplet:
-#   bash /opt/alumni/deploy/set-domain.sh alanadin.com            (also serves www.alanadin.com)
-#   bash /opt/alumni/deploy/set-domain.sh alanadin.com --no-www   (apex only)
+#   bash /opt/alumni/deploy/set-domain.sh iuybsmezunagi.com.tr            (also serves www.iuybsmezunagi.com.tr)
+#   bash /opt/alumni/deploy/set-domain.sh iuybsmezunagi.com.tr --no-www   (apex only)
 set -euo pipefail
 
 DOMAIN="${1:-}"
 if [ -z "$DOMAIN" ] || ! printf '%s' "$DOMAIN" | grep -Eq '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-  echo "Usage: bash deploy/set-domain.sh alanadin.com [--no-www]" >&2
+  echo "Usage: bash deploy/set-domain.sh iuybsmezunagi.com.tr [--no-www]" >&2
   exit 1
 fi
 DOMAIN=$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')
