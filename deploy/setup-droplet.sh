@@ -42,3 +42,4 @@ fi
 
 docker compose -f docker-compose.prod.yml up -d --build
 echo ">> Done. Open http://$(hostname -I | awk '{print $1}')/api/health"
+echo ">> When your domain's A record points here:  bash /opt/alumni/deploy/set-domain.sh alanadin.com"
