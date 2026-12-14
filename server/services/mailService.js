@@ -17,6 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const nodemailer = require('nodemailer');
 
 const logsDir = path.join(__dirname, '..', 'logs');
 const mailLogPath = path.join(logsDir, 'mail.logs');
@@ -31,7 +32,7 @@ function ensureLogsDir() {
 
 function appendMailLog(entry) {
   ensureLogsDir();
-  const line = `[${new Date().toISOString()}] [${entry.status}] provider=mailtrap mode=${entry.mode} to=${entry.to} subject="${entry.subject}"${entry.detail ? ` detail="${entry.detail}"` : ''}\n`;
+  const line = `[${new Date().toISOString()}] [${entry.status}] provider=${entry.provider || 'mailtrap'} mode=${entry.mode} to=${entry.to} subject="${entry.subject}"${entry.detail ? ` detail="${entry.detail}"` : ''}\n`;
   fs.appendFile(mailLogPath, line, 'utf8', () => {});
 }
 
@@ -59,6 +60,41 @@ function getConfig() {
     endpoint,
     configured
   };
+}
+
+/**
+ * Optional SMTP provider (e.g. Gmail with an App Password, Brevo, Mailtrap live SMTP).
+ * When SMTP_HOST, SMTP_USER and SMTP_PASS are set it takes precedence over the Mailtrap API.
+ */
+function getSmtpConfig() {
+  const host = String(process.env.SMTP_HOST || '').trim();
+  const user = String(process.env.SMTP_USER || '').trim();
+  const pass = String(process.env.SMTP_PASS || '').replace(/\s+/g, '');
+  const port = Number(process.env.SMTP_PORT || 465);
+  const secure = String(process.env.SMTP_SECURE || (port === 465 ? 'true' : 'false')).toLowerCase() === 'true';
+  // Gmail and most SMTP hosts only accept their own account as sender
+  const fromEmail = String(process.env.SMTP_FROM_EMAIL || user).trim();
+  const fromName = String(process.env.MAIL_FROM_NAME || 'Alumni Tracker — İÜ YBS').trim();
+  return { host, user, pass, port, secure, fromEmail, fromName, configured: Boolean(host && user && pass) };
+}
+
+let smtpTransport = null;
+let smtpTransportKey = '';
+function getSmtpTransport(cfg) {
+  const key = `${cfg.host}|${cfg.port}|${cfg.secure}|${cfg.user}|${cfg.pass}`;
+  if (!smtpTransport || smtpTransportKey !== key) {
+    smtpTransport = nodemailer.createTransport({
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      auth: { user: cfg.user, pass: cfg.pass },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000
+    });
+    smtpTransportKey = key;
+  }
+  return smtpTransport;
 }
 
 function postJsonHttps(urlStr, headers, bodyObj) {
@@ -104,6 +140,18 @@ class MailtrapMailService {
    * Inspect active Mailtrap provider configuration without exposing secrets.
    */
   getStatus() {
+    const smtp = getSmtpConfig();
+    if (smtp.configured) {
+      return {
+        provider: 'smtp',
+        mode: 'live',
+        configured: true,
+        endpoint: `${smtp.host}:${smtp.port}`,
+        from: { email: smtp.fromEmail, name: smtp.fromName },
+        hasApiToken: false,
+        hasInboxId: false
+      };
+    }
     const cfg = getConfig();
     return {
       provider: cfg.provider,
@@ -130,6 +178,27 @@ class MailtrapMailService {
 
     if (!recipientLabel || !subject) {
       throw new Error('Recipient email (to) and subject are required');
+    }
+
+    const smtp = getSmtpConfig();
+    if (smtp.configured) {
+      try {
+        const info = await getSmtpTransport(smtp).sendMail({
+          from: { name: smtp.fromName, address: smtp.fromEmail },
+          to: recipients.map((r) => (r.name ? { name: r.name, address: r.email } : r.email)),
+          subject,
+          text: text || '',
+          ...(html ? { html } : {})
+        });
+        appendMailLog({ status: 'SENT_SMTP', provider: 'smtp', mode: 'live', to: recipientLabel, subject });
+        console.log(`[SMTP] Sent -> to=${recipientLabel} subject="${subject}"`);
+        return { sent: true, skipped: false, provider: 'smtp', mode: 'live', messageId: info && info.messageId };
+      } catch (smtpErr) {
+        appendMailLog({ status: 'FAILED_SMTP', provider: 'smtp', mode: 'live', to: recipientLabel, subject, detail: smtpErr.message });
+        const err = new Error(`SMTP error: ${smtpErr.message}`);
+        err.statusCode = 502;
+        throw err;
+      }
     }
 
     const payload = {
