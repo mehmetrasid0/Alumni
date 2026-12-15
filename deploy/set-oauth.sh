@@ -15,6 +15,10 @@ cd "${ALUMNI_DIR:-/opt/alumni}"
 BASE=$(grep -E '^APP_BASE_URL=' .env | tail -1 | cut -d= -f2-)
 BASE=${BASE:-https://iuybsmezunagi.com.tr}
 
+# Keep printable ASCII only and drop bracketed-paste markers ([200~ / [201~) that the
+# DigitalOcean web console adds when a value is pasted into a hidden prompt
+clean() { printf '%s' "$1" | LC_ALL=C tr -cd '\041-\176' | sed 's/\[20[01]~//g'; }
+
 set_var() {
   local key="$1" val="$2" tmp
   tmp=$(mktemp)
@@ -26,10 +30,10 @@ set_var() {
 
 for P in GOOGLE GITHUB; do
   read -rp "$P client ID (Enter to skip): " ID
-  ID=$(printf '%s' "$ID" | tr -d '[:space:]')
+  ID=$(clean "$ID")
   [ -n "$ID" ] || continue
   read -rsp "$P client secret (hidden): " SECRET; echo
-  SECRET=$(printf '%s' "$SECRET" | tr -d '[:space:]')
+  SECRET=$(clean "$SECRET")
   [ -n "$SECRET" ] || { echo "Secret is required for $P" >&2; exit 1; }
   CB="$BASE/auth/$(printf '%s' "$P" | tr '[:upper:]' '[:lower:]')/callback"
   set_var "${P}_CLIENT_ID" "$ID"
