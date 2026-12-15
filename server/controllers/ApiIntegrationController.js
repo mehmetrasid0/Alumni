@@ -251,9 +251,19 @@ class ApiIntegrationController {
         });
       }
 
+      // One slow or failed lookup must not take the whole map down
+      const safeGeocode = async (label) => {
+        try {
+          return await geocodingService.geocode(label);
+        } catch (geoErr) {
+          console.error(`[MapData] Geocoding failed for "${label}":`, geoErr.message);
+          return null;
+        }
+      };
+
       const alumniPoints = [];
       for (const bucket of alumniBuckets.values()) {
-        const coords = await geocodingService.geocode(bucket.label);
+        const coords = await safeGeocode(bucket.label);
         if (coords) {
           alumniPoints.push({ ...bucket, lat: coords.lat, lon: coords.lon, displayName: coords.displayName });
         }
@@ -261,7 +271,7 @@ class ApiIntegrationController {
 
       const jobPoints = [];
       for (const bucket of jobBuckets.values()) {
-        const coords = await geocodingService.geocode(bucket.label);
+        const coords = await safeGeocode(bucket.label);
         if (coords) {
           jobPoints.push({ ...bucket, lat: coords.lat, lon: coords.lon, displayName: coords.displayName });
         }

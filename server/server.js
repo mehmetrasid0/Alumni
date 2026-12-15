@@ -35,12 +35,27 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
+// Send www.<domain> to the canonical host: cookies (session, OAuth state) are host-only,
+// and the OAuth callback always returns to APP_BASE_URL.
+let canonicalBase = null;
+try { canonicalBase = new URL(process.env.APP_BASE_URL); } catch (_) {}
+app.use((req, res, next) => {
+  if (canonicalBase && req.hostname === `www.${canonicalBase.hostname}`) {
+    return res.redirect(308, canonicalBase.origin + req.originalUrl);
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
+
 // Middleware
 app.use(loggerMiddleware);
 app.use(attachAuthSession);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Browsers request /favicon.ico on every page
+app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'img', 'favicon.svg')));
 
 // Swagger UI → /api/swagger
 app.use('/api/swagger', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
@@ -80,7 +95,7 @@ app.use('/', adminRoutes);
 
 // GET /hello/:name → Returns greeting message
 app.get('/hello/:name', (req, res) => {
-  res.send(`Hello,${req.params.name}!`);
+  res.type('text/plain').send(`Hello,${req.params.name}!`);
 });
 
 // GET /sum/:number1/:number2 → Returns sum of two numbers

@@ -813,7 +813,9 @@
           allUsers = data.data;
           updateStats();
           populateFilters();
-          renderCards(allUsers);
+          const initialQuery = new URLSearchParams(window.location.search).get('q');
+          if (initialQuery && !searchInput.value) searchInput.value = initialQuery;
+          applyFilters();
         }
       } catch (err) {
         const isFileProtocol = window.location.protocol === 'file:';
@@ -843,11 +845,20 @@
     function populateFilters() {
       const depts = [...new Set(allUsers.map(u => u.department).filter(Boolean))].sort();
       filterDept.innerHTML = '<option value="">Tüm Bölümler</option>' +
-        depts.map(d => `<option value="${d}">${d}</option>`).join('');
+        depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
 
       const years = [...new Set(allUsers.map(u => u.graduationYear).filter(Boolean))].sort((a, b) => b - a);
       filterYear.innerHTML = '<option value="">Tüm Yıllar</option>' +
         years.map(y => `<option value="${y}">${y}</option>`).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     // Get initials
@@ -878,16 +889,16 @@
       grid.innerHTML = users.map((user, i) => `
         <div class="alumni-card" style="animation-delay: ${i * 0.05}s; border: 1px solid #DFDCD2; border-radius: 18px; padding: 24px;">
           <div class="card-top" style="margin-bottom: 16px;">
-            <img class="squircle-avatar" src="${user.avatarUrl || getPortraitForUser(user.name, i)}" alt="${user.name}">
+            <img class="squircle-avatar" src="${escapeHtml(user.avatarUrl || getPortraitForUser(user.name, i))}" alt="${escapeHtml(user.name)}">
             <div class="card-identity">
-              <h3 style="font-size: 17px; font-weight: 700; color: #0A0A0A; margin-bottom: 2px;">${user.name}</h3>
-              <div class="card-role" style="font-size: 13.5px; font-weight: 600; color: #0284C7;">${user.role || 'Mezun'}</div>
+              <h3 style="font-size: 17px; font-weight: 700; color: #0A0A0A; margin-bottom: 2px;">${escapeHtml(user.name)}</h3>
+              <div class="card-role" style="font-size: 13.5px; font-weight: 600; color: #0284C7;">${escapeHtml(user.role || 'Mezun')}</div>
             </div>
           </div>
           <div class="card-details" style="display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: #3A3832; padding-top: 12px; border-top: 1px solid #EAE7DD;">
-            <div><span style="color: #6E6A61;">Şirket:</span> <strong>${user.company || 'Belirtilmemiş'}</strong></div>
-            <div><span style="color: #6E6A61;">Bölüm:</span> ${user.department || 'Belirtilmemiş'}</div>
-            <div><span style="color: #6E6A61;">İletişim:</span> ${user.email}</div>
+            <div><span style="color: #6E6A61;">Şirket:</span> <strong>${escapeHtml(user.company || 'Belirtilmemiş')}</strong></div>
+            <div><span style="color: #6E6A61;">Bölüm:</span> ${escapeHtml(user.department || 'Belirtilmemiş')}</div>
+            <div><span style="color: #6E6A61;">İletişim:</span> ${escapeHtml(user.email)}</div>
           </div>
           ${user.graduationYear ? `<div style="display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 700; background: #DCFCE7; color: #0B7A3B; padding: 4px 12px; border-radius: 9999px;" class="tabular-nums">Mezuniyet: ${user.graduationYear}</div>` : ''}
         </div>

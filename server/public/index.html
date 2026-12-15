@@ -727,6 +727,15 @@
       return pool[index % pool.length];
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function hydrateLiveRecords() {
       try {
         const resAnn = await fetch('/api/announcements?status=published');
@@ -736,9 +745,9 @@
           if (grid) {
             grid.innerHTML = dataAnn.data.slice(0, 3).map(a => `
               <div class="ch-ann-card">
-                <span class="ch-ann-cat">${a.category || 'Duyuru'}</span>
-                <h4>${a.title}</h4>
-                <p>${a.content}</p>
+                <span class="ch-ann-cat">${escapeHtml(a.category || 'Duyuru')}</span>
+                <h4>${escapeHtml(a.title)}</h4>
+                <p>${escapeHtml(a.content)}</p>
               </div>
             `).join('');
           }
@@ -755,9 +764,9 @@
           if (grid) {
             grid.innerHTML = dataUsers.data.slice(0, 6).map((u, i) => `
               <div class="ch-speaker-item">
-                <img class="squircle-avatar" src="${getPortraitForUser(u.name, i)}" alt="${u.name}">
-                <div class="ch-speaker-name">${u.name}</div>
-                <div class="ch-speaker-sub">${u.company || 'Mezun'} • ${u.graduationYear || '-'}</div>
+                <img class="squircle-avatar" src="${escapeHtml(u.avatarUrl || getPortraitForUser(u.name, i))}" alt="${escapeHtml(u.name)}">
+                <div class="ch-speaker-name">${escapeHtml(u.name)}</div>
+                <div class="ch-speaker-sub">${escapeHtml(u.company || 'Mezun')} • ${u.graduationYear || '-'}</div>
               </div>
             `).join('');
           }

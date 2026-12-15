@@ -807,7 +807,7 @@
               <div class="actions-cell">
                 <a href="/announcements/${a.id}" class="btn-action">Görüntüle</a>
                 ${canModify ? `<a href="/announcements/${a.id}/edit" class="btn-action">Düzenle</a>` : ''}
-                ${canModify ? `<button onclick="handleDelete(${a.id}, '${escapeHtml(a.title)}')" class="btn-action btn-action-delete">Sil</button>` : ''}
+                ${canModify ? `<button onclick="handleDelete('${a.id}')" class="btn-action btn-action-delete">Sil</button>` : ''}
               </div>
             </td>
           </tr>
@@ -887,20 +887,22 @@
           closeModal();
           await loadAnnouncements();
         } else {
-          alert('Hata: ' + json.message);
+          alert('Hata: ' + (json.error || json.message));
         }
       } catch (err) {
         alert('Sunucu hatası: ' + err.message);
       }
     });
 
-    async function handleDelete(id, title) {
+    async function handleDelete(id) {
+      const item = announcements.find(a => String(a.id) === String(id));
+      const title = item ? item.title : '';
       if (!confirm(`"${title}" duyurusunu silmek istediğinizden emin misiniz?`)) return;
       try {
         const res = await fetch(`/api/announcements/${id}`, { method: 'DELETE' });
         const json = await res.json();
         if (json.success) await loadAnnouncements();
-        else alert('Silme başarısız: ' + json.message);
+        else alert('Silme başarısız: ' + (json.error || json.message));
       } catch (err) {
         alert('Sunucu hatası: ' + err.message);
       }

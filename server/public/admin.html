@@ -717,7 +717,13 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Quote a value as a JavaScript argument inside an inline onclick attribute
+    function jsArg(value) {
+      return escapeHtml(JSON.stringify(String(value ?? '')));
     }
 
     function formatDisplayDate(iso) {
@@ -869,9 +875,9 @@
             </td>
             <td>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn-sm" onclick="composeMailTo('${escapeHtml(u.email)}', '${escapeHtml(u.name)}')">Mail</button>
+                <button type="button" class="btn-sm" onclick="composeMailTo(${jsArg(u.email)}, ${jsArg(u.name)})">Mail</button>
                 <button type="button" class="btn-sm" onclick="openEditUserModal('${uid}')">Düzenle / Tarih</button>
-                <button type="button" class="btn-sm danger" onclick="deleteRecord('users', '${uid}', '${escapeHtml(u.email)}')">Sil</button>
+                <button type="button" class="btn-sm danger" onclick="deleteRecord('users', '${uid}', ${jsArg(u.email)})">Sil</button>
               </div>
             </td>
           </tr>
@@ -898,7 +904,7 @@
           <td>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn-sm" onclick="openEditAnnouncementModal(${a.id})">Düzenle / Tarih</button>
-              <button type="button" class="btn-sm danger" onclick="deleteRecord('announcements', '${a.id}', '${escapeHtml(a.title)}')">Sil</button>
+              <button type="button" class="btn-sm danger" onclick="deleteRecord('announcements', '${a.id}', ${jsArg(a.title)})">Sil</button>
             </div>
           </td>
         </tr>
@@ -923,7 +929,7 @@
           <td>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn-sm" onclick="openEditJobModal('${j.id}')">Düzenle / Tarih</button>
-              <button type="button" class="btn-sm danger" onclick="deleteRecord('jobs', '${j.id}', '${escapeHtml(j.title)}')">Sil</button>
+              <button type="button" class="btn-sm danger" onclick="deleteRecord('jobs', '${j.id}', ${jsArg(j.title)})">Sil</button>
             </div>
           </td>
         </tr>
@@ -1009,7 +1015,7 @@
       document.getElementById('modalTitle').textContent = 'Yeni Duyuru Oluştur';
       document.getElementById('modalFields').innerHTML = `
         <div class="field-group full"><label>Başlık</label><input class="field-input" name="title" required></div>
-        <div class="field-group"><label>Kategori</label><input class="field-input" name="category" value="General"></div>
+        <div class="field-group"><label>Kategori</label><select class="field-input" name="category"><option value="General">General</option><option value="Event">Event</option><option value="Career">Career</option><option value="Academic">Academic</option><option value="Networking">Networking</option></select></div>
         <div class="field-group"><label>Durum</label>
           <select class="field-input" name="status"><option value="published">published</option><option value="draft">draft</option><option value="archived">archived</option></select>
         </div>
@@ -1029,7 +1035,13 @@
       document.getElementById('modalTitle').textContent = 'Duyuru & Tarih Düzenle';
       document.getElementById('modalFields').innerHTML = `
         <div class="field-group full"><label>Başlık</label><input class="field-input" name="title" value="${escapeHtml(a.title)}" required></div>
-        <div class="field-group"><label>Kategori</label><input class="field-input" name="category" value="${escapeHtml(a.category)}"></div>
+        <div class="field-group"><label>Kategori</label><select class="field-input" name="category">
+            <option value="General" ${a.category === 'General' ? 'selected' : ''}>General</option>
+            <option value="Event" ${a.category === 'Event' ? 'selected' : ''}>Event</option>
+            <option value="Career" ${a.category === 'Career' ? 'selected' : ''}>Career</option>
+            <option value="Academic" ${a.category === 'Academic' ? 'selected' : ''}>Academic</option>
+            <option value="Networking" ${a.category === 'Networking' ? 'selected' : ''}>Networking</option>
+          </select></div>
         <div class="field-group"><label>Durum</label>
           <select class="field-input" name="status">
             <option value="published" ${a.status === 'published' ? 'selected' : ''}>published</option>
@@ -1062,8 +1074,10 @@
         <div class="field-group"><label>Konum</label><input class="field-input" name="location" value="${escapeHtml(j.location || '')}"></div>
         <div class="field-group"><label>Durum</label>
           <select class="field-input" name="status">
+            <option value="draft" ${j.status === 'draft' ? 'selected' : ''}>draft</option>
             <option value="active" ${j.status === 'active' ? 'selected' : ''}>active</option>
             <option value="closed" ${j.status === 'closed' ? 'selected' : ''}>closed</option>
+            <option value="archived" ${j.status === 'archived' ? 'selected' : ''}>archived</option>
           </select>
         </div>
         <div class="field-group"><label>Son Başvuru (deadline)</label><input class="field-input" name="deadline" type="date" value="${toDateInput(j.deadline)}"></div>
@@ -1082,9 +1096,11 @@
           <select class="field-input" name="status">
             <option value="submitted" ${a.status === 'submitted' ? 'selected' : ''}>submitted</option>
             <option value="under_review" ${a.status === 'under_review' ? 'selected' : ''}>under_review</option>
-            <option value="interview" ${a.status === 'interview' ? 'selected' : ''}>interview</option>
+            <option value="shortlisted" ${a.status === 'shortlisted' ? 'selected' : ''}>shortlisted</option>
+            <option value="interview_scheduled" ${a.status === 'interview_scheduled' ? 'selected' : ''}>interview_scheduled</option>
             <option value="accepted" ${a.status === 'accepted' ? 'selected' : ''}>accepted</option>
             <option value="rejected" ${a.status === 'rejected' ? 'selected' : ''}>rejected</option>
+            <option value="withdrawn" ${a.status === 'withdrawn' ? 'selected' : ''}>withdrawn</option>
           </select>
         </div>
         <div class="field-group"><label>Başvuru Tarihi (applied_at)</label><input class="field-input" name="appliedAt" type="datetime-local" value="${toDateTimeLocal(a.appliedAt)}"></div>

@@ -119,7 +119,6 @@ class CloudinaryService {
 
     const cfg = getConfig();
     const isImage = String(mimeType || '').startsWith('image/');
-    const safeExt = path.extname(originalName || (isImage ? '.jpg' : '.pdf')).toLowerCase() || (isImage ? '.jpg' : '.pdf');
 
     if (cfg.configured) {
       const timestamp = Math.floor(Date.now() / 1000);
@@ -159,7 +158,9 @@ class CloudinaryService {
     if (!fs.existsSync(subDir)) {
       fs.mkdirSync(subDir, { recursive: true });
     }
-    const filename = `${String(userId).slice(0, 8)}-${Date.now()}${safeExt}`;
+    // Extension comes from the validated MIME type, never from the client's file name
+    const extByMime = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'application/pdf': '.pdf' };
+    const filename = `${String(userId).slice(0, 8)}-${Date.now()}${extByMime[mimeType] || '.bin'}`;
     fs.writeFileSync(path.join(subDir, filename), buffer);
 
     return {

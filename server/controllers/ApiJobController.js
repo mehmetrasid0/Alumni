@@ -13,6 +13,7 @@
  */
 
 const JobPosting = require('../models/JobPosting');
+const ApiApplicationController = require('./ApiApplicationController');
 
 class ApiJobController {
   /**
@@ -180,51 +181,9 @@ class ApiJobController {
    * Submit an application intent for a specific job posting.
    */
   async apply(req, res) {
-    try {
-      const jobId = req.params.id;
-      const job = await JobPosting.findById(jobId);
-
-      if (!job) {
-        return res.status(404).json({
-          success: false,
-          error: `Job posting with ID ${jobId} not found`
-        });
-      }
-
-      const applicantName = req.body.name || req.body.fullName || (req.authUser && req.authUser.name) || 'Anonymous Alumnus';
-      const applicantEmail = req.body.email || (req.authUser && req.authUser.email);
-      const resumeUrl = req.body.resumeUrl || req.body.resume_url || null;
-
-      if (!applicantEmail) {
-        return res.status(400).json({
-          success: false,
-          error: 'Applicant email address is required to apply'
-        });
-      }
-
-      return res.status(200).json({
-        success: true,
-        message: `Application submitted successfully for position "${job.title}" at ${job.companyName}`,
-        data: {
-          jobId: job.id,
-          position: job.title,
-          company: job.companyName,
-          applicant: {
-            name: applicantName,
-            email: applicantEmail,
-            resumeUrl
-          },
-          contactEmail: job.contactEmail,
-          applicationUrl: job.applicationUrl,
-          appliedAt: new Date().toISOString()
-        }
-      });
-    } catch (err) {
-      return res.status(500).json({
-        success: false,
-        error: err.message || 'Failed to process job application'
-      });
-    }
+    // Same validation, ownership and duplicate rules as POST /api/jobs/:jobId/applications
+    req.params.jobId = req.params.id;
+    return ApiApplicationController.create(req, res);
   }
 }
 

@@ -166,6 +166,7 @@ class JobPostingModel {
    * @returns {Promise<Object|null>}
    */
   async findById(id) {
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id))) return null;
     const query = `
       SELECT j.*
       FROM job_postings j

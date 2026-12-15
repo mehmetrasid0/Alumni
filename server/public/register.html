@@ -726,6 +726,13 @@
           return;
         }
 
+        if (data.mail && !data.mail.sent) {
+          showError(data.message);
+          btn.disabled = false;
+          btn.textContent = 'Doğrulama Kodu Gönder';
+          return;
+        }
+
         statusEl.style.display = 'block';
         statusEl.style.color = '#0B7A3B';
         statusEl.textContent = data.message || 'Doğrulama kodu e-posta adresinize gönderildi.';

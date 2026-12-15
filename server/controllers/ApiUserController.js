@@ -13,6 +13,15 @@ const { getNavigationByRole } = require('../middleware/authMiddleware');
 const mailService = require('../services/mailService');
 const verificationService = require('../services/verificationService');
 
+/**
+ * Phone numbers are private: only staff and the owner may see them.
+ */
+function hidePhone(user, viewer) {
+  const isStaff = viewer && ['admin', 'coordinator'].includes(viewer.userRole);
+  const isOwner = viewer && viewer.id === user.userId;
+  return isStaff || isOwner ? user : { ...user, phone: null };
+}
+
 class ApiUserController {
   /**
    * [GET /api/users]
@@ -25,7 +34,7 @@ class ApiUserController {
       return res.status(200).json({
         success: true,
         count: users.length,
-        data: users
+        data: users.map((u) => hidePhone(u, req.authUser))
       });
     } catch (err) {
       return res.status(500).json({
@@ -52,7 +61,7 @@ class ApiUserController {
 
       return res.status(200).json({
         success: true,
-        data: user
+        data: hidePhone(user, req.authUser)
       });
     } catch (err) {
       return res.status(500).json({

@@ -20,6 +20,7 @@
  */
 
 const path = require('path');
+const { escapeHtml, escapeRecord } = require('../utils/html');
 const Announcement = require('../models/Announcement');
 
 class AnnouncementController {
@@ -151,7 +152,7 @@ class AnnouncementController {
           <div style="max-width: 500px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #E2E8F0; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
             <div style="font-size: 3rem; margin-bottom: 16px;">⚠️</div>
             <h2 style="color: #DC2626; margin-bottom: 8px;">Creation Failed</h2>
-            <p style="color: #64748B; margin-bottom: 24px;">${err.message}</p>
+            <p style="color: #64748B; margin-bottom: 24px;">${escapeHtml(err.message)}</p>
             <a href="/announcements/create" style="background: #0A1628; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; display: inline-block;">
               Return to Form
             </a>
@@ -167,7 +168,7 @@ class AnnouncementController {
    * [CRUD: READ ONE / SHOW] Detail view for an announcement.
    */
   async show(req, res) {
-    const item = await Announcement.findById(req.params.id);
+    const item = escapeRecord(await Announcement.findById(req.params.id));
 
     if (!item) {
       return res.status(404).send(`
@@ -182,7 +183,7 @@ class AnnouncementController {
           <div style="max-width: 480px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #E2E8F0;">
             <div style="font-size: 3rem; margin-bottom: 12px;">🔍</div>
             <h2 style="color: #0A1628;">Announcement Not Found</h2>
-            <p style="color: #64748B; margin-bottom: 24px;">The requested announcement with ID #${req.params.id} does not exist.</p>
+            <p style="color: #64748B; margin-bottom: 24px;">The requested announcement with ID #${escapeHtml(req.params.id)} does not exist.</p>
             <a href="/announcements" style="background: #0A1628; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600;">
               Return to Management
             </a>
@@ -202,6 +203,10 @@ class AnnouncementController {
     const dateFormatted = new Date(item.createdAt).toLocaleDateString('en-US', {
       year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
     });
+
+    const actor = req.authUser;
+    const canModify = Boolean(actor && (actor.userRole === 'admin' ||
+      (actor.userRole === 'coordinator' && String(item.authorId) === String(actor.id))));
 
     res.status(200).send(`
       <!DOCTYPE html>
@@ -245,14 +250,14 @@ class AnnouncementController {
           <div style="color: #334155; font-size: 1.05rem; line-height: 1.7; margin-bottom: 36px; white-space: pre-wrap;">${item.content}</div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 1px solid #E2E8F0;">
-            <a href="/announcements/${item.id}/edit" style="background: #2563EB; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600;">
+            ${canModify ? `<a href="/announcements/${item.id}/edit" style="background: #2563EB; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600;">
               Edit Announcement
             </a>
             <form action="/announcements/${item.id}/delete" method="POST" onsubmit="return confirm('Permanently delete this announcement?');" style="margin: 0;">
               <button type="submit" style="background: #DC2626; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">
                 Delete Notice
               </button>
-            </form>
+            </form>` : ''}
           </div>
 
         </div>
@@ -266,7 +271,7 @@ class AnnouncementController {
    * [CRUD: EDIT FORM] Form view to update an existing announcement.
    */
   async edit(req, res) {
-    const item = await Announcement.findById(req.params.id);
+    const item = escapeRecord(await Announcement.findById(req.params.id));
 
     if (!item) {
       return res.status(404).send(`
@@ -278,7 +283,7 @@ class AnnouncementController {
         </head>
         <body style="font-family: sans-serif; text-align: center; padding: 60px;">
           <h2>Announcement Not Found</h2>
-          <p>Target ID #${req.params.id} does not exist.</p>
+          <p>Target ID #${escapeHtml(req.params.id)} does not exist.</p>
           <a href="/announcements">Return to Management</a>
         </body>
         </html>
@@ -397,8 +402,8 @@ class AnnouncementController {
         </head>
         <body style="font-family: sans-serif; text-align: center; padding: 60px;">
           <h2 style="color: #DC2626;">Update Failed</h2>
-          <p>${err.message}</p>
-          <a href="/announcements/${req.params.id}/edit">Return to Edit Form</a>
+          <p>${escapeHtml(err.message)}</p>
+          <a href="/announcements/${encodeURIComponent(req.params.id)}/edit">Return to Edit Form</a>
         </body>
         </html>
       `);
@@ -423,7 +428,7 @@ class AnnouncementController {
         </head>
         <body style="font-family: sans-serif; text-align: center; padding: 60px;">
           <h2 style="color: #DC2626;">Deletion Failed</h2>
-          <p>${err.message}</p>
+          <p>${escapeHtml(err.message)}</p>
           <a href="/announcements">Return to Management</a>
         </body>
         </html>

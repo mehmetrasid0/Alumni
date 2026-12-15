@@ -43,8 +43,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
     },
     servers: [
       {
-        url: 'http://localhost:5000',
-        description: 'Development Server'
+        url: '/',
+        description: 'Current server'
       }
     ],
     tags: [

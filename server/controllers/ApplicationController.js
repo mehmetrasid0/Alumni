@@ -9,6 +9,7 @@
  */
 
 const path = require('path');
+const { escapeHtml, escapeRecord } = require('../utils/html');
 const Application = require('../models/Application');
 const JobPosting = require('../models/JobPosting');
 const User = require('../models/User');
@@ -28,7 +29,7 @@ class ApplicationController {
    */
   async show(req, res) {
     try {
-      const application = await Application.findById(req.params.id);
+      const application = escapeRecord(await Application.findById(req.params.id));
       if (!application) {
         return res.status(404).send('Application not found.');
       }
@@ -92,7 +93,7 @@ class ApplicationController {
         </html>
       `);
     } catch (err) {
-      res.status(500).send(`Error: ${err.message}`);
+      res.status(500).send(`Error: ${escapeHtml(err.message)}`);
     }
   }
 
@@ -102,7 +103,7 @@ class ApplicationController {
    */
   async create(req, res) {
     try {
-      const job = await JobPosting.findById(req.params.jobId);
+      const job = escapeRecord(await JobPosting.findById(req.params.jobId));
       if (!job) {
         return res.status(404).send('Job posting not found.');
       }
@@ -124,11 +125,6 @@ class ApplicationController {
 
             <form action="/jobs/${job.id}/apply" method="POST">
               <div style="margin-bottom: 20px;">
-                <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Applicant User ID (Alumnus Account)</label>
-                <input type="text" name="applicantId" required placeholder="e.g. 1 or verified UUID" style="width: 100%; padding: 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 1rem; box-sizing: border-box;">
-              </div>
-
-              <div style="margin-bottom: 20px;">
                 <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Resume / CV Document URL</label>
                 <input type="url" name="resumeUrl" placeholder="https://..." style="width: 100%; padding: 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 1rem; box-sizing: border-box;">
               </div>
@@ -147,7 +143,7 @@ class ApplicationController {
         </html>
       `);
     } catch (err) {
-      res.status(500).send(`Error: ${err.message}`);
+      res.status(500).send(`Error: ${escapeHtml(err.message)}`);
     }
   }
 
@@ -158,7 +154,15 @@ class ApplicationController {
   async store(req, res) {
     try {
       const jobId = req.params.jobId;
-      const applicantId = req.body.applicantId;
+      // Applicants always apply as themselves
+      const applicantId = req.authUser.id;
+      const job = await JobPosting.findById(jobId);
+      if (!job) {
+        return res.status(404).send('Job posting not found.');
+      }
+      if (job.status === 'closed') {
+        return res.status(400).send('This job posting is closed.');
+      }
 
       await Application.create({
         jobId,
@@ -169,7 +173,7 @@ class ApplicationController {
 
       res.redirect(`/applications`);
     } catch (err) {
-      res.status(400).send(`Application Error: ${err.message}`);
+      res.status(400).send(`Application Error: ${escapeHtml(err.message)}`);
     }
   }
 

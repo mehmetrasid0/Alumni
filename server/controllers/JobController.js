@@ -17,6 +17,7 @@
  */
 
 const path = require('path');
+const { escapeHtml, escapeRecord } = require('../utils/html');
 const JobPosting = require('../models/JobPosting');
 
 class JobController {
@@ -141,7 +142,7 @@ class JobController {
         </html>
       `);
     } catch (err) {
-      res.status(500).send(`Error loading form: ${err.message}`);
+      res.status(500).send(`Error loading form: ${escapeHtml(err.message)}`);
     }
   }
 
@@ -158,7 +159,7 @@ class JobController {
       await JobPosting.create(payload);
       res.redirect('/jobs');
     } catch (err) {
-      res.status(400).send(`Failed to store job posting: ${err.message}`);
+      res.status(400).send(`Failed to store job posting: ${escapeHtml(err.message)}`);
     }
   }
 
@@ -168,7 +169,7 @@ class JobController {
    */
   async show(req, res) {
     try {
-      const job = await JobPosting.findById(req.params.id);
+      const job = escapeRecord(await JobPosting.findById(req.params.id));
       if (!job) {
         return res.status(404).send('Job posting not found');
       }
@@ -214,7 +215,8 @@ class JobController {
               ${(job.skills || []).map(s => `<span style="background: #F1F5F9; color: #334155; font-size: 0.85rem; padding: 6px 12px; border-radius: 8px; font-weight: 600;">${s}</span>`).join('')}
             </div>
 
-            <div style="display: flex; gap: 12px; border-top: 1px solid #E2E8F0; padding-top: 24px;">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; border-top: 1px solid #E2E8F0; padding-top: 24px;">
+              <a href="/jobs/${job.id}/apply" style="background: #F8E71C; color: #0A0A0A; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 700;">Başvur</a>
               ${job.applicationUrl ? `<a href="${job.applicationUrl}" target="_blank" style="background: #0A1628; color: #FFFFFF; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600;">Apply Online ↗</a>` : ''}
               ${job.contactEmail ? `<a href="mailto:${job.contactEmail}" style="background: #EEF2FF; color: #4F46E5; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600;">Contact Recruiter</a>` : ''}
             </div>
@@ -223,7 +225,107 @@ class JobController {
         </html>
       `);
     } catch (err) {
-      res.status(500).send(`Error: ${err.message}`);
+      res.status(500).send(`Error: ${escapeHtml(err.message)}`);
+    }
+  }
+
+  /**
+   * [GET /jobs/:id/edit]
+   * [CRUD: EDIT FORM] Pre-filled form for an existing job posting.
+   */
+  async edit(req, res) {
+    try {
+      const job = escapeRecord(await JobPosting.findById(req.params.id));
+      if (!job) {
+        return res.status(404).send('Job posting not found');
+      }
+
+      const inputStyle = 'width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-family: inherit;';
+      const field = (label, name, value, attrs = '') => `
+        <label style="font-weight: 600; font-size: 0.9rem;">${label}
+          <input name="${name}" value="${value || ''}" ${attrs} style="${inputStyle} margin-top: 6px;">
+        </label>`;
+      const area = (label, name, value, attrs = '') => `
+        <label style="font-weight: 600; font-size: 0.9rem;">${label}
+          <textarea name="${name}" rows="4" ${attrs} style="${inputStyle} margin-top: 6px;">${value || ''}</textarea>
+        </label>`;
+      const select = (label, name, value, options) => `
+        <label style="font-weight: 600; font-size: 0.9rem;">${label}
+          <select name="${name}" style="${inputStyle} margin-top: 6px;">
+            ${options.map(o => `<option value="${o}" ${o === value ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>
+        </label>`;
+
+      return res.status(200).send(`
+        <!DOCTYPE html>
+        <html lang="tr">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>İlanı Düzenle — Alumni Tracker</title>
+          <link rel="stylesheet" href="/css/style.css">
+        </head>
+        <body style="background: #F8FAFC; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; padding: 40px 20px; color: #1E293B;">
+          <div style="max-width: 680px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 36px; border: 1px solid #E2E8F0;">
+            <a href="/jobs/${job.id}" style="color: #0A1628; text-decoration: none; font-weight: 600;">← İlana dön</a>
+            <h1 style="color: #0A1628; font-size: 1.8rem; margin: 16px 0 24px;">İlanı Düzenle</h1>
+            <form action="/jobs/${job.id}/update" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
+              ${field('Pozisyon *', 'title', job.title, 'required minlength="3" maxlength="120"')}
+              ${field('Şirket *', 'companyName', job.companyName, 'required minlength="2"')}
+              ${field('Konum *', 'location', job.location, 'required')}
+              ${select('Çalışma Türü', 'employmentType', job.employmentType, ['Full-time', 'Part-time', 'Contract', 'Internship', 'Freelance'])}
+              ${select('Çalışma Şekli', 'workMode', job.workMode, ['Hybrid', 'Remote', 'On-site'])}
+              ${select('Deneyim', 'experienceLevel', job.experienceLevel, ['Entry-Level', 'Mid-Level', 'Senior', 'Lead', 'Executive', 'Internship'])}
+              ${select('Durum', 'status', job.status, ['draft', 'active', 'closed', 'archived'])}
+              ${field('Ücret Aralığı', 'salaryRange', job.salaryRange)}
+              ${area('Açıklama *', 'description', job.description, 'required')}
+              ${area('Aranan Nitelikler', 'requirements', job.requirements)}
+              ${field('Yetkinlikler (virgülle)', 'skills', (job.skills || []).join(', '))}
+              <button type="submit" style="background: #0A1628; color: #FFFFFF; padding: 12px 24px; border: none; border-radius: 10px; font-weight: 600; cursor: pointer;">Kaydet</button>
+            </form>
+          </div>
+        </body>
+        </html>
+      `);
+    } catch (err) {
+      return res.status(500).send(`Error loading form: ${escapeHtml(err.message)}`);
+    }
+  }
+
+  /**
+   * [POST /jobs/:id/update] [PUT /jobs/:id]
+   * [CRUD: UPDATE] Persist the edit form.
+   */
+  async update(req, res) {
+    try {
+      const payload = { ...req.body };
+      if (typeof payload.skills === 'string') {
+        payload.skills = payload.skills.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      const updated = await JobPosting.update(req.params.id, payload, true);
+      if (!updated) {
+        return res.status(404).send('Job posting not found');
+      }
+      return res.redirect(303, `/jobs/${updated.id}`);
+    } catch (err) {
+      return res.status(err.statusCode || 400).send(`Failed to update job posting: ${escapeHtml(err.message)}`);
+    }
+  }
+
+  /**
+   * [POST /jobs/:id/delete] [DELETE /jobs/:id]
+   * [CRUD: DELETE] Remove a job posting.
+   */
+  async destroy(req, res) {
+    try {
+      const job = await JobPosting.findById(req.params.id);
+      if (!job) {
+        return res.status(404).send('Job posting not found');
+      }
+      await JobPosting.delete(req.params.id);
+      return res.redirect(303, '/jobs');
+    } catch (err) {
+      return res.status(err.statusCode || 400).send(`Failed to delete job posting: ${escapeHtml(err.message)}`);
     }
   }
 }

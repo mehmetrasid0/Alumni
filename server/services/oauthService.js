@@ -202,6 +202,10 @@ class OAuthService {
     if (userRes.statusCode < 200 || userRes.statusCode >= 300 || !userRes.body?.email) {
       throw new Error('Google userinfo lookup failed');
     }
+    // Accounts are linked by e-mail, so only a verified address may be trusted
+    if (String(userRes.body.email_verified) !== 'true') {
+      throw new Error('Google hesabınızın e-posta adresi doğrulanmamış.');
+    }
 
     return {
       provider: 'google',
@@ -245,11 +249,12 @@ class OAuthService {
       throw new Error('GitHub user lookup failed');
     }
 
-    let email = userRes.body.email ? String(userRes.body.email).trim().toLowerCase() : null;
-    if (!email) {
+    // Accounts are linked by e-mail, so only a verified address may be trusted
+    let email = null;
+    {
       const emailsRes = await requestHttps('https://api.github.com/user/emails', { headers: authHeaders });
       if (Array.isArray(emailsRes.body)) {
-        const primary = emailsRes.body.find((e) => e.primary && e.verified) || emailsRes.body.find((e) => e.verified) || emailsRes.body[0];
+        const primary = emailsRes.body.find((e) => e.primary && e.verified) || emailsRes.body.find((e) => e.verified);
         if (primary && primary.email) {
           email = String(primary.email).trim().toLowerCase();
         }

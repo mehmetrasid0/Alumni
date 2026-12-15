@@ -19,6 +19,7 @@
  */
 
 const path = require('path');
+const { escapeHtml, escapeRecord } = require('../utils/html');
 const User = require('../models/User');
 
 class UserController {
@@ -145,7 +146,7 @@ class UserController {
           <div style="max-width: 520px; margin: 60px auto; background: white; border-radius: 16px; padding: 36px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center;">
             <div style="font-size: 3rem; margin-bottom: 12px;">⚠️</div>
             <h2 style="color: #DC2626; margin-bottom: 10px;">Submission Failed</h2>
-            <p style="color: #475569; margin-bottom: 24px; font-size: 0.95rem;">${err.message}</p>
+            <p style="color: #475569; margin-bottom: 24px; font-size: 0.95rem;">${escapeHtml(err.message)}</p>
             <div style="display: flex; gap: 12px; justify-content: center;">
               <a href="/users/create" style="display: inline-block; padding: 11px 20px; background: #0A1628; color: #D4AF37; text-decoration: none; border-radius: 10px; font-weight: 600;">← Back to Form</a>
               <a href="/users" style="display: inline-block; padding: 11px 20px; background: #F1F5F9; color: #475569; text-decoration: none; border-radius: 10px; font-weight: 600;">Directory</a>
@@ -163,7 +164,7 @@ class UserController {
    */
   async show(req, res) {
     try {
-      const user = await User.findById(req.params.id);
+      const user = escapeRecord(await User.findById(req.params.id));
       if (!user) {
         return res.status(404).send(`
           <!DOCTYPE html>
@@ -177,7 +178,7 @@ class UserController {
             <div style="max-width: 480px; text-align: center; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
               <div style="font-size: 3rem; margin-bottom: 12px;">🔍</div>
               <h1 style="color: #0A1628; font-size: 1.6rem; margin-bottom: 8px;">404 — User Not Found</h1>
-              <p style="color: #64748B; margin-bottom: 24px;">No alumni record exists with ID: <strong>${req.params.id}</strong></p>
+              <p style="color: #64748B; margin-bottom: 24px;">No alumni record exists with ID: <strong>${escapeHtml(req.params.id)}</strong></p>
               <a href="/users" style="display: inline-block; padding: 10px 24px; background: #0A1628; color: #D4AF37; text-decoration: none; border-radius: 10px; font-weight: 600;">← Back to Directory</a>
             </div>
           </body>
@@ -267,14 +268,14 @@ class UserController {
    */
   async edit(req, res) {
     try {
-      const user = await User.findById(req.params.id);
+      const user = escapeRecord(await User.findById(req.params.id));
       if (!user) {
         return res.status(404).send(`
           <!DOCTYPE html>
           <html lang="en">
           <head><meta charset="UTF-8"><title>Not Found</title></head>
           <body style="padding: 40px; font-family: sans-serif; text-align: center;">
-            <h2>Alumnus #${req.params.id} Not Found</h2>
+            <h2>Alumnus #${escapeHtml(req.params.id)} Not Found</h2>
             <a href="/users">Return to Directory</a>
           </body>
           </html>
@@ -378,9 +379,9 @@ class UserController {
           <div style="max-width: 500px; margin: 60px auto; background: white; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center;">
             <div style="font-size: 3rem; margin-bottom: 12px;">⚠️</div>
             <h2 style="color: #DC2626; margin-bottom: 12px;">Update Failed</h2>
-            <p style="color: #475569; margin-bottom: 24px;">${err.message}</p>
+            <p style="color: #475569; margin-bottom: 24px;">${escapeHtml(err.message)}</p>
             <div style="display: flex; gap: 12px; justify-content: center;">
-              <a href="/users/${req.params.id}/edit" style="display: inline-block; padding: 10px 20px; background: #0A1628; color: #D4AF37; text-decoration: none; border-radius: 8px; font-weight: 600;">← Back to Edit</a>
+              <a href="/users/${encodeURIComponent(req.params.id)}/edit" style="display: inline-block; padding: 10px 20px; background: #0A1628; color: #D4AF37; text-decoration: none; border-radius: 8px; font-weight: 600;">← Back to Edit</a>
               <a href="/users" style="display: inline-block; padding: 10px 20px; background: #F1F5F9; color: #475569; text-decoration: none; border-radius: 8px; font-weight: 600;">Directory</a>
             </div>
           </div>
@@ -414,7 +415,7 @@ class UserController {
           <div style="max-width: 500px; margin: 60px auto; background: white; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center;">
             <div style="font-size: 3rem; margin-bottom: 12px;">⚠️</div>
             <h2 style="color: #DC2626; margin-bottom: 12px;">Delete Failed</h2>
-            <p style="color: #475569; margin-bottom: 24px;">${err.message}</p>
+            <p style="color: #475569; margin-bottom: 24px;">${escapeHtml(err.message)}</p>
             <a href="/users" style="display: inline-block; padding: 10px 24px; background: #0A1628; color: #D4AF37; text-decoration: none; border-radius: 8px; font-weight: 600;">← Return to Directory</a>
           </div>
         </body>

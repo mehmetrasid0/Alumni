@@ -113,7 +113,7 @@ class UserModel {
 
     // Filter by graduation year
     const year = filters.graduationYear || filters.graduation_year;
-    if (year && year !== 'all') {
+    if (year && year !== 'all' && !Number.isNaN(parseInt(year, 10))) {
       conditions.push(`p.graduation_year = $${paramIndex}`);
       params.push(parseInt(year, 10));
       paramIndex++;
@@ -456,6 +456,24 @@ class UserModel {
         ? JSON.stringify(Array.isArray(updateData.skills) ? updateData.skills : []) 
         : JSON.stringify(existing.skills);
 
+      // Optional profile fields: keep the stored value unless the caller sent one
+      const pick = (current, ...values) => {
+        const sent = values.find((v) => v !== undefined);
+        if (sent === undefined) return current;
+        return sent === null || String(sent).trim() === '' ? null : String(sent).trim();
+      };
+      const newCity = pick(existing.city, updateData.city);
+      const newCountry = pick(existing.country, updateData.country) || existing.country;
+      const newDegree = pick(existing.degree, updateData.degree) || existing.degree;
+      const newPhone = pick(existing.phone, updateData.phone);
+      const newBio = pick(existing.bio, updateData.bio);
+      const newLinkedin = pick(existing.linkedinUrl, updateData.linkedinUrl, updateData.linkedin_url);
+      if (newLinkedin && !/^https?:\/\//i.test(newLinkedin)) {
+        const err = new Error('LinkedIn adresi http:// veya https:// ile başlamalıdır.');
+        err.statusCode = 400;
+        throw err;
+      }
+
       const profileRes = await client.query(
         `UPDATE alumni_profiles 
          SET full_name = $1,
@@ -464,10 +482,17 @@ class UserModel {
              current_company = $4,
              job_title = $5,
              skills = $6::jsonb,
+             city = $8,
+             country = $9,
+             degree = $10,
+             phone = $11,
+             bio = $12,
+             linkedin_url = $13,
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $7
          RETURNING *`,
-        [newName, newDept, newYear, newCompany, newRole, newSkills, existing.profileId]
+        [newName, newDept, newYear, newCompany, newRole, newSkills, existing.profileId,
+          newCity, newCountry, newDegree, newPhone, newBio, newLinkedin]
       );
 
       await client.query('COMMIT');

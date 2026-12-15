@@ -286,7 +286,8 @@ class MailtrapMailService {
    */
   async sendPasswordResetEmail(email, code, name = '') {
     const recipientName = name && String(name).trim() ? String(name).trim() : 'Kullanıcımız';
-    const resetLink = `http://localhost:${process.env.PORT || 5000}/forgot-password?email=${encodeURIComponent(email)}`;
+    const baseUrl = String(process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/+$/, '');
+    const resetLink = `${baseUrl}/forgot-password?email=${encodeURIComponent(email)}`;
     return this.sendMail({
       to: email,
       toName: recipientName,

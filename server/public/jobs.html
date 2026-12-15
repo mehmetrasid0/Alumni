@@ -937,7 +937,7 @@
       const applySelect = document.getElementById('applyApplicantSelect');
 
       const optionsHtml = alumniUsers.map(u => `
-        <option value="${u.userId || u.id}">${u.name || u.fullName || u.email} (${u.email})</option>
+        <option value="${u.userId || u.id}">${escapeHtml(u.name || u.fullName || u.email)} (${escapeHtml(u.email)})</option>
       `).join('');
 
       applySelect.innerHTML = `<option value="">-- Choose verified applicant --</option>` + optionsHtml;
@@ -993,7 +993,7 @@
         const empType = j.employmentType || j.employment_type || 'Full-time';
         const expLevel = j.experienceLevel || j.experience_level || 'Mid-Level';
         const salary = j.salaryRange || j.salary_range || 'Competitive';
-        const dept = j.department ? ` • ${j.department}` : '';
+        const dept = j.department ? ` • ${escapeHtml(j.department)}` : '';
         const dateStr = j.createdAt ? new Date(j.createdAt).toLocaleDateString() : 'Recent';
 
         const modeBadgeClass = 
@@ -1034,7 +1034,7 @@
                   ? `<a href="/jobs/${j.id}/applications" class="btn-details" title="View applications for this job">Adaylar</a>`
                   : `<a href="/jobs/${j.id}" class="btn-details">Detaylar</a>`
                 }
-                <button class="btn-apply" onclick="openApplyModal('${j.id}', '${escapeHtml(j.title).replace(/'/g, "\\'")}', '${escapeHtml(company).replace(/'/g, "\\'")}')">
+                <button class="btn-apply" onclick="openApplyModal('${j.id}')">
                   Başvur ↗
                 </button>
               </div>
@@ -1073,7 +1073,9 @@
     }
 
     // Apply Modal Handlers (Role & Auth Aware)
-    function openApplyModal(jobId, title, company) {
+    function openApplyModal(jobId) {
+      const job = allJobs.find(j => String(j.id) === String(jobId));
+      if (!job) return;
       const auth = window.__AUTH_STATE__;
       if (!auth || !auth.authenticated || !auth.user) {
         window.location.href = '/login?redirect=/jobs';
@@ -1081,8 +1083,8 @@
       }
 
       document.getElementById('applyJobId').value = jobId;
-      document.getElementById('applyModalTitle').innerText = title;
-      document.getElementById('applyModalCompany').innerText = company;
+      document.getElementById('applyModalTitle').innerText = job.title;
+      document.getElementById('applyModalCompany').innerText = job.companyName || job.company_name || '';
 
       const select = document.getElementById('applyApplicantSelect');
       const actorId = auth.user.userId || auth.user.id;
@@ -1128,7 +1130,7 @@
           showToast('Application submitted successfully! 🚀', '✅');
           fetchApplicationsCount();
         } else {
-          showToast(json.message || 'Submission failed.', '⚠️');
+          showToast(json.error || json.message || 'Submission failed.', '⚠️');
         }
       } catch (err) {
         showToast('Error connecting to server.', '❌');
@@ -1180,7 +1182,7 @@
           showToast('Job opportunity published successfully! 📢', '✅');
           fetchJobs();
         } else {
-          showToast(json.message || 'Publication failed.', '⚠️');
+          showToast(json.error || json.message || 'Publication failed.', '⚠️');
         }
       } catch (err) {
         showToast('Error connecting to server.', '❌');

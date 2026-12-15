@@ -1034,7 +1034,7 @@
       let subOptions = '<option value="">-- Choose Job Opening --</option>';
 
       allJobs.forEach(j => {
-        const title = `${j.title} (${j.companyName || j.company_name})`;
+        const title = escapeHtml(`${j.title} (${j.companyName || j.company_name})`);
         filterOptions += `<option value="${j.id}">${title}</option>`;
         subOptions += `<option value="${j.id}">${title}</option>`;
       });
@@ -1049,10 +1049,11 @@
 
       alumniUsers.forEach(u => {
         const name = u.name || u.fullName || u.email;
-        options += `<option value="${u.userId || u.id}">${name} (${u.email})</option>`;
+        options += `<option value="${u.userId || u.id}">${escapeHtml(name)} (${escapeHtml(u.email)})</option>`;
       });
 
       subApplicantSelect.innerHTML = options;
+      lockApplicantToSelf();
     }
 
     function renderApplications() {
@@ -1141,12 +1142,18 @@
       }).join('');
     }
 
-    function applyApplicationsRoleUI(auth) {
+    // Everyone except admins applies as themselves
+    function lockApplicantToSelf() {
+      const auth = window.__AUTH_STATE__;
       const select = document.getElementById('subApplicantSelect');
       if (select && auth && auth.user && auth.role !== 'admin') {
         select.value = auth.user.userId || auth.user.id;
         select.disabled = true;
       }
+    }
+
+    function applyApplicationsRoleUI() {
+      lockApplicantToSelf();
       if (allApplications.length > 0) renderApplications();
     }
     if (window.__AUTH_STATE__) applyApplicationsRoleUI(window.__AUTH_STATE__);
@@ -1221,7 +1228,7 @@
       
       const resumeSection = document.getElementById('revResumeSection');
       const resumeLink = document.getElementById('revResumeLink');
-      if (app.resumeUrl) {
+      if (/^(https?:\/\/|\/uploads\/)/i.test(app.resumeUrl || '')) {
         resumeSection.style.display = 'block';
         resumeLink.href = app.resumeUrl;
       } else {
@@ -1257,7 +1264,7 @@
           showToast('Candidate evaluation & status saved! 💾', '✅');
           fetchApplications();
         } else {
-          showToast(json.message || 'Failed to update application.', '⚠️');
+          showToast(json.error || json.message || 'Failed to update application.', '⚠️');
         }
       } catch (err) {
         showToast('Error communicating with server.', '❌');
@@ -1279,7 +1286,7 @@
           showToast('Application withdrawn successfully.', 'ℹ️');
           fetchApplications();
         } else {
-          showToast(json.message || 'Withdrawal failed.', '⚠️');
+          showToast(json.error || json.message || 'Withdrawal failed.', '⚠️');
         }
       } catch (err) {
         showToast('Error communicating with server.', '❌');
@@ -1288,6 +1295,7 @@
 
     // Submit Application Modal
     function openSubmitModal() {
+      lockApplicantToSelf();
       document.getElementById('submitModal').classList.add('open');
     }
 
@@ -1316,7 +1324,7 @@
           showToast('Candidate application submitted successfully! 🚀', '✅');
           fetchApplications();
         } else {
-          showToast(json.message || 'Submission failed.', '⚠️');
+          showToast(json.error || json.message || 'Submission failed.', '⚠️');
         }
       } catch (err) {
         showToast('Error communicating with server.', '❌');
