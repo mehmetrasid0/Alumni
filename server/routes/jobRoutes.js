@@ -41,7 +41,6 @@ router.put('/jobs/:id', requireAuth, requireStaff, upload.none(), (req, res) => 
 
 // 7. [DELETE / DESTROY] Process deletion of job posting (Admin only)
 router.post('/jobs/:id/delete', requireAuth, requireAdmin, (req, res) => JobController.destroy(req, res));
-router.get('/jobs/:id/delete', requireAuth, requireAdmin, (req, res) => JobController.destroy(req, res));
 router.delete('/jobs/:id', requireAuth, requireAdmin, (req, res) => JobController.destroy(req, res));
 
 module.exports = router;

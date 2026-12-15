@@ -52,7 +52,6 @@ router.put('/announcements/:id', ...announcementOwnerGuard, upload.none(), (req,
 
 // 7. [DELETE / DESTROY] Process deletion of announcement
 router.post('/announcements/:id/delete', ...announcementOwnerGuard, (req, res) => AnnouncementController.destroy(req, res));
-router.get('/announcements/:id/delete', ...announcementOwnerGuard, (req, res) => AnnouncementController.destroy(req, res));
 router.delete('/announcements/:id', ...announcementOwnerGuard, (req, res) => AnnouncementController.destroy(req, res));
 
 module.exports = router;

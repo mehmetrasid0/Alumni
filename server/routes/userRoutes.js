@@ -80,7 +80,6 @@ router.put('/users/:id', ...userUpdateGuards, (req, res) => UserController.updat
 
 // 7. [DELETE / DESTROY] Process deletion of alumnus (Admin only)
 router.post('/users/:id/delete', requireAuth, requireAdmin, (req, res) => UserController.destroy(req, res));
-router.get('/users/:id/delete', requireAuth, requireAdmin, (req, res) => UserController.destroy(req, res));
 router.delete('/users/:id', requireAuth, requireAdmin, (req, res) => UserController.destroy(req, res));
 
 module.exports = router;

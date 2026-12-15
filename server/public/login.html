@@ -586,9 +586,10 @@
         // Return to the page that asked for sign-in (same-site paths only)
         const target = new URLSearchParams(window.location.search).get('redirect');
         if (target) {
-          const url = new URL(target, window.location.origin);
-          if (url.origin === window.location.origin) {
-            window.location.href = url.pathname + url.search;
+          let url = null;
+          try { url = new URL(target, window.location.origin); } catch { /* malformed: ignore */ }
+          if (url && url.origin === window.location.origin) {
+            window.location.href = url.href;
             return;
           }
         }
