@@ -603,5 +603,29 @@
     document.addEventListener('DOMContentLoaded', checkExistingSession);
   </script>
   <script src="/js/auth-nav.js"></script>
+  <script>
+    // Show only the social sign-in buttons whose OAuth keys are set on the server
+    (function () {
+      fetch('/api/auth/providers').then(function (r) { return r.json(); }).then(function (data) {
+        var p = (data && data.providers) || {};
+        var grid = null;
+        [['google', '/auth/google'], ['github', '/auth/github']].forEach(function (pair) {
+          var link = document.querySelector('a[href="' + pair[1] + '"]');
+          if (!link) return;
+          grid = link.parentElement;
+          if (!(p[pair[0]] && p[pair[0]].configured)) link.style.display = 'none';
+        });
+        if (!grid) return;
+        var visible = Array.prototype.filter.call(grid.children, function (el) { return el.style.display !== 'none'; });
+        if (visible.length === 0) {
+          grid.style.display = 'none';
+          if (grid.previousElementSibling) grid.previousElementSibling.style.display = 'none';
+        } else if (visible.length === 1) {
+          grid.style.gridTemplateColumns = '1fr';
+        }
+      }).catch(function () {});
+    })();
+  </script>
 </body>
+
 </html>
