@@ -62,7 +62,8 @@
     }
 
     .breadcrumb a {
-      color: var(--gold-400);
+      color: #F1EFE6;
+      text-decoration: underline;
     }
 
     .breadcrumb span {
@@ -83,7 +84,7 @@
     }
 
     .about-text h2 {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 1.8rem;
       color: var(--navy-700);
       margin-bottom: 8px;
@@ -236,7 +237,7 @@
     }
 
     .dev-card-header h3 {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 1.6rem;
       color: #FFFFFF;
       margin-bottom: 4px;
@@ -464,6 +465,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/css/experience.css">
 </head>
 <body>
 
@@ -512,7 +514,7 @@
     <div class="container">
       <div class="about-grid">
         <div class="about-text">
-          <h2>🏛️ Projenin Amacı & Kurumsal Vizyon</h2>
+          <h2>Projenin Amacı & Kurumsal Vizyon</h2>
           <div class="accent-line"></div>
           <p>
             <strong>Alumni Tracker</strong>, 1453 yılında kurulan Türkiye'nin en köklü ve saygın yükseköğretim kurumu olan 
@@ -813,27 +815,12 @@
     window.addEventListener('scroll', () => {
       const navbar = document.getElementById('navbar');
       if (window.scrollY > 80) {
-        navbar.style.background = 'rgba(13, 27, 42, 0.98)';
+        navbar.style.background = '#2B2924';
         navbar.style.boxShadow = '0 2px 20px rgba(0,0,0,0.15)';
       } else {
-        navbar.style.background = 'rgba(13, 27, 42, 0.92)';
+        navbar.style.background = '#2B2924';
         navbar.style.boxShadow = 'none';
       }
-    });
-
-    // Intersection Observer for animations
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.style.animation = 'fadeInUp 0.6s ease forwards';
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.15 });
-
-    document.querySelectorAll('.tech-card, .feature-list-item, .timeline-item, .dev-info-item').forEach(el => {
-      el.style.opacity = '0';
-      observer.observe(el);
     });
   </script>
 

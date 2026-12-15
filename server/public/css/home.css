@@ -1,0 +1,349 @@
+/* Ana sayfa: kapı, küre, yol bulucu, mezun ağı. Ortak renkler ve düğmeler style.css'ten gelir. */
+
+.home h1, .home h2, .home h3, .threshold { text-wrap: balance; word-spacing: 0.07em; }
+.home section { padding: 0; }
+.home .band { padding: 96px 0; }
+.home h2 {
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.home .lede { margin-top: 14px; font-size: 17px; max-width: 56ch; color: var(--body); }
+.home :focus-visible, .navbar :focus-visible { outline: 3px solid var(--mis-blue); outline-offset: 3px; }
+.text-link { font-weight: 700; color: #0369A1; text-decoration: underline; text-underline-offset: 4px; }
+.text-link:hover { color: var(--ink); }
+
+/* Fotoğrafı olmayan mezun: kare-yuvarlak çerçevede baş harf ve kapının kemeri */
+.face {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 38%;
+  overflow: hidden;
+  background: var(--paper-soft);
+  color: var(--ink);
+}
+.face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.face b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 clamp(12px, 34cqw, 22px) / 1 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.03em;
+}
+.face-slot { container-type: inline-size; flex-shrink: 0; width: 48px; height: 48px; }
+.face[data-tone="0"] { background: var(--mis-yellow); }
+.face[data-tone="1"] { background: var(--mis-blue); }
+.face[data-tone="2"] { background: var(--mis-green); color: #fff; }
+.face[data-tone="3"] { background: var(--paper-soft); }
+.face[data-tone="4"] { background: var(--taupe); }
+
+/* ==================== Kapıdan dünyaya ==================== */
+.journey { position: relative; background: var(--espresso-deep); color: var(--paper); }
+.stage { position: relative; overflow: hidden; }
+.stage-photo, .stage-photo img, #gateCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage-photo img { object-fit: cover; object-position: 50% 40%; }
+#gateCanvas { opacity: 0; transition: opacity 0.9s ease; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.stage-scrim { position: absolute; inset: 0; pointer-events: none; }
+
+.intro { position: relative; z-index: 3; }
+.intro-inner { max-width: 540px; }
+.intro h1 {
+  font-size: clamp(2.7rem, 6vw, 5rem);
+  font-weight: 800;
+  line-height: 0.97;
+  letter-spacing: -0.045em;
+  color: #fff;
+}
+.intro p.what { margin-top: 20px; font-size: 17.5px; line-height: 1.5; max-width: 44ch; color: var(--paper); }
+.intro-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.intro-people { display: flex; align-items: center; gap: 14px; margin-top: 30px; font-size: 14.5px; font-weight: 600; min-height: 42px; }
+.intro-people .stack { display: flex; }
+.intro-people .face-slot { width: 42px; height: 42px; margin-left: -10px; }
+.intro-people .face-slot:first-child { margin-left: 0; }
+.intro-people .face { border: 2px solid var(--espresso); }
+
+.threshold {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  right: 24px;
+  bottom: 11%;
+  text-align: center;
+  font: 800 clamp(1.6rem, 3.6vw, 2.9rem) / 1.12 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-shadow: 0 2px 26px rgba(31, 29, 25, 0.85), 0 0 4px rgba(31, 29, 25, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.atlas { position: relative; z-index: 3; }
+.atlas h2 { color: #fff; }
+.atlas .lede { color: rgba(241, 239, 230, 0.86); font-size: 16px; }
+.city-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.city {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(241, 239, 230, 0.34);
+  background: rgba(31, 29, 25, 0.6);
+  color: var(--paper);
+  font: 600 14.5px/1.4 'Inter', sans-serif;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.city span { font-size: 13px; font-variant-numeric: tabular-nums; opacity: 0.75; }
+.city:hover { background: rgba(241, 239, 230, 0.16); }
+.city[aria-pressed="true"] { background: var(--mis-yellow); border-color: var(--ink); color: var(--ink); }
+.city[aria-pressed="true"] span { opacity: 1; }
+.city-people { margin-top: 20px; }
+.city-people h3 { font-size: 17px; color: #fff; margin-bottom: 6px; }
+.city-people .more { display: inline-block; margin-top: 12px; color: var(--mis-blue); }
+.city-people .more:hover { color: #fff; }
+
+.person { display: flex; align-items: center; gap: 13px; padding: 9px 0; }
+.person strong { display: block; font-size: 15px; line-height: 1.3; }
+.person small { display: block; font-size: 13.5px; line-height: 1.4; opacity: 0.8; }
+a.person:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+
+.globe-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.globe-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: rgba(31, 29, 25, 0.82);
+  color: var(--paper);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.globe-labels span.on { background: var(--mis-yellow); color: var(--ink); }
+
+.scene-switch {
+  position: absolute;
+  z-index: 4;
+  right: 20px;
+  bottom: 18px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(241, 239, 230, 0.42);
+  background: rgba(31, 29, 25, 0.74);
+  color: var(--paper);
+  font: 600 13.5px 'Inter', sans-serif;
+  cursor: pointer;
+}
+.scene-switch:hover { background: var(--espresso-deep); border-color: var(--paper); }
+html:not(.scene-possible) .scene-switch { display: none; }
+html:not(.scene) .scene-switch { top: 20px; bottom: auto; background: var(--mis-yellow); color: var(--ink); border-color: var(--ink); }
+.intro > .container, .atlas > .container { width: 100%; }
+
+/* Sahne yokken: fotoğraf, ardından düz harita */
+html:not(.scene) .intro { display: flex; align-items: flex-end; min-height: min(720px, calc(100svh - 74px)); padding: 72px 0 56px; }
+html:not(.scene) .stage-photo { height: min(720px, calc(100svh - 74px)); bottom: auto; min-height: 560px; }
+html:not(.scene) .intro { min-height: max(560px, min(720px, calc(100svh - 74px))); }
+html:not(.scene) .stage-scrim { display: none; }
+html:not(.scene) .stage-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(31, 29, 25, 0.9) 0%, rgba(31, 29, 25, 0.66) 45%, rgba(31, 29, 25, 0.12) 80%), linear-gradient(0deg, rgba(31, 29, 25, 0.85), transparent 46%);
+}
+html:not(.scene) .threshold, html:not(.scene) #gateCanvas, html:not(.scene) .globe-labels { display: none; }
+html:not(.scene) .atlas { padding: 84px 0 92px; }
+html:not(.scene) .atlas .container { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px; align-items: center; }
+.flat-map { display: block; width: 100%; aspect-ratio: 1.45; }
+html.scene .flat-map { display: none; }
+
+/* Sahne varken: tek çekim, kaydırdıkça ilerler */
+html.scene .journey { height: 420vh; }
+html.scene .stage { position: sticky; top: 74px; height: calc(100vh - 74px); height: calc(100svh - 74px); }
+html.scene .stage-photo { opacity: 0.5; filter: saturate(0.7); }
+html.scene-ready #gateCanvas { opacity: 1; }
+html.scene-ready .stage-photo { opacity: 0; transition: opacity 0.9s ease 0.4s; }
+html.scene .stage-scrim { z-index: 1; background: linear-gradient(90deg, rgba(31, 29, 25, 0.78) 0%, rgba(31, 29, 25, 0.42) 38%, rgba(31, 29, 25, 0) 64%); }
+html.scene .stage-scrim.mid { background: linear-gradient(0deg, rgba(31, 29, 25, 0.9) 0%, rgba(31, 29, 25, 0.62) 24%, rgba(31, 29, 25, 0) 48%) !important; }
+html.scene .intro, html.scene .atlas { position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none; }
+html.scene .intro .container, html.scene .atlas .container { width: 100%; }
+html.scene .intro.live .intro-inner, html.scene .atlas.live .atlas-copy { pointer-events: auto; }
+html.scene .atlas { opacity: 0; }
+html.scene .atlas-copy { max-width: 440px; }
+html.scene .city-list { max-height: 210px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 239, 230, 0.35) transparent; padding: 2px; }
+
+/* ==================== Senin yolun nereye çıkar? ==================== */
+.paths { background: var(--paper); }
+.interest-list { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0 0; }
+.interest {
+  min-height: 48px;
+  padding: 11px 21px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--ink);
+  border-bottom-width: 3px;
+  background: #fff;
+  color: var(--ink);
+  font: 700 15.5px/1.3 'Inter', sans-serif;
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+.interest:hover { background: var(--paper-soft); }
+.interest:active { transform: translateY(2px); }
+.interest[aria-pressed="true"] { background: var(--mis-yellow); }
+
+.route { margin-top: 44px; }
+.route-line { display: block; width: 100%; height: 190px; overflow: visible; }
+.route-line path { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.route-line .thin { stroke: var(--taupe); stroke-width: 2; }
+.route-line text { font: 700 15px 'Plus Jakarta Sans', sans-serif; fill: var(--ink); }
+.route-line text.sub { font: 500 13px 'Inter', sans-serif; fill: var(--muted); }
+.route-line .gate-mark { fill: var(--ink); stroke: none; }
+.route-summary { font: 700 clamp(1.15rem, 2vw, 1.45rem)/1.4 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; max-width: 46ch; margin: 8px 0 34px; }
+.route-results { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; }
+.route-results h3 { font-size: 19px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.route-results li + li { border-top: 1px solid var(--hairline); }
+.route-results .person { padding: 13px 0; }
+.job-row { display: block; padding: 14px 0; }
+.job-row strong { display: block; font-size: 16px; line-height: 1.35; }
+.job-row small { font-size: 14px; color: var(--muted); }
+.job-row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.route-results .text-link { display: inline-block; margin-top: 14px; }
+.quiet { color: var(--muted); font-size: 15px; padding: 14px 0; }
+
+/* ==================== Mezun ağı ==================== */
+.network { background: var(--espresso); color: var(--paper); overflow: hidden; }
+.network-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; }
+.network h2 { color: #fff; }
+.network .lede { color: rgba(241, 239, 230, 0.82); }
+.switch { display: inline-flex; padding: 4px; border-radius: 9999px; border: 1.5px solid rgba(241, 239, 230, 0.3); }
+.switch button {
+  min-height: 42px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--paper);
+  font: 700 14.5px 'Inter', sans-serif;
+  cursor: pointer;
+}
+.switch button:hover { background: rgba(241, 239, 230, 0.12); }
+.switch button[aria-pressed="true"] { background: var(--mis-yellow); color: var(--ink); }
+.field-wrap { perspective: 1100px; margin-top: 44px; }
+.field { position: relative; transform-style: preserve-3d; transition: height 0.7s cubic-bezier(0.2, 0, 0, 1); }
+.node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 38%;
+  transition: transform 0.85s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.node .face { border: 2px solid rgba(255, 255, 255, 0.16); transition: transform 0.2s, border-color 0.2s; }
+.node:hover .face, .node:focus-visible .face, .node[aria-expanded="true"] .face { transform: scale(1.16); border-color: #fff; }
+.node .face-slot { width: 100%; height: 100%; }
+.cluster-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 800 19px/1.2 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.025em;
+  color: #fff;
+  animation: name-in 0.5s 0.35s both;
+}
+.cluster-name small { display: block; margin-top: 3px; font: 500 13px 'Inter', sans-serif; letter-spacing: 0; color: rgba(241, 239, 230, 0.7); }
+@keyframes name-in { from { opacity: 0; } }
+.who {
+  transform: translateZ(60px);
+  position: absolute;
+  z-index: 5;
+  width: 268px;
+  padding: 17px 18px;
+  border-radius: 18px;
+  border: 1.5px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.who strong { display: block; font: 800 17px/1.25 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; }
+.who p { margin: 5px 0 11px; font-size: 14px; color: var(--body); }
+
+/* ==================== Kemerden kampüs ==================== */
+.campus { background: var(--taupe); color: var(--ink); }
+.campus .lede { color: var(--ink); }
+.arches { display: grid; grid-template-columns: 1.28fr 1fr 1fr; gap: 30px; margin-top: 52px; align-items: end; }
+.arches img { display: block; width: 100%; aspect-ratio: 0.78; object-fit: cover; clip-path: url(#gateArch); }
+.arches figcaption { margin-top: 14px; font-weight: 700; font-size: 15.5px; text-align: center; }
+
+/* ==================== Panodan ==================== */
+.board { background: var(--paper); }
+.board-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px 72px; }
+.board h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); margin-bottom: 18px; }
+.board li { border-top: 1px solid var(--hairline); }
+.board li:first-child { border-top: 2px solid var(--ink); }
+.note { padding: 18px 0; }
+.note h3 { font-size: 17.5px; line-height: 1.3; }
+.note p { margin-top: 5px; font-size: 14.5px; color: var(--body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.note small { font-size: 13px; color: var(--muted); }
+.board .text-link { display: inline-block; margin-top: 16px; }
+
+/* ==================== Çağrı ==================== */
+.join { background: var(--mis-yellow); color: var(--ink); border-block: 2px solid var(--ink); }
+.join .container { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 32px; }
+.join h2 { max-width: 15ch; }
+.join .lede { color: var(--ink); max-width: 46ch; }
+.join .solid { background: var(--ink); color: #fff; }
+.join .solid:hover { background: var(--espresso); }
+.join-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.guardian { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(43, 41, 36, 0.78); }
+.guardian-box { width: 100%; max-width: 480px; padding: 30px; border: 1.5px solid var(--ink); border-radius: 22px; background: #fff; }
+.guardian-box p { margin: 10px 0 6px; color: var(--body); overflow-wrap: anywhere; }
+.guardian-box .intro-actions { margin-top: 20px; }
+
+@media (max-width: 900px) {
+  .home .band { padding: 68px 0; }
+  .route-results, .board-grid { grid-template-columns: 1fr; }
+  .arches { grid-template-columns: 1fr 1fr; gap: 26px 18px; }
+  .arches figure:first-child { grid-column: 1 / -1; max-width: 420px; width: 100%; justify-self: center; }
+  html:not(.scene) .atlas .container { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-aspect-ratio: 85/100) {
+  html.scene .stage-scrim { background: linear-gradient(180deg, rgba(31, 29, 25, 0.72) 0%, rgba(31, 29, 25, 0.35) 40%, rgba(31, 29, 25, 0) 58%); }
+  html.scene .stage-scrim.low { background: linear-gradient(0deg, rgba(31, 29, 25, 0.92) 0%, rgba(31, 29, 25, 0.6) 38%, rgba(31, 29, 25, 0) 60%); }
+  html.scene .intro { align-items: flex-start; padding-top: 30px; }
+  html.scene .atlas { align-items: flex-end; padding-bottom: 22px; }
+  html.scene .atlas-copy { max-width: none; }
+  html.scene .city-list { flex-wrap: nowrap; overflow-x: auto; margin-inline: -24px; padding: 4px 24px; scrollbar-width: none; }
+  html.scene .city { flex-shrink: 0; min-height: 44px; }
+  html.scene .city-people { margin-top: 12px; min-height: 168px; }
+  html.scene .person .face-slot { width: 40px; height: 40px; }
+  html.scene .person { padding: 5px 0; }
+  .intro h1 { font-size: clamp(2.35rem, 11.2vw, 3.6rem); }
+  .intro p.what { font-size: 16px; margin-top: 14px; }
+  .intro-actions { margin-top: 20px; }
+  .intro-people { margin-top: 18px; }
+}
+
+@media (max-width: 480px) {
+  .switch { width: 100%; }
+  .switch button { flex: 1; padding-inline: 8px; }
+  .route-line { height: 150px; }
+}
+
+html.calm { scroll-behavior: auto; }
+html.calm .home *, html.calm .home *::before { transition: none !important; animation: none !important; }

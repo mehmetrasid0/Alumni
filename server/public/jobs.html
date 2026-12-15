@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --navy-900: #0A0A0A;
@@ -105,7 +105,7 @@
 
     /* Container */
     .dashboard-container {
-      max-width: 1280px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 40px 24px;
       flex: 1;
@@ -136,7 +136,7 @@
     }
 
     .dash-title {
-      font-family: 'Source Serif 4', Georgia, serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 2.3rem;
       color: var(--navy-900);
       margin: 0 0 8px 0;
@@ -614,6 +614,7 @@
       .dashboard-container { padding: 24px 16px; }
     }
   </style>
+  <link rel="stylesheet" href="/css/experience.css">
 </head>
 <body>
 
@@ -643,49 +644,24 @@
   </nav>
 
   <!-- Main Content -->
-  <main class="dashboard-container">
-    
-    <!-- Header -->
-    <div class="dash-header">
-      <div>
-        <div class="dash-badge">İstanbul Üniversitesi • İktisat &amp; YBS</div>
-        <h1 class="dash-title">Kariyer Panosu ve Açık Pozisyonlar</h1>
-        <p class="dash-subtitle">Mezunlarımız ve iş ortağı şirketler tarafından paylaşılan güncel iş, staj ve kariyer fırsatları.</p>
-      </div>
-      <div>
-        <button class="btn-ch-yellow" id="openCreateJobBtn" onclick="openJobModal()" style="display:none;">
-          <span>+</span> Yeni İlan Yayınla
-        </button>
-      </div>
-    </div>
-
-    <!-- Stats Grid (Typographic KPI Strip) -->
-    <div class="stats-grid">
-      <div class="stat-card" style="border-top: 3px solid #5EC2E6;">
-        <div>
-          <div class="stat-val tabular-nums" id="statTotalJobs">0</div>
-          <div class="stat-label">Aktif İlan</div>
+  <main>
+    <header class="gate-head">
+      <div class="container">
+        <div class="gate-head-copy">
+          <h1>Açık ilanlar</h1>
+          <p>Mezunlara ve öğrencilere açık iş ve staj ilanları.</p>
+          <div class="figures">
+            <div><b id="statTotalJobs">-</b> açık ilan</div>
+            <div><b id="statCompanies">-</b> şirket</div>
+            <div><b id="statRemoteJobs">-</b> uzaktan</div>
+            <div id="statApplicationsRow" hidden><b id="statApplications"></b> başvuru</div>
+          </div>
+          <button class="btn-ch-yellow" id="openCreateJobBtn" onclick="openJobModal()" style="display:none; margin-top:22px;">Yeni ilan yayınla</button>
         </div>
+        <figure><img src="/img/campus/iktisat-library.jpg" alt="İktisat Fakültesi Kütüphanesi"></figure>
       </div>
-      <div class="stat-card" style="border-top: 3px solid #0B7A3B;">
-        <div>
-          <div class="stat-val tabular-nums" id="statRemoteJobs">0</div>
-          <div class="stat-label">Uzaktan Pozisyon</div>
-        </div>
-      </div>
-      <div class="stat-card" style="border-top: 3px solid #F8E71C;">
-        <div>
-          <div class="stat-val tabular-nums" id="statCompanies">0</div>
-          <div class="stat-label">İşe Alan Şirket</div>
-        </div>
-      </div>
-      <div class="stat-card" style="border-top: 3px solid #0A0A0A;">
-        <div>
-          <div class="stat-val tabular-nums" id="statApplications">0</div>
-          <div class="stat-label">Toplam Başvuru</div>
-        </div>
-      </div>
-    </div>
+    </header>
+    <div class="dashboard-container">
 
     <!-- Filters & Search Bar -->
     <div class="filters-bar">
@@ -695,39 +671,40 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" placeholder="Pozisyon, şirket veya yetkinlik ara (ör. Node.js, Veri Analitiği)..." oninput="debounceFilter()">
+          <input type="text" id="searchInput" placeholder="Pozisyon, şirket veya yetkinlik ara" aria-label="İlan ara" oninput="debounceFilter()">
         </div>
-        <select id="typeFilter" class="filter-select" onchange="applyFilters()">
-          <option value="all">All Employment Types</option>
-          <option value="Full-time">Full-time</option>
-          <option value="Part-time">Part-time</option>
-          <option value="Internship">Internship</option>
-          <option value="Contract">Contract</option>
+        <select id="typeFilter" aria-label="Çalışma türü" class="filter-select" onchange="applyFilters()">
+          <option value="all">Bütün çalışma türleri</option>
+          <option value="Full-time">Tam zamanlı</option>
+          <option value="Part-time">Yarı zamanlı</option>
+          <option value="Internship">Staj</option>
+          <option value="Contract">Sözleşmeli</option>
         </select>
-        <select id="expFilter" class="filter-select" onchange="applyFilters()">
-          <option value="all">All Seniority Levels</option>
-          <option value="Entry-Level">Entry-Level</option>
-          <option value="Mid-Level">Mid-Level</option>
-          <option value="Senior">Senior</option>
-          <option value="Lead">Lead</option>
+        <select id="expFilter" aria-label="Deneyim" class="filter-select" onchange="applyFilters()">
+          <option value="all">Bütün deneyim düzeyleri</option>
+          <option value="Entry-Level">Yeni başlayan</option>
+          <option value="Mid-Level">Orta düzey</option>
+          <option value="Senior">Kıdemli</option>
+          <option value="Lead">Yönetici</option>
         </select>
       </div>
       <div class="pills-row">
-        <span class="pill-label">Workplace Mode:</span>
-        <button class="filter-pill active" onclick="setWorkMode('all', this)">All Modes</button>
-        <button class="filter-pill" onclick="setWorkMode('Remote', this)">Remote</button>
-        <button class="filter-pill" onclick="setWorkMode('Hybrid', this)">Hybrid</button>
-        <button class="filter-pill" onclick="setWorkMode('On-site', this)">On-site</button>
+        <span class="pill-label">Çalışma yeri:</span>
+        <button class="filter-pill active" onclick="setWorkMode('all', this)">Hepsi</button>
+        <button class="filter-pill" onclick="setWorkMode('Remote', this)">Uzaktan</button>
+        <button class="filter-pill" onclick="setWorkMode('Hybrid', this)">Hibrit</button>
+        <button class="filter-pill" onclick="setWorkMode('On-site', this)">Ofiste</button>
       </div>
     </div>
 
     <!-- Jobs Grid -->
     <div class="jobs-grid" id="jobsContainer">
       <div style="grid-column: 1/-1; text-align: center; padding: 60px; color: var(--slate-400);">
-        Loading career opportunities...
+        İlanlar yükleniyor…
       </div>
     </div>
 
+    </div>
   </main>
 
   <!-- ==================== Apply Modal ==================== -->
@@ -735,19 +712,19 @@
     <div class="modal-box">
       <div class="modal-header">
         <div>
-          <div style="font-size: 0.8rem; font-weight: 700; color: #2563EB; text-transform: uppercase;" id="applyModalCompany">Company</div>
-          <h2 class="modal-title" id="applyModalTitle">Apply for Position</h2>
+          <div style="font-size: 0.8rem; font-weight: 700; color: #6E6A61;" id="applyModalCompany"></div>
+          <h2 class="modal-title" id="applyModalTitle">Başvuru</h2>
         </div>
-        <button class="modal-close" onclick="closeApplyModal()">&times;</button>
+        <button class="modal-close" onclick="closeApplyModal()" aria-label="Kapat">&times;</button>
       </div>
 
       <form id="applyForm" onsubmit="handleApplySubmit(event)">
         <input type="hidden" id="applyJobId">
         
         <div class="form-group">
-          <label>Select Your Alumnus Profile (Applicant) *</label>
+          <label>Başvuran *</label>
           <select id="applyApplicantSelect" required>
-            <option value="">Loading alumni accounts...</option>
+            <option value="">Hesaplar yükleniyor…</option>
           </select>
         </div>
 
@@ -759,12 +736,12 @@
         </div>
 
         <div class="form-group">
-          <label>Cover Letter & Introduction *</label>
-          <textarea id="applyCoverLetter" rows="5" required placeholder="Describe your experience, projects, and why you are interested in this position..."></textarea>
+          <label>Ön yazı *</label>
+          <textarea id="applyCoverLetter" rows="5" required placeholder="Deneyimini, projelerini ve bu işi neden istediğini anlat."></textarea>
         </div>
 
         <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 14px;">
-          Submit Application 🚀
+          Başvuruyu gönder
         </button>
       </form>
     </div>
@@ -774,98 +751,98 @@
   <div class="modal-backdrop" id="jobModal">
     <div class="modal-box" style="max-width: 720px;">
       <div class="modal-header">
-        <h2 class="modal-title">Publish New Job Vacancy</h2>
-        <button class="modal-close" onclick="closeJobModal()">&times;</button>
+        <h2 class="modal-title">Yeni ilan yayınla</h2>
+        <button class="modal-close" onclick="closeJobModal()" aria-label="Kapat">&times;</button>
       </div>
 
       <form id="jobForm" onsubmit="handleJobSubmit(event)">
         <div class="form-grid-2">
           <div class="form-group">
-            <label>Position Title *</label>
-            <input type="text" id="jobTitle" required placeholder="e.g. Cloud Solutions Architect">
+            <label>Pozisyon *</label>
+            <input type="text" id="jobTitle" required placeholder="ör. Veri Analisti">
           </div>
           <div class="form-group">
-            <label>Department / Discipline</label>
-            <input type="text" id="jobDepartment" placeholder="e.g. Computer Eng, MIS, Data Science">
-          </div>
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label>Company / Organization *</label>
-            <input type="text" id="jobCompany" required placeholder="e.g. Trendyol Group, Amazon">
-          </div>
-          <div class="form-group">
-            <label>Location *</label>
-            <input type="text" id="jobLocation" required placeholder="e.g. Istanbul, Turkey / Remote">
+            <label>Bölüm / alan</label>
+            <input type="text" id="jobDepartment" placeholder="ör. YBS, İktisat">
           </div>
         </div>
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label>Workplace Mode *</label>
+            <label>Şirket *</label>
+            <input type="text" id="jobCompany" required placeholder="Şirketin adı">
+          </div>
+          <div class="form-group">
+            <label>Konum *</label>
+            <input type="text" id="jobLocation" required placeholder="ör. İstanbul, Türkiye">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Çalışma yeri *</label>
             <select id="jobWorkMode" required>
-              <option value="Hybrid">Hybrid</option>
-              <option value="Remote">Remote</option>
-              <option value="On-site">On-site</option>
+              <option value="Hybrid">Hibrit</option>
+              <option value="Remote">Uzaktan</option>
+              <option value="On-site">Ofiste</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Employment Type *</label>
+            <label>Çalışma türü *</label>
             <select id="jobEmploymentType" required>
-              <option value="Full-time">Full-time</option>
-              <option value="Part-time">Part-time</option>
-              <option value="Internship">Internship</option>
-              <option value="Contract">Contract</option>
+              <option value="Full-time">Tam zamanlı</option>
+              <option value="Part-time">Yarı zamanlı</option>
+              <option value="Internship">Staj</option>
+              <option value="Contract">Sözleşmeli</option>
             </select>
           </div>
         </div>
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label>Experience Level *</label>
+            <label>Deneyim düzeyi *</label>
             <select id="jobExperienceLevel" required>
-              <option value="Entry-Level">Entry-Level</option>
-              <option value="Mid-Level" selected>Mid-Level</option>
-              <option value="Senior">Senior</option>
-              <option value="Lead">Lead</option>
-              <option value="Internship">Internship</option>
+              <option value="Entry-Level">Yeni başlayan</option>
+              <option value="Mid-Level" selected>Orta düzey</option>
+              <option value="Senior">Kıdemli</option>
+              <option value="Lead">Yönetici</option>
+              <option value="Internship">Staj</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Compensation / Salary Bracket</label>
-            <input type="text" id="jobSalary" placeholder="e.g. $85,000 - $110,000 / year">
+            <label>Ücret aralığı</label>
+            <input type="text" id="jobSalary" placeholder="ör. 60.000 - 80.000 TL / ay">
           </div>
         </div>
 
         <div class="form-group">
-          <label>Required Competencies & Skills (Comma-separated) *</label>
-          <input type="text" id="jobSkills" required placeholder="e.g. Node.js, PostgreSQL, Docker, AWS, React">
+          <label>Aranan yetkinlikler, virgülle ayır *</label>
+          <input type="text" id="jobSkills" required placeholder="ör. SQL, Excel, Python">
         </div>
 
         <div class="form-group">
-          <label>Role Description *</label>
-          <textarea id="jobDescription" rows="4" required placeholder="Detailed responsibilities, project mission, and technical stack..."></textarea>
+          <label>İş tanımı *</label>
+          <textarea id="jobDescription" rows="4" required placeholder="Sorumluluklar, ekip, kullanılan araçlar"></textarea>
         </div>
 
         <div class="form-group">
-          <label>Candidate Requirements</label>
-          <textarea id="jobRequirements" rows="3" placeholder="Qualifications, academic expectations, and competencies..."></textarea>
+          <label>Adayda aranan özellikler</label>
+          <textarea id="jobRequirements" rows="3" placeholder="Eğitim, deneyim, beklentiler"></textarea>
         </div>
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label>Contact Email</label>
-            <input type="email" id="jobContactEmail" placeholder="recruiter@company.com">
+            <label>İletişim e-postası</label>
+            <input type="email" id="jobContactEmail" placeholder="ik@sirket.com">
           </div>
           <div class="form-group">
-            <label>Application Portal URL</label>
-            <input type="url" id="jobApplicationUrl" placeholder="https://careers.company.com/apply">
+            <label>Başvuru bağlantısı</label>
+            <input type="url" id="jobApplicationUrl" placeholder="https://...">
           </div>
         </div>
 
         <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 14px;">
-          Publish Career Opportunity 📢
+          İlanı yayınla
         </button>
       </form>
     </div>
@@ -874,16 +851,17 @@
   <!-- Toast Alert -->
   <div class="toast" id="toastAlert">
     <span id="toastIcon">✅</span>
-    <span id="toastMsg">Action completed successfully.</span>
+    <span id="toastMsg"></span>
   </div>
 
   <!-- Footer -->
   <footer>
-    <b>Alumni Tracker — Career & Recruitment Module</b> • Istanbul University Management Information Systems (YBS)
+    Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS
   </footer>
 
   <!-- Client JavaScript -->
   <script>
+    const TR = { Remote: 'Uzaktan', Hybrid: 'Hibrit', 'On-site': 'Ofiste', 'Full-time': 'Tam zamanlı', 'Part-time': 'Yarı zamanlı', Internship: 'Staj', Contract: 'Sözleşmeli' };
     let allJobs = [];
     let alumniUsers = [];
     let currentWorkMode = 'all';
@@ -908,7 +886,7 @@
       } catch (err) {
         document.getElementById('jobsContainer').innerHTML = `
           <div style="grid-column: 1/-1; text-align: center; padding: 48px; color: #DC2626;">
-            Failed to connect to /api/jobs. Ensure backend is running.
+            İlanlar yüklenemedi. Sayfayı yenileyip tekrar dene.
           </div>
         `;
       }
@@ -931,6 +909,7 @@
         const json = await res.json();
         if (json.success && json.count !== undefined) {
           document.getElementById('statApplications').innerText = json.count;
+          document.getElementById('statApplicationsRow').hidden = false;
         }
       } catch {}
     }
@@ -942,7 +921,7 @@
         <option value="${u.userId || u.id}">${escapeHtml(u.name || u.fullName || u.email)} (${escapeHtml(u.email)})</option>
       `).join('');
 
-      applySelect.innerHTML = `<option value="">-- Choose verified applicant --</option>` + optionsHtml;
+      applySelect.innerHTML = `<option value="">Başvuranı seç</option>` + optionsHtml;
     }
 
     function renderJobs() {
@@ -981,9 +960,8 @@
       if (filtered.length === 0) {
         container.innerHTML = `
           <div style="grid-column: 1/-1; background: #fff; border: 1px solid var(--slate-200); border-radius: 16px; padding: 60px; text-align: center;">
-            <div style="font-size: 2.5rem; margin-bottom: 12px;">🔍</div>
-            <h3 style="color: var(--navy-900); margin-bottom: 6px;">No career opportunities match your filters</h3>
-            <p style="color: var(--slate-600); margin: 0;">Try adjusting your keyword search, workplace mode, or seniority level.</p>
+            <h3 style="color: var(--navy-900); margin-bottom: 6px;">Bu filtrelere uyan ilan yok</h3>
+            <p style="color: var(--slate-600); margin: 0;">Arama kelimesini kısaltmayı ya da filtrelerden birini kaldırmayı dene.</p>
           </div>
         `;
         return;
@@ -994,9 +972,8 @@
         const workMode = j.workMode || j.work_mode || 'Hybrid';
         const empType = j.employmentType || j.employment_type || 'Full-time';
         const expLevel = j.experienceLevel || j.experience_level || 'Mid-Level';
-        const salary = j.salaryRange || j.salary_range || 'Competitive';
-        const dept = j.department ? ` • ${escapeHtml(j.department)}` : '';
-        const dateStr = j.createdAt ? new Date(j.createdAt).toLocaleDateString() : 'Recent';
+        const salary = j.salaryRange || j.salary_range || '';
+        const dateStr = j.createdAt ? new Date(j.createdAt).toLocaleDateString('tr-TR') : '';
 
         const modeBadgeClass = 
           workMode === 'Remote' ? 'badge-remote' :
@@ -1011,14 +988,14 @@
             <div>
               <div class="job-card-header">
                 <div class="badges-wrap">
-                  <span class="job-badge ${modeBadgeClass}">${workMode}</span>
-                  <span class="job-badge" style="background: #F1F5F9; color: #475569;">${empType}</span>
+                  <span class="job-badge ${modeBadgeClass}">${escapeHtml(TR[workMode] || workMode)}</span>
+                  <span class="job-badge" style="background: #F1F5F9; color: #475569;">${escapeHtml(TR[empType] || empType)}</span>
                 </div>
-                <span class="job-salary">${escapeHtml(salary)}</span>
+                ${salary ? `<span class="job-salary">${escapeHtml(salary)}</span>` : ''}
               </div>
 
               <h3 class="job-title">${escapeHtml(j.title)}</h3>
-              <div class="job-company">🏢 <b>${escapeHtml(company)}</b> • 📍 ${escapeHtml(j.location)}</div>
+              <div class="job-company"><b>${escapeHtml(company)}</b>, ${escapeHtml(j.location)}</div>
               
               <p class="job-desc">${escapeHtml(j.description)}</p>
 
@@ -1029,15 +1006,15 @@
 
             <div class="job-card-footer">
               <div class="job-meta-info">
-                🏢 <b>${escapeHtml(company)}</b>${dept} • ${dateStr}
+                ${j.department ? `${escapeHtml(j.department)}, ` : ''}${dateStr}
               </div>
               <div class="card-actions">
                 ${(window.__AUTH_STATE__ && (window.__AUTH_STATE__.role === 'admin' || window.__AUTH_STATE__.role === 'coordinator'))
-                  ? `<a href="/jobs/${j.id}/applications" class="btn-details" title="View applications for this job">Adaylar</a>`
+                  ? `<a href="/jobs/${j.id}/applications" class="btn-details" title="Bu ilana başvuranlar">Adaylar</a>`
                   : `<a href="/jobs/${j.id}" class="btn-details">Detaylar</a>`
                 }
                 <button class="btn-apply" onclick="openApplyModal('${j.id}')">
-                  Başvur ↗
+                  Başvur
                 </button>
               </div>
             </div>
@@ -1129,10 +1106,10 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeApplyModal();
-          showToast('Application submitted successfully! 🚀', '✅');
+          showToast('Başvurun gönderildi.', '✅');
           fetchApplicationsCount();
         } else {
-          showToast(json.error || json.message || 'Submission failed.', '⚠️');
+          showToast(json.error || json.message || 'Başvuru gönderilemedi.', '⚠️');
         }
       } catch (err) {
         showToast(err.message || 'Sunucuya ulaşılamadı.', '❌');
@@ -1181,13 +1158,13 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeJobModal();
-          showToast('Job opportunity published successfully! 📢', '✅');
+          showToast('İlan yayında.', '✅');
           fetchJobs();
         } else {
-          showToast(json.error || json.message || 'Publication failed.', '⚠️');
+          showToast(json.error || json.message || 'İlan yayınlanamadı.', '⚠️');
         }
       } catch (err) {
-        showToast('Error connecting to server.', '❌');
+        showToast('Sunucuya ulaşılamadı.', '❌');
       }
     }
 

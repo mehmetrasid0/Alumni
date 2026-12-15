@@ -391,7 +391,7 @@
     }
 
     .modal-header h2 {
-      font-family: 'Source Serif 4', serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 1.4rem;
       color: var(--navy-900);
     }
@@ -599,6 +599,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/css/experience.css">
 </head>
 
 <body>
@@ -637,35 +638,24 @@
     </div>
   </nav>
 
-  <main class="alumni-page">
+  <main>
+    <header class="gate-head">
+      <div class="container">
+        <div class="gate-head-copy">
+          <h1>Mezun rehberi</h1>
+          <p>Aynı sıralardan geçenleri dönemine, bölümüne ya da çalıştığı yere göre bul.</p>
+          <div class="figures" id="statsBar">
+            <div><b id="statTotal">-</b> mezun</div>
+            <div><b id="statDept">-</b> bölüm</div>
+            <div><b id="statCompany">-</b> şirket</div>
+            <div>son mezuniyet <b id="statLatest">-</b></div>
+          </div>
+        </div>
+        <figure><img src="/img/campus/iktisat-gate.jpg" alt="İktisat Fakültesi girişi"></figure>
+      </div>
+    </header>
+    <div class="alumni-page">
     <div class="container">
-
-      <!-- Header -->
-      <div class="alumni-header">
-        <div class="page-badge">İstanbul Üniversitesi • İktisat &amp; YBS</div>
-        <h1>Mezun Rehberi</h1>
-        <p>Üniversitemizden mezun olan tüm profesyonelleri keşfedin ve ağa yeni mezun ekleyin.</p>
-      </div>
-
-      <!-- Stats -->
-      <div class="stats-bar" id="statsBar">
-        <div class="stat-item">
-          <div class="stat-number" id="statTotal">-</div>
-          <div class="stat-label">Toplam Mezun</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="statDept">-</div>
-          <div class="stat-label">Bölüm</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="statCompany">-</div>
-          <div class="stat-label">Şirket</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="statLatest">-</div>
-          <div class="stat-label">Son Mezuniyet</div>
-        </div>
-      </div>
 
       <!-- Controls -->
       <div class="controls-bar">
@@ -674,13 +664,13 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" placeholder="İsim, e-posta veya şirket ara...">
+          <input type="text" id="searchInput" placeholder="İsim, unvan veya şirket ara" aria-label="Mezun ara">
         </div>
         <div class="filter-group">
-          <select class="filter-select" id="filterDept">
+          <select class="filter-select" id="filterDept" aria-label="Bölüm">
             <option value="">Tüm Bölümler</option>
           </select>
-          <select class="filter-select" id="filterYear">
+          <select class="filter-select" id="filterYear" aria-label="Mezuniyet yılı">
             <option value="">Tüm Yıllar</option>
           </select>
         </div>
@@ -733,6 +723,7 @@
         </div>
       </div>
 
+    </div>
     </div>
   </main>
 
@@ -887,11 +878,11 @@
       }
 
       grid.innerHTML = users.map((user, i) => `
-        <div class="alumni-card" style="animation-delay: ${i * 0.05}s; border: 1px solid #DFDCD2; border-radius: 18px; padding: 24px;">
+        <div class="alumni-card" style="border: 1px solid #DFDCD2; border-radius: 18px; padding: 24px;">
           <div class="card-top" style="margin-bottom: 16px;">
             <img class="squircle-avatar" src="${escapeHtml(user.avatarUrl || getPortraitForUser(user.name, i))}" alt="${escapeHtml(user.name)}">
             <div class="card-identity">
-              <h3 style="font-size: 17px; font-weight: 700; color: #0A0A0A; margin-bottom: 2px;">${escapeHtml(user.name)}</h3>
+              <h3 style="font-size: 17px; font-weight: 700; color: #0A0A0A; margin-bottom: 2px;"><a href="/users/${encodeURIComponent(user.id)}">${escapeHtml(user.name)}</a></h3>
               <div class="card-role" style="font-size: 13.5px; font-weight: 600; color: #0284C7;">${escapeHtml(user.role || 'Mezun')}</div>
             </div>
           </div>

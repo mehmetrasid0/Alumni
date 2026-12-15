@@ -144,6 +144,7 @@
       vertical-align: middle;
     }
   </style>
+  <link rel="stylesheet" href="/css/experience.css">
 </head>
 <body>
 
@@ -173,9 +174,6 @@
     <div class="container">
       <div class="map-hero-row">
         <div>
-          <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--mis-yellow);">
-            OpenStreetMap Nominatim Geocoding API
-          </div>
           <h1>Mezun ve Kariyer Haritası</h1>
           <p>İstanbul Üniversitesi İktisat Fakültesi YBS mezunlarının çalıştığı şehirler ve aktif kariyer ilanlarının coğrafi dağılımı.</p>
         </div>
@@ -207,7 +205,7 @@
           <button type="button" class="map-pill" onclick="setLayer('jobs', this)">Yalnızca İş İlanları</button>
         </div>
         <form class="geo-search-form" onsubmit="searchCityOnMap(event)">
-          <input class="geo-input" id="geoQuery" type="text" placeholder="Nominatim ile şehir/ülke ara (örn: Berlin)...">
+          <input class="geo-input" id="geoQuery" type="text" aria-label="Haritada şehir ara" placeholder="Şehir ara, ör. Berlin">
           <button type="submit" class="btn-ch-yellow" style="padding:8px 18px; font-size:13px;">Konuma Git</button>
         </form>
       </div>
@@ -217,7 +215,7 @@
       <div class="legend-bar">
         <span><span class="dot" style="background:#0B7A3B;"></span>Mezun Kümesi (Şehir Bazlı)</span>
         <span><span class="dot" style="background:#0284C7;"></span>Aktif İş İlanları</span>
-        <span style="margin-left:auto; font-size:12px; color:var(--muted);" id="geoStatus">OpenStreetMap Nominatim API hazır</span>
+        <span style="margin-left:auto; font-size:12px; color:var(--muted);" id="geoStatus"></span>
       </div>
     </div>
   </main>
@@ -311,7 +309,7 @@
       const q = document.getElementById('geoQuery').value.trim();
       if (!q) return;
       const status = document.getElementById('geoStatus');
-      status.textContent = `Nominatim API sorgulanıyor: "${q}"...`;
+      status.textContent = `Aranıyor: "${q}"...`;
       try {
         const res = await fetch(`/api/integrations/geocode?q=${encodeURIComponent(q)}`);
         const json = await res.json();
@@ -325,7 +323,7 @@
         map.setView([lat, lon], 10);
         status.textContent = `Bulundu: ${displayName} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
       } catch (err) {
-        status.textContent = 'Geocoding hatası: ' + err.message;
+        status.textContent = 'Arama şu an çalışmıyor, biraz sonra tekrar dene.';
       }
     }
 

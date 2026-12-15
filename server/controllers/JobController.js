@@ -18,6 +18,7 @@
 
 const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
+const { detailPage, facts, label, safeLink } = require('../utils/detailPage');
 const JobPosting = require('../models/JobPosting');
 
 class JobController {
@@ -171,59 +172,39 @@ class JobController {
     try {
       const job = escapeRecord(await JobPosting.findById(req.params.id));
       if (!job) {
-        return res.status(404).send('Job posting not found');
+        return res.status(404).send(detailPage({
+          title: 'İlan bulunamadı', heading: 'Bu ilan artık yok', back: { href: '/jobs', text: 'İlanlara dön' },
+          body: '<section><p>İlan kaldırılmış ya da bağlantı yanlış olabilir.</p></section>'
+        }));
       }
 
       JobPosting.incrementViews(job.id).catch(() => {});
 
-      res.status(200).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>${job.title} — Alumni Tracker</title>
-          <link rel="stylesheet" href="/css/style.css">
-        </head>
-        <body style="background: #F8FAFC; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; padding: 40px 20px; color: #1E293B;">
-          <div style="max-width: 800px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 36px; border: 1px solid #E2E8F0; box-shadow: 0 10px 30px rgba(0,0,0,0.05);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-              <a href="/jobs" style="color: #64748B; text-decoration: none; font-weight: 600;">← Back to Career Board</a>
-              <span style="background: #EEF2FF; color: #4F46E5; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 0.8rem;">${job.workMode} • ${job.employmentType}</span>
-            </div>
-
-            <h1 style="color: #0A1628; margin: 0 0 8px 0; font-size: 2rem;">${job.title}</h1>
-            <h3 style="color: #475569; margin: 0 0 20px 0; font-weight: 600;">🏢 ${job.companyName} • 📍 ${job.location}</h3>
-
-            <div style="background: #F8FAFC; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 0.9rem;">
-              <div><b>Experience Level:</b> ${job.experienceLevel}</div>
-              <div><b>Compensation:</b> ${job.salaryRange || 'Competitive'}</div>
-              <div><b>Hiring Organization:</b> ${job.companyName}</div>
-              <div><b>Deadline:</b> ${job.deadline || 'Rolling basis'}</div>
-            </div>
-
-            <h3 style="color: #0A1628; margin-bottom: 8px;">Role Overview</h3>
-            <p style="color: #334155; line-height: 1.7; font-size: 1rem; margin-bottom: 24px;">${job.description}</p>
-
-            ${job.requirements ? `
-              <h3 style="color: #0A1628; margin-bottom: 8px;">Requirements & Criteria</h3>
-              <p style="color: #334155; line-height: 1.7; font-size: 1rem; margin-bottom: 24px;">${job.requirements}</p>
-            ` : ''}
-
-            <h3 style="color: #0A1628; margin-bottom: 12px;">Required Competencies</h3>
-            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px;">
-              ${(job.skills || []).map(s => `<span style="background: #F1F5F9; color: #334155; font-size: 0.85rem; padding: 6px 12px; border-radius: 8px; font-weight: 600;">${s}</span>`).join('')}
-            </div>
-
-            <div style="display: flex; gap: 12px; flex-wrap: wrap; border-top: 1px solid #E2E8F0; padding-top: 24px;">
-              <a href="/jobs/${job.id}/apply" style="background: #F8E71C; color: #0A0A0A; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 700;">Başvur</a>
-              ${job.applicationUrl ? `<a href="${job.applicationUrl}" target="_blank" style="background: #0A1628; color: #FFFFFF; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600;">Apply Online ↗</a>` : ''}
-              ${job.contactEmail ? `<a href="mailto:${job.contactEmail}" style="background: #EEF2FF; color: #4F46E5; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600;">Contact Recruiter</a>` : ''}
-            </div>
+      const deadline = job.deadline ? String(job.deadline).split('-').reverse().join('.') : 'Belirtilmemiş';
+      const portal = safeLink(job.applicationUrl);
+      return res.status(200).send(detailPage({
+        title: job.title,
+        heading: job.title,
+        lead: [job.companyName, job.location].filter(Boolean).join(', '),
+        back: { href: '/jobs', text: 'İlanlara dön' },
+        body: `
+          <div>
+            ${job.description ? `<section><h2>İş tanımı</h2><p>${job.description}</p></section>` : ''}
+            ${job.requirements ? `<section><h2>Aranan özellikler</h2><p>${job.requirements}</p></section>` : ''}
+            ${(job.skills || []).length ? `<section><h2>Yetkinlikler</h2><ul class="detail-tags">${job.skills.map((skill) => `<li>${skill}</li>`).join('')}</ul></section>` : ''}
           </div>
-        </body>
-        </html>
-      `);
+          <aside>
+            <dl class="detail-facts">${facts([
+              ['Çalışma yeri', label(job.workMode)], ['Çalışma türü', label(job.employmentType)], ['Deneyim', label(job.experienceLevel)],
+              ['Ücret', job.salaryRange], ['Süreç', job.processDuration], ['Son başvuru', deadline]
+            ])}</dl>
+            <div class="detail-actions">
+              <a class="btn-ch-yellow" href="/jobs/${job.id}/apply">Başvur</a>
+              ${portal ? `<a class="btn-ch-white" href="${portal}" target="_blank" rel="noopener">Şirketin sayfasını aç</a>` : ''}
+              ${job.contactEmail ? `<a class="btn-ch-white" href="mailto:${job.contactEmail}">E-posta yaz</a>` : ''}
+            </div>
+          </aside>`
+      }));
     } catch (err) {
       res.status(500).send(`Error: ${escapeHtml(err.message)}`);
     }

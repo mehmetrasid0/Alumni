@@ -1,0 +1,87 @@
+/* Ana sayfadaki kapı dilinin sakin hâli: rehber, ilanlar, profil, harita, hakkında, duyurular.
+   Admin ve başvuru değerlendirme sayfaları bu dosyayı yüklemez, orada hareket istenmiyor. */
+
+/* Sayfalar arası geçiş: menü yerinde kalır, içerik kısaca değişir. Desteklemeyen tarayıcı normal açar. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .navbar { view-transition-name: site-nav; }
+  ::view-transition-old(root) { animation-duration: 0.14s; }
+  ::view-transition-new(root) { animation-duration: 0.22s; }
+}
+
+:focus-visible { outline: 3px solid var(--mis-blue-700); outline-offset: 2px; }
+.navbar :focus-visible, .gate-head :focus-visible { outline-color: var(--mis-blue); }
+
+/* Sayfa başı: kapının içinden görünen kampüs */
+.gate-head { background: var(--espresso); color: var(--paper); overflow: hidden; }
+.gate-head .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 48px;
+  align-items: end;
+  padding-top: 46px;
+}
+.gate-head-copy { padding-bottom: 46px; align-self: center; }
+.gate-head h1 {
+  font: 800 clamp(2.1rem, 4.6vw, 3.4rem)/1.03 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.035em;
+  word-spacing: 0.06em;
+  color: #fff;
+  margin: 0;
+}
+.gate-head p { margin: 14px 0 0; font-size: 16.5px; max-width: 52ch; color: rgba(241, 239, 230, 0.86); }
+.gate-head figure { margin: 0; height: 216px; }
+.gate-head figure img { display: block; width: 250px; height: 320px; object-fit: cover; clip-path: path('M22 320V196A125 125 0 1 1 228 196V320Z'); }
+.figures { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 24px 0 0; padding: 0; font-size: 15px; }
+.figures div { display: inline-flex; gap: 7px; align-items: baseline; }
+.figures b { font: 800 19px 'Plus Jakarta Sans', sans-serif; color: var(--mis-yellow); font-variant-numeric: tabular-nums; }
+
+.figures [hidden] { display: none; }
+.job-company { display: block !important; }
+
+/* Mezun ve ilan ayrıntısı */
+.detail-head { background: var(--espresso); color: var(--paper); padding: 26px 0 44px; }
+.detail-head .back { display: inline-block; padding: 8px 0; font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+.detail-title { display: flex; align-items: center; gap: 24px; margin-top: 18px; }
+.detail-title h1 { font: 800 clamp(1.9rem, 4.4vw, 3.1rem)/1.06 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.035em; word-spacing: 0.06em; color: #fff; overflow-wrap: anywhere; }
+.detail-title p { margin-top: 8px; font-size: 17px; color: rgba(241, 239, 230, 0.88); }
+.detail-face { flex-shrink: 0; width: 108px; height: 108px; border-radius: 38%; object-fit: cover; display: grid; place-items: center; background: var(--mis-yellow); color: var(--ink); font: 800 36px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.03em; }
+.detail-body { padding-top: 40px; padding-bottom: 80px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px 64px; align-items: start; }
+.detail-body.single { grid-template-columns: minmax(0, 1fr); }
+.detail-body h2 { font-size: 21px; margin: 0 0 10px; }
+.detail-body section { padding: 0 0 30px; }
+.detail-body section p { font-size: 16.5px; line-height: 1.65; max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; color: var(--body); }
+.detail-facts { margin: 0; border-top: 2px solid var(--ink); }
+.detail-facts div { padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+.detail-facts dt { font-size: 13.5px; color: var(--muted); }
+.detail-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.detail-facts a { color: #0369A1; text-decoration: underline; text-underline-offset: 3px; }
+.detail-tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; }
+.detail-tags li { padding: 6px 14px; border-radius: 9999px; border: 1.5px solid var(--hairline); background: #fff; font-weight: 600; font-size: 14.5px; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.detail-actions form { margin: 0; }
+.btn-danger { padding: 11px 22px; border-radius: 9999px; border: 1.5px solid #B91C1C; border-bottom-width: 3px; background: #fff; color: #B91C1C; font: 700 14.5px 'Inter', sans-serif; cursor: pointer; }
+
+/* Kart: üzerine gelince ya da içine odaklanınca kenar koyulaşır, yer değiştirmez */
+.alumni-card, .job-card { animation: none !important; transition: border-color 0.18s, box-shadow 0.18s !important; }
+.alumni-card:hover, .alumni-card:focus-within, .job-card:hover, .job-card:focus-within {
+  transform: none !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 3px 0 var(--ink) !important;
+}
+.alumni-card h3 a::after { content: ''; position: absolute; inset: 0; }
+.alumni-card .card-details a { position: relative; z-index: 1; }
+
+@media (max-width: 760px) {
+  .detail-body { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .detail-face { width: 76px; height: 76px; font-size: 26px; }
+  .detail-title { gap: 16px; }
+  .gate-head .container { grid-template-columns: 1fr; gap: 0; padding-top: 34px; }
+  .gate-head figure { height: 128px; }
+  .gate-head figure img { margin-inline: auto; }
+  .gate-head-copy { padding-bottom: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

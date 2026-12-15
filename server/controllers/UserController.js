@@ -22,6 +22,7 @@ const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
 const User = require('../models/User');
 const { publicUser } = require('../utils/privacy');
+const { detailPage, facts, safeLink } = require('../utils/detailPage');
 
 class UserController {
   /**
@@ -165,103 +166,52 @@ class UserController {
    */
   async show(req, res) {
     try {
-      const user = escapeRecord(publicUser(await User.findById(req.params.id), req.authUser));
+      const record = await User.findById(req.params.id);
+      const user = escapeRecord(publicUser(record, req.authUser));
+      const back = { href: '/users', text: 'Mezun rehberine dön' };
       if (!user) {
-        return res.status(404).send(`
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <title>User Not Found — Alumni Tracker</title>
-            <link rel="stylesheet" href="/css/style.css">
-          </head>
-          <body style="display: flex; align-items: center; justify-content: center; height: 100vh; flex-direction: column; font-family: 'Inter', sans-serif; background: #F8FAFC;">
-            <div style="max-width: 480px; text-align: center; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
-              <div style="font-size: 3rem; margin-bottom: 12px;">🔍</div>
-              <h1 style="color: #0A1628; font-size: 1.6rem; margin-bottom: 8px;">404 — User Not Found</h1>
-              <p style="color: #64748B; margin-bottom: 24px;">No alumni record exists with ID: <strong>${escapeHtml(req.params.id)}</strong></p>
-              <a href="/users" style="display: inline-block; padding: 10px 24px; background: #0A1628; color: #D4AF37; text-decoration: none; border-radius: 10px; font-weight: 600;">← Back to Directory</a>
-            </div>
-          </body>
-          </html>
-        `);
+        return res.status(404).send(detailPage({
+          title: 'Mezun bulunamadı', heading: 'Bu mezun rehberde yok', back,
+          body: '<section><p>Kayıt silinmiş ya da bağlantı yanlış olabilir. Rehberde adıyla arayabilirsin.</p></section>'
+        }));
       }
 
       const actor = req.authUser || null;
       const isSelf = Boolean(actor && String(actor.id) === String(user.userId));
       const isAdmin = Boolean(actor && String(actor.userRole).toLowerCase() === 'admin');
-      const canEdit = isSelf || isAdmin;
+      const initials = user.name.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toLocaleUpperCase('tr');
+      const media = safeLink(user.avatarUrl) || String(user.avatarUrl || '').startsWith('/')
+        ? `<img class="detail-face" src="${user.avatarUrl}" alt="">`
+        : `<div class="detail-face" aria-hidden="true">${initials}</div>`;
+      const email = user.email
+        ? `<a href="mailto:${user.email}">${user.email}</a>`
+        : `<a href="/login?redirect=/users/${user.id}">Görmek için giriş yap</a>`;
+      const actions = [
+        isSelf ? '<a class="btn-ch-yellow" href="/profile">Profilime git</a>' : '',
+        isSelf || isAdmin ? `<a class="btn-ch-white" href="/users/${user.id}/edit">Bilgileri düzenle</a>` : '',
+        isAdmin ? `<form action="/users/${user.id}/delete" method="POST" onsubmit="return confirm('Bu kayıt silinsin mi? Geri alınamaz.');"><button class="btn-danger" type="submit">Kaydı sil</button></form>` : ''
+      ].join('');
 
-      const actionsHtml = (canEdit || isAdmin)
-        ? `
-            <div style="display: flex; gap: 12px; border-top: 1px solid #DFDCD2; padding-top: 24px; flex-wrap: wrap;">
-              ${isSelf ? `<a href="/profile" style="flex: 1; text-align: center; padding: 12px; background: #F8E71C; color: #0A0A0A; text-decoration: none; border-radius: 9999px; font-weight: 700; font-size: 0.95rem; border: 1.5px solid #0A0A0A;">Kişisel Alanıma Git (/profile)</a>` : ''}
-              ${canEdit ? `<a href="/users/${user.id}/edit" style="flex: 1; text-align: center; padding: 12px; background: #2B2924; color: #F8E71C; text-decoration: none; border-radius: 9999px; font-weight: 700; font-size: 0.95rem;">Profili Düzenle</a>` : ''}
-              ${isAdmin ? `<form action="/users/${user.id}/delete" method="POST" style="flex: 1; margin: 0;" onsubmit="return confirm('Bu kaydı silmek istediğinizden emin misiniz?');"><button type="submit" style="width: 100%; padding: 12px; background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; border-radius: 9999px; font-weight: 700; font-size: 0.95rem; cursor: pointer;">Kaydı Sil</button></form>` : ''}
-            </div>
-          `
-        : `
-            <div style="border-top: 1px solid #DFDCD2; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: #6E6A61; font-size: 0.9rem;">
-              <span>Herkese açık mezun profili görüntüleniyor.</span>
-              ${actor ? `<a href="/profile" style="color: #0A0A0A; font-weight: 700; text-decoration: underline;">Kendi Profilime Git</a>` : `<a href="/login" style="color: #0A0A0A; font-weight: 700; text-decoration: underline;">Düzenlemek için Giriş Yap</a>`}
-            </div>
-          `;
-
-      return res.status(200).send(`
-        <!DOCTYPE html>
-        <html lang="tr">
-        <head>
-          <meta charset="UTF-8">
-          <title>${user.name} — Mezun Profili</title>
-          <link rel="stylesheet" href="/css/style.css">
-        </head>
-        <body style="padding: 40px 20px; font-family: 'Inter', sans-serif; background: #F1EFE6;">
-          <div style="max-width: 640px; margin: 0 auto; background: white; border-radius: 22px; padding: 36px; box-shadow: 0 8px 24px rgba(43, 41, 36, 0.08); border: 1px solid #DFDCD2;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-              <a href="/users" style="text-decoration: none; color: #2B2924; font-weight: 600; font-size: 0.95rem;">← Mezun Rehberine Dön</a>
-              <span style="background: ${isSelf ? '#DCFCE7' : '#FEF9C3'}; color: ${isSelf ? '#0B7A3B' : '#854D0E'}; padding: 4px 12px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700;">
-                ${isSelf ? 'Sizin Profiliniz' : `Herkese Açık Profil (${user.userRole || 'alumni'})`}
-              </span>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 24px;">
-              <div style="width: 70px; height: 70px; border-radius: 18px; background: #2B2924; color: #F8E71C; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;">
-                ${user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <h1 style="color: #0A0A0A; font-size: 1.8rem; margin: 0 0 6px 0;">${user.name}</h1>
-                <p style="color: #0284C7; font-weight: 700; font-size: 1.05rem; margin: 0;">${user.role || 'Mezun'} @ ${user.company || 'Belirtilmemiş'}</p>
-              </div>
-            </div>
-
-            <hr style="border: 0; border-top: 1px solid #DFDCD2; margin-bottom: 24px;">
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 30px;">
-              <div style="background: #FAF9F5; padding: 16px; border-radius: 14px; border: 1px solid #EAE7DD;">
-                <div style="font-size: 0.78rem; color: #6E6A61; font-weight: 700; text-transform: uppercase;">Bölüm</div>
-                <div style="font-size: 1rem; color: #0A0A0A; font-weight: 600; margin-top: 4px;">${user.department || 'N/A'}</div>
-              </div>
-              <div style="background: #FAF9F5; padding: 16px; border-radius: 14px; border: 1px solid #EAE7DD;">
-                <div style="font-size: 0.78rem; color: #6E6A61; font-weight: 700; text-transform: uppercase;">Mezuniyet Yılı</div>
-                <div style="font-size: 1rem; color: #0A0A0A; font-weight: 600; margin-top: 4px;">${user.graduationYear || 'N/A'}</div>
-              </div>
-              <div style="background: #FAF9F5; padding: 16px; border-radius: 14px; border: 1px solid #EAE7DD; grid-column: span 2;">
-                <div style="font-size: 0.78rem; color: #6E6A61; font-weight: 700; text-transform: uppercase;">E-posta</div>
-                <div style="font-size: 1rem; margin-top: 4px;">
-                  ${user.email
-                    ? `<a href="mailto:${user.email}" style="color: #0284C7; font-weight: 600; text-decoration: none;">${user.email}</a>`
-                    : `<a href="/login?redirect=/users/${user.id}" style="color: #0284C7; font-weight: 600; text-decoration: none;">Görmek için giriş yapın</a>`}
-                </div>
-              </div>
-            </div>
-
-            ${actionsHtml}
+      return res.status(200).send(detailPage({
+        title: user.name,
+        heading: user.name,
+        lead: [user.role, user.company].filter(Boolean).join(', ') || 'Mezun',
+        media,
+        back,
+        body: `
+          <div>
+            ${user.skills && user.skills.length ? `<section><h2>Yetkinlikler</h2><ul class="detail-tags">${user.skills.map((skill) => `<li>${skill}</li>`).join('')}</ul></section>` : ''}
+            <section><h2>Aynı yoldan gidenler</h2><p>Rehberde ${user.company ? `<a href="/users?q=${encodeURIComponent(record.company)}" style="color:#0369A1; text-decoration:underline;">${user.company} çalışanı mezunlara</a> bak.` : '<a href="/users" style="color:#0369A1; text-decoration:underline;">diğer mezunlara</a> bak.'}</p></section>
           </div>
-        </body>
-        </html>
-      `);
+          <aside>
+            <dl class="detail-facts">${facts([
+              ['Bölüm', user.department], ['Mezuniyet yılı', user.graduationYear], ['Şehir', [user.city, user.country].filter(Boolean).join(', ')], ['E-posta', email]
+            ])}</dl>
+            ${actions ? `<div class="detail-actions">${actions}</div>` : ''}
+          </aside>`
+      }));
     } catch (err) {
-      return res.status(500).send('Internal server error loading profile');
+      return res.status(500).send('Profil şu an açılamıyor.');
     }
   }
 
