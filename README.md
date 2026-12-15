@@ -1361,7 +1361,7 @@ npm run dev
 
 ### Production Deployment (DigitalOcean + https://iuybsmezunagi.com.tr)
 
-Production runs on a single DigitalOcean droplet with `docker-compose.prod.yml`: **Caddy** (ports 80/443, automatic Let's Encrypt HTTPS) → **app** (`Dockerfile.prod`, runs migrations then `server.js`) → **db** (PostgreSQL 15). The database starts empty; no demo seed data is loaded.
+Production runs on a single DigitalOcean droplet with `docker-compose.prod.yml`: **Caddy** (ports 80/443, automatic Let's Encrypt HTTPS) → **app** (`Dockerfile.prod`, runs migrations then `server.js`) → **db** (PostgreSQL 15). The database starts empty; the live site was filled with demo data once via `node database/seeders/DatabaseSeeder.js` (run inside the app container).
 
 ```bash
 # 1) On a fresh Ubuntu droplet, as root: swap, Docker, firewall, clone, .env with random secrets, first build
@@ -1371,11 +1371,21 @@ bash setup-droplet.sh
 # 2) After the A records for iuybsmezunagi.com.tr and www point at the droplet IP: switch to HTTPS
 bash /opt/alumni/deploy/set-domain.sh iuybsmezunagi.com.tr
 
-# 3) Later updates
+# 3) E-mail (Mailtrap Email API over HTTPS; DigitalOcean blocks outbound SMTP ports)
+bash /opt/alumni/deploy/set-mailtrap.sh
+
+# 4) Social sign-in (GitHub / Google OAuth apps); unconfigured buttons stay hidden
+bash /opt/alumni/deploy/set-oauth.sh
+
+# 5) Nightly database backup (03:30 UTC, keeps 7 days in /root/backups)
+cp /opt/alumni/deploy/backup-db.sh /root/backup-db.sh
+echo '30 3 * * * root /root/backup-db.sh' > /etc/cron.d/alumni-backup
+
+# 6) Later updates
 bash /opt/alumni/deploy/update.sh
 ```
 
-Secrets and API keys live only in `/opt/alumni/.env` on the server (template: [`deploy/.env.production.example`](./deploy/.env.production.example)). OAuth callback URLs: `https://iuybsmezunagi.com.tr/auth/google/callback` and `https://iuybsmezunagi.com.tr/auth/github/callback`.
+Secrets and API keys live only in `/opt/alumni/.env` on the server (template: [`deploy/.env.production.example`](./deploy/.env.production.example)); the scripts above ask for them with hidden prompts. OAuth callback URLs: `https://iuybsmezunagi.com.tr/auth/google/callback` and `https://iuybsmezunagi.com.tr/auth/github/callback`.
 
 ---
 
