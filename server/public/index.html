@@ -784,9 +784,14 @@
       const reasonEl = document.getElementById('errorModalReason');
       if (!modal) return;
       badge.innerText = `HATA KODU: ${status || '404'}`;
-      title.innerText = (status && String(status).startsWith('5')) ? 'Sunucu İstisnası (5xx)' : 'Sayfa Bulunamadı (404)';
+      const code = String(status || '404');
+      const titles = { '401': 'Giriş Gerekli (401)', '403': 'Yetkiniz Yok (403)' };
+      title.innerText = titles[code] || (code.startsWith('5') ? 'Sunucu İstisnası (5xx)' : 'Sayfa Bulunamadı (404)');
       pathEl.innerText = route || window.location.pathname;
-      reasonEl.innerText = reason || 'İstenen kaynak bu sunucuda bulunamadı.';
+      const roleMatch = /Access denied for role '([^']+)'\. Required role: ([^.]+)\./.exec(reason || '');
+      reasonEl.innerText = roleMatch
+        ? `Bu sayfa yalnızca ${roleMatch[2]} rolündeki hesaplara açık. Şu anki rolünüz: ${roleMatch[1]}.`
+        : (reason || (code === '401' ? 'Bu sayfayı görmek için giriş yapmalısınız.' : 'İstenen kaynak bu sunucuda bulunamadı.'));
       modal.style.display = 'flex';
     }
 
