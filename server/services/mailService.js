@@ -37,7 +37,8 @@ function appendMailLog(entry) {
 }
 
 function getConfig() {
-  const token = String(process.env.MAILTRAP_API_TOKEN || '').trim();
+  // Keep printable ASCII only: a pasted token can carry invisible characters that break the HTTP header
+  const token = String(process.env.MAILTRAP_API_TOKEN || '').replace(/[^\x21-\x7E]/g, '');
   const inboxId = String(process.env.MAILTRAP_INBOX_ID || '').trim();
   const mode = String(process.env.MAILTRAP_MODE || (inboxId ? 'sandbox' : 'live')).trim().toLowerCase();
   const fromEmail = String(process.env.MAIL_FROM_EMAIL || 'hello@demomailtrap.co').trim();
