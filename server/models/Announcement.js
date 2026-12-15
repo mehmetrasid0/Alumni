@@ -36,7 +36,7 @@ function formatAnnouncement(row) {
     pinned: Boolean(row.pinned),
     authorId: row.author_id,
     author_id: row.author_id,
-    author: row.author_name || row.author_email || 'Istanbul University Alumni Office',
+    author: row.author_name || 'Istanbul University Alumni Office',
     createdAt: row.created_at || new Date().toISOString(),
     created_at: row.created_at || new Date().toISOString(),
     updatedAt: row.updated_at || null,

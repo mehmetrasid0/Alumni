@@ -12,15 +12,7 @@ const { issueSessionCookie, clearSessionCookie } = require('../middleware/authSe
 const { getNavigationByRole } = require('../middleware/authMiddleware');
 const mailService = require('../services/mailService');
 const verificationService = require('../services/verificationService');
-
-/**
- * Phone numbers are private: only staff and the owner may see them.
- */
-function hidePhone(user, viewer) {
-  const isStaff = viewer && ['admin', 'coordinator'].includes(viewer.userRole);
-  const isOwner = viewer && viewer.id === user.userId;
-  return isStaff || isOwner ? user : { ...user, phone: null };
-}
+const { publicUser } = require('../utils/privacy');
 
 class ApiUserController {
   /**
@@ -30,11 +22,11 @@ class ApiUserController {
    */
   async getAll(req, res) {
     try {
-      const users = await User.findAll(req.query);
+      const users = await User.findAll(req.query, { searchEmail: Boolean(req.authUser) });
       return res.status(200).json({
         success: true,
         count: users.length,
-        data: users.map((u) => hidePhone(u, req.authUser))
+        data: users.map((u) => publicUser(u, req.authUser))
       });
     } catch (err) {
       return res.status(500).json({
@@ -61,7 +53,7 @@ class ApiUserController {
 
       return res.status(200).json({
         success: true,
-        data: hidePhone(user, req.authUser)
+        data: publicUser(user, req.authUser)
       });
     } catch (err) {
       return res.status(500).json({
@@ -89,10 +81,10 @@ class ApiUserController {
         });
       }
 
-      if (requestedRole === 'admin') {
+      if (requestedRole !== 'alumni') {
         return res.status(403).json({
           success: false,
-          error: 'Self-registration as admin is forbidden by platform RBAC policy'
+          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Lütfen mezun hesabı açın.'
         });
       }
 
@@ -110,14 +102,10 @@ class ApiUserController {
       return res.status(200).json({
         success: true,
         message: mailResult && mailResult.sent
-          ? '6 haneli doğrulama kodu Mailtrap üzerinden e-posta adresinize gönderildi.'
-          : 'Doğrulama kodu oluşturuldu ancak Mailtrap API yapılandırılmadığı için gönderilemedi.',
+          ? '6 haneli doğrulama kodu e-posta adresinize gönderildi.'
+          : 'Şu anda e-posta gönderilemiyor. Lütfen daha sonra tekrar deneyin.',
         expiresInSeconds: issued.expiresInSeconds,
-        mail: {
-          provider: mailResult?.provider || 'mailtrap',
-          mode: mailResult?.mode || 'live',
-          sent: Boolean(mailResult?.sent)
-        }
+        mail: { sent: Boolean(mailResult?.sent) }
       });
     } catch (err) {
       return res.status(err.statusCode || 502).json({
@@ -143,15 +131,15 @@ class ApiUserController {
       if (!body.password || String(body.password).length < 6) {
         return res.status(400).json({
           success: false,
-          error: 'Password is required and must be at least 6 characters long'
+          error: 'Şifre en az 6 karakter olmalıdır.'
         });
       }
 
       const requestedRole = (body.userRole || body.user_role || 'alumni').toString().trim().toLowerCase();
-      if (requestedRole === 'admin') {
+      if (requestedRole !== 'alumni') {
         return res.status(403).json({
           success: false,
-          error: 'Self-registration as admin is forbidden by platform RBAC policy'
+          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Lütfen mezun hesabı açın.'
         });
       }
 
@@ -217,11 +205,10 @@ class ApiUserController {
       }
 
       const user = await User.findByEmail(email);
+      // Same answer for unknown addresses, so this form cannot be used to find out who is registered
+      const sentMessage = 'Bu adres kayıtlıysa 6 haneli şifre yenileme kodu e-posta ile gönderildi.';
       if (!user) {
-        return res.status(404).json({
-          success: false,
-          error: 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.'
-        });
+        return res.status(200).json({ success: true, message: sentMessage, expiresInSeconds: 600, mail: { sent: true } });
       }
 
       const issued = await verificationService.issueCode(email, 'password_reset');
@@ -230,14 +217,10 @@ class ApiUserController {
       return res.status(200).json({
         success: true,
         message: mailResult && mailResult.sent
-          ? '6 haneli şifre yenileme kodu Mailtrap üzerinden e-posta adresinize gönderildi.'
-          : 'Şifre yenileme kodu oluşturuldu ancak Mailtrap API yapılandırılmadığı için gönderilemedi.',
+          ? sentMessage
+          : 'Şu anda e-posta gönderilemiyor. Lütfen daha sonra tekrar deneyin.',
         expiresInSeconds: issued.expiresInSeconds,
-        mail: {
-          provider: mailResult?.provider || 'mailtrap',
-          mode: mailResult?.mode || 'live',
-          sent: Boolean(mailResult?.sent)
-        }
+        mail: { sent: Boolean(mailResult?.sent) }
       });
     } catch (err) {
       return res.status(err.statusCode || 502).json({
@@ -310,7 +293,7 @@ class ApiUserController {
       if (!email || !String(email).trim() || !password) {
         return res.status(400).json({
           success: false,
-          error: 'Both email and password are required'
+          error: 'E-posta ve şifre zorunludur.'
         });
       }
 
@@ -318,7 +301,7 @@ class ApiUserController {
       if (!user) {
         return res.status(401).json({
           success: false,
-          error: 'Invalid email address or password'
+          error: 'E-posta ya da şifre hatalı.'
         });
       }
 

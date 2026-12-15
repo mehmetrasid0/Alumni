@@ -752,8 +752,10 @@
         </div>
 
         <div class="form-group">
-          <label>Resume / CV Document URL</label>
-          <input type="url" id="applyResumeUrl" placeholder="https://storage.alumni.edu/resumes/my-cv.pdf">
+          <label for="applyResumeFile">CV (PDF, en fazla 5 MB)</label>
+          <input type="file" id="applyResumeFile" accept="application/pdf">
+          <label for="applyResumeUrl" style="margin-top: 10px;">ya da CV bağlantısı</label>
+          <input type="url" id="applyResumeUrl" placeholder="https://...">
         </div>
 
         <div class="form-group">
@@ -1114,10 +1116,10 @@
       e.preventDefault();
       const jobId = document.getElementById('applyJobId').value;
       const applicantId = document.getElementById('applyApplicantSelect').value;
-      const resumeUrl = document.getElementById('applyResumeUrl').value;
       const coverLetter = document.getElementById('applyCoverLetter').value;
 
       try {
+        const resumeUrl = await resolveResumeUrl(document.getElementById('applyResumeFile'), document.getElementById('applyResumeUrl'));
         const res = await fetch(`/api/jobs/${jobId}/applications`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1133,7 +1135,7 @@
           showToast(json.error || json.message || 'Submission failed.', '⚠️');
         }
       } catch (err) {
-        showToast('Error connecting to server.', '❌');
+        showToast(err.message || 'Sunucuya ulaşılamadı.', '❌');
       }
     }
 
@@ -1215,6 +1217,7 @@
       mobileToggle.addEventListener('click', () => navLinks.classList.toggle('active'));
     }
   </script>
+  <script src="/js/cv-upload.js"></script>
   <script src="/js/auth-nav.js"></script>
 </body>
 </html>

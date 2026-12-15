@@ -12,6 +12,7 @@
  */
 
 const crypto = require('crypto');
+const db = require('../db');
 
 const COOKIE_NAME = 'alumni_session';
 
@@ -105,8 +106,10 @@ function parseCookies(cookieHeader) {
 /**
  * Middleware: Attaches `req.authUser` when a valid signed token is present
  * either via the `alumni_session` HttpOnly cookie or `Authorization: Bearer <token>`.
+ * The role is read from the database on every request, so a demoted or deleted account
+ * loses its access at once instead of when the token expires.
  */
-function attachAuthSession(req, res, next) {
+async function attachAuthSession(req, res, next) {
   const cookies = parseCookies(req.headers.cookie);
   let token = cookies[COOKIE_NAME];
 
@@ -114,7 +117,16 @@ function attachAuthSession(req, res, next) {
     token = req.headers.authorization.slice(7).trim();
   }
 
-  req.authUser = verifyToken(token);
+  req.authUser = null;
+  const session = verifyToken(token);
+  if (session) {
+    try {
+      const { rows } = await db.query('SELECT email, role FROM users WHERE id = $1', [session.id]);
+      if (rows.length > 0) req.authUser = { ...session, email: rows[0].email, userRole: rows[0].role };
+    } catch (err) {
+      console.error('[attachAuthSession] Session lookup failed:', err.message);
+    }
+  }
   next();
 }
 

@@ -64,7 +64,7 @@ class AdminController {
             COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE status = 'submitted')::int AS submitted,
             COUNT(*) FILTER (WHERE status = 'under_review')::int AS under_review,
-            COUNT(*) FILTER (WHERE status = 'interview')::int AS interview,
+            COUNT(*) FILTER (WHERE status = 'interview_scheduled')::int AS interview,
             COUNT(*) FILTER (WHERE status = 'accepted')::int AS accepted,
             COUNT(*) FILTER (WHERE status = 'rejected')::int AS rejected
           FROM applications

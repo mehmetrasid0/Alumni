@@ -21,6 +21,7 @@
 const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
 const User = require('../models/User');
+const { publicUser } = require('../utils/privacy');
 
 class UserController {
   /**
@@ -164,7 +165,7 @@ class UserController {
    */
   async show(req, res) {
     try {
-      const user = escapeRecord(await User.findById(req.params.id));
+      const user = escapeRecord(publicUser(await User.findById(req.params.id), req.authUser));
       if (!user) {
         return res.status(404).send(`
           <!DOCTYPE html>
@@ -247,7 +248,9 @@ class UserController {
               <div style="background: #FAF9F5; padding: 16px; border-radius: 14px; border: 1px solid #EAE7DD; grid-column: span 2;">
                 <div style="font-size: 0.78rem; color: #6E6A61; font-weight: 700; text-transform: uppercase;">E-posta</div>
                 <div style="font-size: 1rem; margin-top: 4px;">
-                  <a href="mailto:${user.email}" style="color: #0284C7; font-weight: 600; text-decoration: none;">${user.email}</a>
+                  ${user.email
+                    ? `<a href="mailto:${user.email}" style="color: #0284C7; font-weight: 600; text-decoration: none;">${user.email}</a>`
+                    : `<a href="/login?redirect=/users/${user.id}" style="color: #0284C7; font-weight: 600; text-decoration: none;">Görmek için giriş yapın</a>`}
                 </div>
               </div>
             </div>

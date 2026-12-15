@@ -8,6 +8,7 @@ const swaggerSpec = require('./swagger');
 // Import Middleware
 const loggerMiddleware = require('./middleware/logger');
 const { attachAuthSession } = require('./middleware/authSession');
+const { isPrivateUpload, servePrivateUpload } = require('./middleware/privateUploads');
 const notFoundGuardian = require('./middleware/notFoundGuardian');
 const serverErrorGuardian = require('./middleware/serverErrorGuardian');
 
@@ -49,10 +50,13 @@ app.use((req, res, next) => {
 
 // Middleware
 app.use(loggerMiddleware);
+// CVs are stored under public/uploads/resumes: keep them out of the static handler
+const servePublic = express.static(path.join(__dirname, 'public'));
+app.use((req, res, next) => (isPrivateUpload(req.path) ? next() : servePublic(req, res, next)));
 app.use(attachAuthSession);
+app.use(servePrivateUpload);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
 
 // Browsers request /favicon.ico on every page
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'img', 'favicon.svg')));

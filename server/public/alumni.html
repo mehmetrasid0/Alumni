@@ -898,7 +898,7 @@
           <div class="card-details" style="display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: #3A3832; padding-top: 12px; border-top: 1px solid #EAE7DD;">
             <div><span style="color: #6E6A61;">Şirket:</span> <strong>${escapeHtml(user.company || 'Belirtilmemiş')}</strong></div>
             <div><span style="color: #6E6A61;">Bölüm:</span> ${escapeHtml(user.department || 'Belirtilmemiş')}</div>
-            <div><span style="color: #6E6A61;">İletişim:</span> ${escapeHtml(user.email)}</div>
+            <div><span style="color: #6E6A61;">İletişim:</span> ${user.email ? escapeHtml(user.email) : '<a href="/login?redirect=/users" style="color:#0284C7; font-weight:600;">Görmek için giriş yapın</a>'}</div>
           </div>
           ${user.graduationYear ? `<div style="display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 700; background: #DCFCE7; color: #0B7A3B; padding: 4px 12px; border-radius: 9999px;" class="tabular-nums">Mezuniyet: ${user.graduationYear}</div>` : ''}
         </div>
@@ -916,7 +916,7 @@
       if (query) {
         filtered = filtered.filter(u =>
           u.name.toLowerCase().includes(query) ||
-          u.email.toLowerCase().includes(query) ||
+          (u.email && u.email.toLowerCase().includes(query)) ||
           (u.company && u.company.toLowerCase().includes(query)) ||
           (u.role && u.role.toLowerCase().includes(query))
         );

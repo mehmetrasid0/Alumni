@@ -401,7 +401,7 @@ The `applications` table tracks job and internship submissions made by alumni ca
 | **`id`** | `UUID` | ❌ No | **PK** | `gen_random_uuid()` | Universally unique surrogate primary key for job application record. | Valid RFC 4122 UUID v4 |
 | **`job_id`** | `UUID` | ❌ No | **FK** | *None* | Relational reference to `job_postings(id)`. Foreign key with `ON DELETE CASCADE`. | Must exist in `job_postings.id` |
 | **`applicant_id`** | `UUID` | ❌ No | **FK** | *None* | Relational reference to `users(id)` representing the applicant. Foreign key with `ON DELETE CASCADE`. | Must exist in `users.id` |
-| **`resume_url`** | `VARCHAR(255)` | ⚠️ Yes | - | *None* | Public or authenticated URI pointing to applicant's CV or portfolio document. | Must begin with `http://` or `https://` if provided |
+| **`resume_url`** | `VARCHAR(255)` | ⚠️ Yes | - | *None* | Public or authenticated URI pointing to applicant's CV or portfolio document. | `http(s)://` link or the applicant's own `/uploads/resumes/*.pdf` |
 | **`cover_letter`** | `TEXT` | ⚠️ Yes | - | *None* | Detailed motivation statement or cover letter submitted by candidate. | Freeform text |
 | **`status`** | `VARCHAR(30)` | ❌ No | - | `'submitted'` | Application lifecycle state. Enforced by CHECK constraint. | In: `('submitted', 'under_review', 'shortlisted', 'interview_scheduled', 'rejected', 'accepted', 'withdrawn')` |
 | **`notes`** | `TEXT` | ⚠️ Yes | - | *None* | Private recruiter or departmental evaluation notes. | Freeform text |
@@ -873,7 +873,7 @@ To maintain exact fidelity between documentation and the runtime codebase:
   4. **Credential Stripping (`User.js`):** `formatUser()` projects only non-sensitive profile attributes and `userRole`, completely omitting `users.password_hash`.
   5. **Nested Resource Isolation (`mergeParams: true`):** Sub-routers (`apiApplicationRoutes.js`) scope queries by `:userId` and `:jobId` (`GET /api/users/:userId/applications`, `GET /api/jobs/:jobId/applications`).
   6. **Authentication, Registration & Signed Cookie Sessions (`authSession.js`, `ApiUserController.js`, `userRoutes.js`):**
-     * **Registration Guard:** `POST /api/users/register` (`GET /register` / `register.html`) hashes passwords via PostgreSQL `pgcrypto` (`crypt($2, gen_salt('bf', 10))`), permits `alumni` and `coordinator` signups, explicitly rejects self-assigned `admin` registration with `HTTP 403`, and issues a session cookie on success.
+     * **Registration Guard:** `POST /api/users/register` (`GET /register` / `register.html`) hashes passwords via PostgreSQL `pgcrypto` (`crypt($2, gen_salt('bf', 10))`), permits only `alumni` signups (staff roles are granted by an admin), explicitly rejects self-assigned `admin` registration with `HTTP 403`, and issues a session cookie on success.
      * **Login & Credential Verification:** `POST /api/users/login` (`GET /login` / `login.html`) verifies credentials with `User.verifyCredentials()` (`u.password_hash = crypt($2, u.password_hash)`), returning `HTTP 401` on invalid credentials or issuing an HMAC-SHA256 signed `HttpOnly; SameSite=Lax` cookie (`alumni_session`) and Bearer `token` on success.
      * **Session Hydration & Logout:** `attachAuthSession` (`server/middleware/authSession.js`) verifies either the `alumni_session` cookie or an `Authorization: Bearer <token>` header on every request and hydrates `req.authUser` (`id`, `profileId`, `email`, `userRole`, `name`) for `GET /api/users/me` and the shared navbar client (`server/public/js/auth-nav.js`). `POST /api/users/logout` (JSON API) and `GET /logout` (clears cookie and redirects `302` to `/login?loggedOut=1`) terminate the active session.
   7. **RBAC & Ownership Auth Middleware (`server/middleware/authMiddleware.js`):**
@@ -889,8 +889,8 @@ To maintain exact fidelity between documentation and the runtime codebase:
 ### 8.5 Data Security, Privacy & KVKK/GDPR Compliance
 
 1. **Credential Segregation:** Passwords are never stored in plaintext. They are hashed using **`bcrypt`** with a work factor of 10 (`saltRounds = 10` / `gen_salt('bf', 10)`) before storage in `users.password_hash`.
-2. **PII Protection & Public Scoping:** The `users` table and `alumni_profiles` table are physically decoupled. Directory queries (`GET /api/users`) never project `password_hash`, and administrative error logs omit sensitive request bodies.
-3. **Candidate Privacy (`applications`):** Candidate cover letters, resume URLs (`resume_url`), and recruiter evaluation notes (`notes`) are scoped to applicant identity (`applicant_id`) and target vacancy (`job_id`), preventing cross-candidate leakage.
+2. **PII Protection & Public Scoping:** The `users` table and `alumni_profiles` table are physically decoupled. Directory queries (`GET /api/users`) never project `password_hash`. Guests do not receive `email`, `phone` or `student_id`; signed-in members also see `email`; only the owner and staff see `phone` and `student_id`, and administrative error logs omit sensitive request bodies.
+3. **Candidate Privacy (`applications`):** Candidate cover letters, resume URLs (`resume_url`), are visible only to the applicant and staff; evaluation notes (`notes`) only to staff. CV files under `/uploads/resumes/` are served through `privateUploads.js`, never statically.
 4. **SQL Injection Immunity:** All database queries across models (`User.js`, `Announcement.js`, `JobPosting.js`, `Application.js`) execute parameterized SQL placeholders (`$1, $2, $3...` via `pg`), preventing SQL injection vectors.
 5. **Least-Privilege Database Role:** Production connections restrict the application pool to `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges on application tables, preventing DDL schema tampering (`DROP`, `ALTER`).
 

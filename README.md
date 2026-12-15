@@ -868,7 +868,9 @@ flowchart LR
 * **Dual Transport Tokens:** `attachAuthSession` validates HMAC-SHA256 signed tokens (`SESSION_SECRET || JWT_SECRET`) supplied via either:
   * `alumni_session` cookie (`HttpOnly; Path=/; SameSite=Lax`, 24h TTL or 7d when `remember` is checked), or
   * `Authorization: Bearer <token>` header (returned in JSON by `POST /api/users/login` and `POST /api/users/register`).
-* **Self-Registration Policy:** `POST /api/users/register` (`GET /register`) allows `alumni` and `coordinator` signups while explicitly rejecting self-assigned `admin` creation with `HTTP 403`.
+* **Self-Registration Policy:** `POST /api/users/register` (`GET /register`) creates `alumni` accounts only. Asking for `coordinator` or `admin` returns `HTTP 403`; an admin grants those roles from `/admin`. The role is read from the database on every request.
+* **Rate Limits (`rateLimit.js`):** login 10, code checks 15 and code requests 5 per account in 15 minutes (`HTTP 429`).
+* **CV Files (`privateUploads.js`):** `/uploads/resumes/*` is not served statically. Only the owner, `coordinator` and `admin` can open a CV; photos under `/uploads/avatars/` stay public.
 * **Logout Flows:** `POST /api/users/logout` clears the cookie (`Max-Age=0`) via JSON; `GET /logout` clears the cookie and redirects (`302`) to `/login?loggedOut=1`.
 
 ### 2. RBAC & Ownership Middleware Guards (`server/middleware/authMiddleware.js`)

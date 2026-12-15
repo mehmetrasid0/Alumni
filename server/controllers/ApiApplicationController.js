@@ -33,6 +33,10 @@ const Application = require('../models/Application');
 const JobPosting = require('../models/JobPosting');
 const User = require('../models/User');
 const mailService = require('../services/mailService');
+const { applicationFor } = require('../utils/privacy');
+const { normalizeResumeUrl } = require('../middleware/privateUploads');
+
+const STATUSES = ['submitted', 'under_review', 'shortlisted', 'interview_scheduled', 'rejected', 'accepted', 'withdrawn'];
 
 class ApiApplicationController {
   /**
@@ -66,7 +70,7 @@ class ApiApplicationController {
           scopedJobId: jobId || null,
           scopedApplicantId: applicantId || null
         },
-        data: applications
+        data: applications.map((a) => applicationFor(a, req.authUser))
       });
     } catch (err) {
       console.error('[ApiApplicationController.getAll] Error:', err);
@@ -114,7 +118,7 @@ class ApiApplicationController {
 
       return res.status(200).json({
         success: true,
-        data: application
+        data: applicationFor(application, req.authUser)
       });
     } catch (err) {
       console.error('[ApiApplicationController.getById] Error:', err);
@@ -188,10 +192,12 @@ class ApiApplicationController {
         });
       }
 
+      // Status and notes belong to the reviewers: never take them from the submission
       const payload = {
-        ...req.body,
         jobId,
-        applicantId
+        applicantId,
+        resumeUrl: normalizeResumeUrl(req.body.resumeUrl || req.body.resume_url, applicantId),
+        coverLetter: req.body.coverLetter || req.body.cover_letter
       };
 
       const newApplication = await Application.create(payload);
@@ -208,6 +214,10 @@ class ApiApplicationController {
           error: 'Duplicate Application',
           message: err.message
         });
+      }
+
+      if (err.statusCode === 400) {
+        return res.status(400).json({ success: false, error: err.message, message: err.message });
       }
 
       console.error('[ApiApplicationController.create] Error:', err);
@@ -244,12 +254,24 @@ class ApiApplicationController {
         });
       }
 
-      const updated = await Application.update(req.params.id, req.body);
+      const { status, notes } = req.body || {};
+      if (status !== undefined && !STATUSES.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Geçersiz başvuru durumu.',
+          message: `Geçerli durumlar: ${STATUSES.join(', ')}`
+        });
+      }
+
+      // Reviewers change the decision, never the candidate's own CV or letter
+      const updated = await Application.update(req.params.id, { status, notes });
 
       // Dispatch non-blocking candidate status notification via Mailtrap API
-      mailService.sendApplicationStatusEmail(updated).catch((mailErr) => {
-        console.error('[ApiApplicationController.update] Mailtrap notification failed:', mailErr.message);
-      });
+      if (updated.status !== application.status) {
+        mailService.sendApplicationStatusEmail(updated).catch((mailErr) => {
+          console.error('[ApiApplicationController.update] Mailtrap notification failed:', mailErr.message);
+        });
+      }
 
       return res.status(200).json({
         success: true,

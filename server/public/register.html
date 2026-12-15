@@ -455,26 +455,6 @@
                 </div>
               </div>
 
-              <div class="form-group">
-                <label>Sistem Rolü <span class="req">*</span></label>
-                <div class="role-selector-grid">
-                  <label class="role-option">
-                    <input type="radio" name="userRole" value="alumni" checked>
-                    <div class="role-option-box">
-                      <div class="role-option-title">Mezun / Aday (Alumni)</div>
-                      <div class="role-option-desc">Mezun dizininde yer al ve iş ilanlarına başvur.</div>
-                    </div>
-                  </label>
-                  <label class="role-option">
-                    <input type="radio" name="userRole" value="coordinator">
-                    <div class="role-option-box">
-                      <div class="role-option-title">Kariyer Koordinatörü</div>
-                      <div class="role-option-desc">İlan yayınla ve aday başvurularını incele.</div>
-                    </div>
-                  </label>
-                </div>
-              </div>
-
               <!-- Step 2: Academic & Career -->
               <div class="form-section-title" style="margin-top: 28px;">
                 <span>Akademik ve Kariyer Profili</span>
@@ -699,7 +679,6 @@
       clearError();
       const email = document.getElementById('email').value.trim();
       const name = document.getElementById('fullName').value.trim();
-      const userRole = document.querySelector('input[name="userRole"]:checked').value;
       const btn = document.getElementById('sendCodeBtn');
       const statusEl = document.getElementById('codeStatusMsg');
 
@@ -715,7 +694,7 @@
         const res = await fetch('/api/users/register/send-code', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, name, userRole })
+          body: JSON.stringify({ email, name })
         });
         const data = await res.json();
 
@@ -766,7 +745,6 @@
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const confirmPassword = document.getElementById('confirmPassword').value;
-      const userRole = document.querySelector('input[name="userRole"]:checked').value;
       const department = document.getElementById('department').value;
       const graduationYear = document.getElementById('graduationYear').value;
       const degree = document.getElementById('degree').value;
@@ -801,7 +779,6 @@
         name: fullName,
         email,
         password,
-        userRole,
         department,
         graduationYear: Number(graduationYear),
         degree,
@@ -829,7 +806,7 @@
         const user = data.data;
         document.getElementById('resAvatar').src = pickPortrait(user.name);
         document.getElementById('resName').textContent = user.name;
-        document.getElementById('resRoleBadge').textContent = user.userRole || userRole;
+        document.getElementById('resRoleBadge').textContent = user.userRole || 'alumni';
         document.getElementById('resJobLine').textContent = `${user.role || 'Mezun'} @ ${user.company || 'İstanbul Üniversitesi Ağı'}`;
         document.getElementById('resEmail').textContent = user.email;
         document.getElementById('resDept').textContent = user.department || department;

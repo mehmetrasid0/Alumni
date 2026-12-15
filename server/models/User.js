@@ -14,6 +14,7 @@
  * ============================================================================
  */
 
+const crypto = require('crypto');
 const db = require('../db');
 
 /**
@@ -83,9 +84,11 @@ class UserModel {
   /**
    * Retrieve all alumni records with optional filtering.
    * @param {Object} [filters={}] - query, department, graduationYear, skill
+   * @param {Object} [options]
+   * @param {boolean} [options.searchEmail=true] - false for visitors, who must not probe for addresses
    * @returns {Promise<Array<Object>>}
    */
-  async findAll(filters = {}) {
+  async findAll(filters = {}, { searchEmail = true } = {}) {
     const conditions = [];
     const params = [];
     let paramIndex = 1;
@@ -95,7 +98,7 @@ class UserModel {
     if (searchTerm) {
       conditions.push(`(
         p.full_name ILIKE $${paramIndex} OR
-        u.email ILIKE $${paramIndex} OR
+        ${searchEmail ? `u.email ILIKE $${paramIndex} OR` : ''}
         p.current_company ILIKE $${paramIndex} OR
         p.job_title ILIKE $${paramIndex} OR
         p.department ILIKE $${paramIndex}
@@ -223,7 +226,7 @@ class UserModel {
 
     const sql = `
       SELECT 
-        p.id AS profile_id, p.id, p.user_id, p.student_id, p.full_name,
+        p.id AS profile_id, p.id, u.id AS user_id, p.student_id, p.full_name,
         p.department, p.graduation_year, p.degree, p.current_company,
         p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
         p.skills, p.created_at AS profile_created_at, p.updated_at,
@@ -322,7 +325,8 @@ class UserModel {
     }
 
     const trimmedEmail = String(email).trim().toLowerCase();
-    const rawPassword = password && String(password).length >= 6 ? String(password) : 'AlumniPass123!';
+    const rawPassword = password && String(password).length >= 6 ? String(password)
+      : crypto.randomBytes(18).toString('base64'); // the member sets their own via /forgot-password
 
     // Verify email uniqueness
     const existing = await this.findByEmail(trimmedEmail);

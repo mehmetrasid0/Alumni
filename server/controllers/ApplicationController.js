@@ -11,6 +11,8 @@
 const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
 const Application = require('../models/Application');
+const { isStaff } = require('../utils/privacy');
+const { normalizeResumeUrl } = require('../middleware/privateUploads');
 const JobPosting = require('../models/JobPosting');
 const User = require('../models/User');
 
@@ -77,7 +79,7 @@ class ApplicationController {
               </div>
             ` : ''}
 
-            ${application.notes ? `
+            ${application.notes && isStaff(req.authUser) ? `
               <h3 style="color: #0A1628; margin-bottom: 8px;">Recruiter Evaluation Notes</h3>
               <p style="background: #FEF3C7; color: #92400E; padding: 14px 18px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 24px;">
                 ${application.notes}
@@ -167,7 +169,7 @@ class ApplicationController {
       await Application.create({
         jobId,
         applicantId,
-        resumeUrl: req.body.resumeUrl,
+        resumeUrl: normalizeResumeUrl(req.body.resumeUrl, applicantId),
         coverLetter: req.body.coverLetter
       });
 
