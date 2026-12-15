@@ -55,104 +55,113 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
       { name: 'Health', description: 'System health diagnostic telemetry endpoints' },
       { name: 'Utility', description: 'Greeting and mathematical utility endpoints' },
       { name: 'Pages', description: 'Client HTML presentation page routes' },
+      { name: 'Auth', description: 'Registration (e-mail OTP), login, password reset and session endpoints' },
+      { name: 'Jobs', description: 'Job postings (public read, staff write)' },
+      { name: 'Applications', description: 'Job applications (owner or staff)' },
       { name: 'Exports', description: 'Phase 9 CSV / PDF data export (admin & coordinator only)' }
     ],
     components: {
       schemas: {
         User: {
           type: 'object',
-          required: ['name', 'email'],
+          description: 'Alumni profile joined with its login account (users 1:1 alumni_profiles). Responses carry both camelCase and snake_case keys for backward compatibility; the camelCase set is shown.',
           properties: {
-            id: {
-              type: 'integer',
-              description: 'Auto-incremented unique user identifier',
-              example: 1
-            },
-            name: {
-              type: 'string',
-              description: 'Full name of the alumnus',
-              example: 'Ahmet Yilmaz'
-            },
-            email: {
-              type: 'string',
-              format: 'email',
-              description: 'Unique email address',
-              example: 'ahmet@alumni.edu'
-            },
-            graduationYear: {
-              type: 'integer',
-              description: 'Year of graduation',
-              example: 2020
-            },
-            department: {
-              type: 'string',
-              description: 'Academic department',
-              example: 'Computer Engineering'
-            },
-            company: {
-              type: 'string',
-              description: 'Current employer company',
-              example: 'Google'
-            },
-            role: {
-              type: 'string',
-              description: 'Professional job title / role',
-              example: 'Software Engineer'
-            },
-            createdAt: {
-              type: 'string',
-              format: 'date-time',
-              description: 'Record creation timestamp',
-              example: '2026-09-22T10:00:00.000Z'
-            }
+            id: { type: 'string', format: 'uuid', description: 'alumni_profiles.id', example: '3f1c2a9e-8b7d-4c1e-9a55-0d2f6b7e1a10' },
+            userId: { type: 'string', format: 'uuid', description: 'users.id (FK)', example: '9b2e4d1a-1c3f-4e8a-b0d2-7a6c5e4f3b21' },
+            studentId: { type: 'string', nullable: true, example: '2021508001' },
+            name: { type: 'string', description: 'alumni_profiles.full_name', example: 'Ahmet Yilmaz' },
+            email: { type: 'string', format: 'email', example: 'ahmet@alumni.edu' },
+            department: { type: 'string', example: 'Management Information Systems' },
+            graduationYear: { type: 'integer', minimum: 1950, maximum: 2100, example: 2020 },
+            degree: { type: 'string', enum: ['Associate', 'Bachelor', 'Master', 'PhD'], example: 'Bachelor' },
+            company: { type: 'string', nullable: true, description: 'current_company', example: 'Trendyol' },
+            jobTitle: { type: 'string', nullable: true, example: 'Software Engineer' },
+            city: { type: 'string', nullable: true, example: 'Istanbul' },
+            country: { type: 'string', example: 'Turkey' },
+            linkedinUrl: { type: 'string', nullable: true, example: 'https://linkedin.com/in/ahmetyilmaz' },
+            phone: { type: 'string', nullable: true, example: '+90 555 000 00 00' },
+            bio: { type: 'string', nullable: true },
+            avatarUrl: { type: 'string', nullable: true, example: '/uploads/avatars/abc.png' },
+            skills: { type: 'array', items: { type: 'string' }, example: ['Node.js', 'PostgreSQL'] },
+            userRole: { type: 'string', enum: ['alumni', 'coordinator', 'admin'], example: 'alumni' },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' }
           }
         },
         UserInput: {
           type: 'object',
-          required: ['name', 'email'],
+          required: ['name', 'email', 'department', 'graduationYear'],
           properties: {
-            name: {
-              type: 'string',
-              description: 'Full name of the alumnus',
-              example: 'Ali Vural'
-            },
-            email: {
-              type: 'string',
-              format: 'email',
-              description: 'Unique email address',
-              example: 'ali@alumni.edu'
-            },
-            graduationYear: {
-              type: 'integer',
-              description: 'Year of graduation',
-              example: 2023
-            },
-            department: {
-              type: 'string',
-              description: 'Academic department',
-              example: 'Software Engineering'
-            },
-            company: {
-              type: 'string',
-              description: 'Current employer company',
-              example: 'SAP'
-            },
-            role: {
-              type: 'string',
-              description: 'Professional job title / role',
-              example: 'Backend Developer'
-            }
+            name: { type: 'string', example: 'Ali Vural' },
+            email: { type: 'string', format: 'email', example: 'ali@alumni.edu' },
+            password: { type: 'string', format: 'password', description: 'Min. 8 characters' },
+            studentId: { type: 'string', example: '2021508002' },
+            department: { type: 'string', example: 'Management Information Systems' },
+            graduationYear: { type: 'integer', example: 2023 },
+            degree: { type: 'string', enum: ['Associate', 'Bachelor', 'Master', 'PhD'] },
+            company: { type: 'string', example: 'SAP' },
+            jobTitle: { type: 'string', example: 'Backend Developer' },
+            city: { type: 'string', example: 'Istanbul' },
+            country: { type: 'string', example: 'Turkey' },
+            linkedinUrl: { type: 'string' },
+            phone: { type: 'string' },
+            bio: { type: 'string' },
+            skills: { type: 'array', items: { type: 'string' } }
           }
         },
         UserPatch: {
           type: 'object',
+          description: 'Any subset of UserInput fields',
           properties: {
             name: { type: 'string', example: 'Ahmet Yilmaz' },
-            email: { type: 'string', format: 'email', example: 'ahmet@alumni.edu' },
+            department: { type: 'string' },
             graduationYear: { type: 'integer', example: 2020 },
-            department: { type: 'string', example: 'Computer Engineering' },
             company: { type: 'string', example: 'Google' },
-            role: { type: 'string', example: 'Lead Software Engineer' }
+            jobTitle: { type: 'string', example: 'Lead Software Engineer' },
+            city: { type: 'string' },
+            bio: { type: 'string' },
+            skills: { type: 'array', items: { type: 'string' } }
+          }
+        },
+        JobPosting: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            title: { type: 'string', maxLength: 120, example: 'Junior Backend Developer' },
+            company_name: { type: 'string', example: 'Getir' },
+            department: { type: 'string', nullable: true },
+            location: { type: 'string', nullable: true, example: 'Istanbul' },
+            employment_type: { type: 'string', enum: ['Full-time', 'Part-time', 'Contract', 'Internship', 'Freelance'] },
+            work_mode: { type: 'string', enum: ['On-site', 'Hybrid', 'Remote'] },
+            experience_level: { type: 'string', example: 'Mid-Level' },
+            salary_range: { type: 'string', nullable: true },
+            min_wage_multiplier: { type: 'number', nullable: true, example: 1.5 },
+            process_duration: { type: 'string', nullable: true, example: '2-3 weeks' },
+            description: { type: 'string', nullable: true },
+            requirements: { type: 'string', nullable: true },
+            skills: { type: 'array', items: { type: 'string' } },
+            application_url: { type: 'string', nullable: true },
+            contact_email: { type: 'string', nullable: true },
+            deadline: { type: 'string', format: 'date', nullable: true },
+            status: { type: 'string', enum: ['draft', 'active', 'closed', 'archived'] },
+            views_count: { type: 'integer' },
+            created_at: { type: 'string', format: 'date-time' },
+            updated_at: { type: 'string', format: 'date-time' }
+          }
+        },
+        Application: {
+          type: 'object',
+          description: 'One application per (job_id, applicant_id)',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            job_id: { type: 'string', format: 'uuid' },
+            applicant_id: { type: 'string', format: 'uuid' },
+            resume_url: { type: 'string', nullable: true },
+            cover_letter: { type: 'string', nullable: true },
+            status: { type: 'string', enum: ['submitted', 'under_review', 'shortlisted', 'interview_scheduled', 'rejected', 'accepted', 'withdrawn'] },
+            notes: { type: 'string', nullable: true, description: 'Staff-only review notes' },
+            applied_at: { type: 'string', format: 'date-time' },
+            updated_at: { type: 'string', format: 'date-time' }
           }
         },
         SuccessResponse: {
@@ -411,8 +420,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           responses: {
             '200': {
@@ -433,8 +442,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           requestBody: {
             required: true,
@@ -471,8 +480,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           requestBody: {
             required: true,
@@ -509,8 +518,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           responses: {
             '200': {
@@ -554,8 +563,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           responses: {
             '200': { description: 'Rendered HTML profile page' },
@@ -572,8 +581,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           responses: {
             '200': { description: 'Rendered HTML edit form pre-filled with current alumni details' },
@@ -620,8 +629,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           requestBody: {
             required: true,
@@ -645,24 +654,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             name: 'id',
             in: 'path',
             required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
-          }],
-          responses: {
-            '302': { description: 'Redirects to /users directory upon deletion' },
-            '404': { description: 'HTML error page if alumnus not found' }
-          }
-        },
-        get: {
-          tags: ['Web Users'],
-          summary: 'Direct link action to delete an alumnus',
-          description: 'Dispatches to UserController.destroy() to delete the alumnus and redirect to /users directory.',
-          parameters: [{
-            name: 'id',
-            in: 'path',
-            required: true,
-            description: 'Numeric user identifier',
-            schema: { type: 'integer', example: 1 }
+            description: 'Alumni profile UUID',
+            schema: { type: 'string', format: 'uuid' }
           }],
           responses: {
             '302': { description: 'Redirects to /users directory upon deletion' },
@@ -960,6 +953,63 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             '404': { description: 'HTML error page if announcement not found' }
           }
         }
+      },
+      '/api/users/register/send-code': {
+        post: { tags: ['Auth'], summary: 'Send a 6-digit verification code to an e-mail address (via Mailtrap)',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } } } } },
+          responses: { '200': { description: 'Code sent' }, '400': { description: 'Invalid e-mail' }, '409': { description: 'E-mail already registered' } } }
+      },
+      '/api/users/register': {
+        post: { tags: ['Auth'], summary: 'Create an account (requires the e-mailed code)',
+          requestBody: { required: true, content: { 'application/json': { schema: { allOf: [{ $ref: '#/components/schemas/UserInput' }, { type: 'object', required: ['password', 'code'], properties: { code: { type: 'string', example: '123456' } } }] } } } },
+          responses: { '201': { description: 'Account created, session cookie set' }, '400': { description: 'Validation error or wrong/expired code' } } }
+      },
+      '/api/users/login': {
+        post: { tags: ['Auth'], summary: 'Log in with e-mail and password',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' }, remember: { type: 'boolean' } } } } } },
+          responses: { '200': { description: 'Logged in, HttpOnly session cookie set' }, '401': { description: 'Invalid credentials' } } }
+      },
+      '/api/users/logout': { post: { tags: ['Auth'], summary: 'Clear the session cookie', responses: { '200': { description: 'Logged out' } } } },
+      '/api/users/me': { get: { tags: ['Auth'], summary: 'Current session user and profile', responses: { '200': { description: 'Session user' }, '401': { description: 'Not logged in' } } } },
+      '/api/users/forgot-password': {
+        post: { tags: ['Auth'], summary: 'E-mail a password reset code',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } } } } },
+          responses: { '200': { description: 'Generic response (does not reveal whether the account exists)' } } }
+      },
+      '/api/users/reset-password': {
+        post: { tags: ['Auth'], summary: 'Set a new password with the e-mailed code',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'code', 'password'], properties: { email: { type: 'string', format: 'email' }, code: { type: 'string' }, password: { type: 'string', format: 'password' } } } } } },
+          responses: { '200': { description: 'Password updated' }, '400': { description: 'Wrong or expired code' } } }
+      },
+      '/api/auth/providers': { get: { tags: ['Auth'], summary: 'Which social login providers (Google, GitHub) are configured', responses: { '200': { description: 'Provider availability map' } } } },
+      '/api/jobs': {
+        get: { tags: ['Jobs'], summary: 'List job postings (public)', responses: { '200': { description: 'Job list', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'array', items: { $ref: '#/components/schemas/JobPosting' } } } } } } } } },
+        post: { tags: ['Jobs'], summary: 'Create a job posting (coordinator/admin)',
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/JobPosting' } } } },
+          responses: { '201': { description: 'Created' }, '400': { description: 'Validation error' }, '401': { description: 'Login required' }, '403': { description: 'Staff only' } } }
+      },
+      '/api/jobs/{id}': {
+        get: { tags: ['Jobs'], summary: 'Get one job posting (public)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Job', content: { 'application/json': { schema: { $ref: '#/components/schemas/JobPosting' } } } }, '404': { description: 'Not found' } } },
+        put: { tags: ['Jobs'], summary: 'Replace a job posting (coordinator/admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/JobPosting' } } } }, responses: { '200': { description: 'Updated' }, '403': { description: 'Staff only' } } },
+        patch: { tags: ['Jobs'], summary: 'Partially update a job posting (coordinator/admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/JobPosting' } } } }, responses: { '200': { description: 'Updated' }, '403': { description: 'Staff only' } } },
+        delete: { tags: ['Jobs'], summary: 'Delete a job posting (admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Deleted' }, '403': { description: 'Admin only' } } }
+      },
+      '/api/jobs/{id}/apply': {
+        post: { tags: ['Jobs'], summary: 'Apply to a job as the logged-in user', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { resume_url: { type: 'string' }, cover_letter: { type: 'string' } } } } } },
+          responses: { '201': { description: 'Application submitted' }, '401': { description: 'Login required' }, '409': { description: 'Already applied' } } }
+      },
+      '/api/applications': {
+        get: { tags: ['Applications'], summary: 'List applications (alumni see their own, staff see all)', responses: { '200': { description: 'Application list', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'array', items: { $ref: '#/components/schemas/Application' } } } } } } }, '401': { description: 'Login required' } } },
+        post: { tags: ['Applications'], summary: 'Submit an application',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['job_id'], properties: { job_id: { type: 'string', format: 'uuid' }, resume_url: { type: 'string' }, cover_letter: { type: 'string' } } } } } },
+          responses: { '201': { description: 'Created' }, '401': { description: 'Login required' }, '409': { description: 'Already applied' } } }
+      },
+      '/api/applications/{id}': {
+        get: { tags: ['Applications'], summary: 'Get one application (owner or staff)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Application', content: { 'application/json': { schema: { $ref: '#/components/schemas/Application' } } } }, '403': { description: 'Not the owner' } } },
+        put: { tags: ['Applications'], summary: 'Review an application: status/notes (coordinator/admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { status: { type: 'string' }, notes: { type: 'string' } } } } } }, responses: { '200': { description: 'Updated' }, '403': { description: 'Staff only' } } },
+        patch: { tags: ['Applications'], summary: 'Partially update an application (coordinator/admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Updated' }, '403': { description: 'Staff only' } } },
+        delete: { tags: ['Applications'], summary: 'Withdraw/delete an application (owner or admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Deleted' }, '403': { description: 'Not the owner' } } }
       },
       '/api/health': {
         get: {

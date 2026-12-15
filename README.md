@@ -929,71 +929,96 @@ In designing the data persistence layer for the **Alumni Tracker**, three primar
 erDiagram
     USERS ||--|| ALUMNI_PROFILES : "has profile (1:1)"
     USERS ||--o{ ANNOUNCEMENTS : "authors (1:N)"
-    USERS ||--o{ JOB_POSTINGS : "publishes (1:N)"
+    USERS ||--o{ APPLICATIONS : "applies (1:N)"
+    JOB_POSTINGS ||--o{ APPLICATIONS : "receives (1:N)"
+    EMAIL_VERIFICATIONS }o--o| USERS : "OTP for e-mail (by address)"
 
     USERS {
-        UUID id PK "Primary Key (gen_random_uuid())"
-        VARCHAR(255) name "Full Name"
-        VARCHAR(255) email UK "Unique Email Address"
-        VARCHAR(255) password_hash "Bcrypt Hashed Password"
-        VARCHAR(50) role "alumni | admin (default: alumni)"
-        TIMESTAMP created_at "Account creation timestamp"
-        TIMESTAMP updated_at "Account modification timestamp"
+        UUID id PK "gen_random_uuid()"
+        VARCHAR(255) email UK "unique on LOWER(email)"
+        VARCHAR(255) password_hash "bcrypt via pgcrypto crypt()"
+        VARCHAR(50) role "alumni | coordinator | admin (default alumni)"
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
 
     ALUMNI_PROFILES {
-        UUID id PK "Primary Key"
-        UUID user_id FK,UK "Foreign Key -> USERS(id) ON DELETE CASCADE"
-        VARCHAR(50) student_id UK "Unique Student Number"
-        VARCHAR(100) department "Academic Department / Major"
-        INTEGER graduation_year "Year of Graduation"
-        VARCHAR(50) degree "Bachelor | Master | PhD"
-        VARCHAR(150) current_company "Current Employer"
-        VARCHAR(100) job_title "Current Position / Role"
-        VARCHAR(100) city "Current City"
-        VARCHAR(100) country "Current Country"
-        VARCHAR(255) linkedin_url "LinkedIn Profile URL"
-        VARCHAR(50) phone "Contact Phone Number"
-        TEXT bio "Professional Biography"
-        JSONB skills "List of Professional Competencies (JSONB array)"
-        TIMESTAMP updated_at "Last Profile Update"
+        UUID id PK
+        UUID user_id FK,UK "-> USERS(id) ON DELETE CASCADE"
+        VARCHAR(50) student_id UK
+        VARCHAR(150) full_name
+        VARCHAR(100) department
+        INTEGER graduation_year "1950-2100"
+        VARCHAR(50) degree "Associate | Bachelor | Master | PhD"
+        VARCHAR(150) current_company
+        VARCHAR(100) job_title
+        VARCHAR(100) city
+        VARCHAR(100) country "default Turkey"
+        VARCHAR(255) linkedin_url
+        VARCHAR(50) phone
+        TEXT bio
+        JSONB skills "array, GIN index"
+        VARCHAR(500) avatar_url "migration 004"
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
 
     ANNOUNCEMENTS {
-        SERIAL id PK "Auto-increment Primary Key"
-        UUID author_id FK "Foreign Key -> USERS(id)"
-        VARCHAR(255) title "Announcement Headline"
-        TEXT content "Detailed Announcement Body"
-        VARCHAR(50) category "Career | Event | Academic | General"
+        SERIAL id PK
+        UUID author_id FK "-> USERS(id) ON DELETE RESTRICT"
+        VARCHAR(255) title
+        TEXT content
+        VARCHAR(50) category "Career | Event | Academic | General | Networking"
         VARCHAR(20) priority "low | medium | high | urgent"
         VARCHAR(20) status "draft | published | archived"
-        VARCHAR(100) target_audience "Target Audience"
-        BOOLEAN pinned "Pin to Top of Feed (boolean)"
-        TIMESTAMP created_at "Publication Timestamp"
-        TIMESTAMP updated_at "Last Modification Timestamp"
+        VARCHAR(100) target_audience
+        BOOLEAN pinned
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
 
     JOB_POSTINGS {
-        UUID id PK "Primary Key (gen_random_uuid())"
-        UUID poster_id FK "Foreign Key -> USERS(id) ON DELETE CASCADE"
-        VARCHAR(200) title "Position Title"
-        VARCHAR(150) company_name "Hiring Company / Organization"
-        VARCHAR(100) department "Target Department / Discipline"
-        VARCHAR(100) location "Job Location / City"
-        VARCHAR(50) employment_type "Full-time | Part-time | Internship"
+        UUID id PK
+        VARCHAR(120) title
+        VARCHAR(150) company_name
+        VARCHAR(100) department
+        VARCHAR(100) location
+        VARCHAR(50) employment_type "Full-time | Part-time | Contract | Internship | Freelance"
         VARCHAR(50) work_mode "On-site | Hybrid | Remote"
-        VARCHAR(50) experience_level "Entry-Level | Mid-Level | Senior"
-        VARCHAR(100) salary_range "Salary Bracket"
-        TEXT description "Detailed Job Description"
-        TEXT requirements "Candidate Qualifications"
-        JSONB skills "Required Competencies (JSONB array)"
-        VARCHAR(255) application_url "Apply URL Link"
-        VARCHAR(255) contact_email "Recruiter Email"
-        DATE deadline "Application Deadline"
-        VARCHAR(20) status "active | closed | draft"
-        INTEGER views_count "Impression Analytics"
-        TIMESTAMP created_at "Publication Timestamp"
-        TIMESTAMP updated_at "Last Modification Timestamp"
+        VARCHAR(50) experience_level "Entry-Level ... Executive"
+        VARCHAR(100) salary_range
+        NUMERIC min_wage_multiplier
+        VARCHAR(100) process_duration
+        TEXT description
+        TEXT requirements
+        JSONB skills
+        VARCHAR(255) application_url
+        VARCHAR(255) contact_email
+        DATE deadline
+        VARCHAR(20) status "draft | active | closed | archived"
+        INTEGER views_count
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    APPLICATIONS {
+        UUID id PK
+        UUID job_id FK "-> JOB_POSTINGS(id) ON DELETE CASCADE"
+        UUID applicant_id FK "-> USERS(id) ON DELETE CASCADE"
+        VARCHAR(255) resume_url
+        TEXT cover_letter
+        VARCHAR(30) status "submitted ... accepted | withdrawn"
+        TEXT notes
+        TIMESTAMPTZ applied_at
+        TIMESTAMPTZ updated_at
+    }
+
+    EMAIL_VERIFICATIONS {
+        VARCHAR email PK "registration / reset OTP"
+        VARCHAR(6) code
+        INTEGER attempts
+        TIMESTAMPTZ expires_at
+        TIMESTAMPTZ created_at
     }
 ```
 
