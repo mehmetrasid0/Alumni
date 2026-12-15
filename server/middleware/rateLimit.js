@@ -33,12 +33,15 @@ function rateLimit({ windowMs, max, key }) {
 const WINDOW = 15 * 60 * 1000;
 const emailOf = (req) => String((req.body && req.body.email) || '').trim().toLowerCase();
 
+const sourceAndEmail = (req) => `${req.ip}|${emailOf(req)}`;
+
 module.exports = {
   rateLimit,
-  // Per account, so one attacker cannot try passwords or codes without end
-  limitLogin: rateLimit({ windowMs: WINDOW, max: 10, key: (req) => `${req.ip}|${emailOf(req)}` }),
-  limitCodeCheck: rateLimit({ windowMs: WINDOW, max: 15, key: emailOf }),
-  limitCodeSend: rateLimit({ windowMs: WINDOW, max: 5, key: emailOf }),
+  // Source + account: a stranger can only use up their own tries, never lock the real owner out.
+  // Each code also dies after 5 wrong tries, whatever the source (verificationService).
+  limitLogin: rateLimit({ windowMs: WINDOW, max: 10, key: sourceAndEmail }),
+  limitCodeCheck: rateLimit({ windowMs: WINDOW, max: 15, key: sourceAndEmail }),
+  limitCodeSend: rateLimit({ windowMs: WINDOW, max: 5, key: sourceAndEmail }),
   // Per address, so nobody can mail codes to a long list of people
   limitCodeSendByIp: rateLimit({ windowMs: WINDOW, max: 40, key: (req) => req.ip })
 };

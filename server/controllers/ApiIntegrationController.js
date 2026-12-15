@@ -237,9 +237,10 @@ class ApiIntegrationController {
 
       const alumniBuckets = new Map();
       for (const u of users) {
-        const city = (u.city || 'Istanbul').trim();
-        const country = (u.country || 'Turkey').trim();
-        const label = `${city}, ${country}`;
+        const city = (u.city || '').trim();
+        if (!city) continue; // şehri bilinmeyen mezun haritada uydurma bir yere konmaz
+        const country = /^international$/i.test(u.country || '') ? '' : (u.country || '').trim();
+        const label = country ? `${city}, ${country}` : city;
         const key = label.toLowerCase();
         if (!alumniBuckets.has(key)) {
           alumniBuckets.set(key, { label, city, country, count: 0, members: [] });

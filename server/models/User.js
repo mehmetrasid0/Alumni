@@ -367,8 +367,8 @@ class UserModel {
           userData.degree || 'Bachelor',
           company ? String(company).trim() : null,
           role ? String(role).trim() : 'Alumnus',
-          userData.city || 'Istanbul',
-          userData.country || 'Turkey',
+          userData.city ? String(userData.city).trim() : null,
+          userData.country ? String(userData.country).trim() : null,
           JSON.stringify(Array.isArray(skills) ? skills : [skills].filter(Boolean))
         ]
       );
