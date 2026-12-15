@@ -11,7 +11,7 @@ const {
   preventRoleEscalation,
   resolveParamUserOwner
 } = require('../middleware/authMiddleware');
-const { limitLogin, limitCodeCheck, limitCodeSend, limitCodeSendByIp } = require('../middleware/rateLimit');
+const { limitLogin, limitCodeCheck, limitCodeSend, limitCodeSendByIp, limitCodeSendByAccount } = require('../middleware/rateLimit');
 
 /**
  * ============================================================================
@@ -23,9 +23,9 @@ const { limitLogin, limitCodeCheck, limitCodeSend, limitCodeSendByIp } = require
  */
 
 // Authentication & Session Endpoints (Public / Session-Aware)
-router.post('/register/send-code', upload.none(), limitCodeSendByIp, limitCodeSend, (req, res) => ApiUserController.sendRegistrationCode(req, res));
+router.post('/register/send-code', upload.none(), limitCodeSendByIp, limitCodeSend, limitCodeSendByAccount, (req, res) => ApiUserController.sendRegistrationCode(req, res));
 router.post('/register', upload.none(), limitCodeCheck, (req, res) => ApiUserController.register(req, res));
-router.post('/forgot-password', upload.none(), limitCodeSendByIp, limitCodeSend, (req, res) => ApiUserController.forgotPassword(req, res));
+router.post('/forgot-password', upload.none(), limitCodeSendByIp, limitCodeSend, limitCodeSendByAccount, (req, res) => ApiUserController.forgotPassword(req, res));
 router.post('/reset-password', upload.none(), limitCodeCheck, (req, res) => ApiUserController.resetPassword(req, res));
 router.post('/login', upload.none(), limitLogin, (req, res) => ApiUserController.login(req, res));
 router.post('/logout', (req, res) => ApiUserController.logout(req, res));

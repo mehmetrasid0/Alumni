@@ -42,6 +42,9 @@ module.exports = {
   limitLogin: rateLimit({ windowMs: WINDOW, max: 10, key: sourceAndEmail }),
   limitCodeCheck: rateLimit({ windowMs: WINDOW, max: 15, key: sourceAndEmail }),
   limitCodeSend: rateLimit({ windowMs: WINDOW, max: 5, key: sourceAndEmail }),
+  // Per account from all sources: 20 codes a day, 5 tries each, so many addresses together get 100 guesses.
+  // Reaching it only delays a new code. Signing in with the password still works.
+  limitCodeSendByAccount: rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 20, key: emailOf }),
   // Per address, so nobody can mail codes to a long list of people
   limitCodeSendByIp: rateLimit({ windowMs: WINDOW, max: 40, key: (req) => req.ip })
 };
