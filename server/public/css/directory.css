@@ -98,7 +98,8 @@
   .news h3 { font-size: 19px; }
   .dir-tools select { flex: 1 1 44%; }
   .tabs { gap: 0; }
-  .tabs button, .tabs a { padding: 12px 10px; font-size: 14.5px; }
+  .tabs button, .tabs a { padding: 12px 8px; font-size: 14px; }
+  .tabs span { margin-left: 2px; }
   .staff > li { grid-template-columns: 60px minmax(0, 1fr); gap: 4px 16px; }
   .staff .face-slot { width: 60px; height: 60px; align-self: start; }
   .staff h3 { font-size: 18px; }

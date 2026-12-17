@@ -898,7 +898,6 @@ flowchart LR
 ### 4. Seeded / Provisioned Test Accounts
 | Account Email | Password | System Role (`users.role`) | Notes |
 | :--- | :--- | :---: | :--- |
-| `mehmetrasid19@gmail.com` | `RasidAdmin2026!` | `admin` | Platform Administrator / Founder workspace |
 | `admin@alumni.edu` | `AdminPassword2026!` | `admin` | Örnek yönetici hesabı (Mezun Ofisi) |
 | `ahmet@alumni.edu` | `AlumniPass123!` | `alumni` | Seeded Alumni account (own applications & profile access) |
 | `ogrenci@alumni.edu` | `StudentPass123!` | `student` | Seeded test student (`npm run db:seed`) |
