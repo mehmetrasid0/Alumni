@@ -19,6 +19,12 @@ const path = require('path');
 const https = require('https');
 const nodemailer = require('nodemailer');
 const { roleLabel } = require('../utils/roles');
+const { escapeHtml } = require('../utils/html');
+
+const APPLICATION_STATUS = {
+  submitted: 'Gönderildi', under_review: 'İnceleniyor', shortlisted: 'Ön elemeyi geçti',
+  interview_scheduled: 'Görüşme planlandı', accepted: 'Kabul edildi', rejected: 'Olumsuz', withdrawn: 'Geri çekildi'
+};
 
 const logsDir = path.join(__dirname, '..', 'logs');
 const mailLogPath = path.join(logsDir, 'mail.logs');
@@ -270,7 +276,7 @@ class MailtrapMailService {
       html: `
         <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
           <h2 style="margin-top: 0; color: #2B2924;">E-posta Doğrulama Kodu</h2>
-          <p>Merhaba <strong>${recipientName}</strong>,</p>
+          <p>Merhaba <strong>${escapeHtml(recipientName)}</strong>,</p>
           <p>Alumni Tracker kayıt işleminizi tamamlamak için aşağıdaki 6 haneli doğrulama kodunu kayıt formuna giriniz:</p>
           <div style="background: #2B2924; color: #F8E71C; font-size: 28px; font-weight: 800; letter-spacing: 6px; text-align: center; padding: 16px; border-radius: 12px; margin: 20px 0;">
             ${code}
@@ -279,6 +285,30 @@ class MailtrapMailService {
         </div>
       `,
       category: 'Email Verification'
+    });
+  }
+
+  /**
+   * Trigger: POST /api/users/me/email-code
+   */
+  async sendEmailChangeCode(email, code, name) {
+    return this.sendMail({
+      to: email,
+      toName: name,
+      subject: `Alumni Tracker — Yeni e-posta adresini onayla: ${code}`,
+      text: `Merhaba ${name},\n\nAlumni Tracker hesabının e-postasını bu adres yapmak için profil sayfana şu kodu yaz:\n\n${code}\n\nKod 10 dakika geçerli. Bunu sen istemediysen kodu kimseyle paylaşma ve bu e-postayı dikkate alma.\n\nAlumni Tracker`,
+      html: `
+        <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
+          <h2 style="margin-top: 0; color: #2B2924;">Yeni e-posta adresini onayla</h2>
+          <p>Merhaba <strong>${escapeHtml(name)}</strong>,</p>
+          <p>Hesabının e-postasını bu adres yapmak için profil sayfana şu kodu yaz:</p>
+          <div style="background: #2B2924; color: #F8E71C; font-size: 28px; font-weight: 800; letter-spacing: 6px; text-align: center; padding: 16px; border-radius: 12px; margin: 20px 0;">
+            ${code}
+          </div>
+          <p style="font-size: 13px; color: #6E6A61;">Kod 10 dakika geçerli. Bunu sen istemediysen kodu kimseyle paylaşma ve bu e-postayı dikkate alma.</p>
+        </div>
+      `,
+      category: 'Email Change'
     });
   }
 
@@ -297,7 +327,7 @@ class MailtrapMailService {
       html: `
         <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
           <h2 style="margin-top: 0; color: #2B2924;">Şifre Yenileme Talebi</h2>
-          <p>Merhaba <strong>${recipientName}</strong>,</p>
+          <p>Merhaba <strong>${escapeHtml(recipientName)}</strong>,</p>
           <p>Hesabınızın şifresini yenilemek için aşağıdaki 6 haneli tek kullanımlık kodu şifre yenileme ekranına giriniz:</p>
           <div style="background: #2B2924; color: #F8E71C; font-size: 28px; font-weight: 800; letter-spacing: 6px; text-align: center; padding: 16px; border-radius: 12px; margin: 20px 0;">
             ${code}
@@ -325,7 +355,7 @@ class MailtrapMailService {
       html: `
         <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
           <h2 style="margin-top: 0; color: #2B2924;">Alumni Tracker — Hoş Geldiniz</h2>
-          <p>Merhaba <strong>${name}</strong>,</p>
+          <p>Merhaba <strong>${escapeHtml(name)}</strong>,</p>
           <p>İstanbul Üniversitesi İktisat Fakültesi — Yönetim Bilişim Sistemleri (YBS) Alumni Tracker platformunda <strong>${role}</strong> hesabınız açıldı.</p>
         </div>
       `,
@@ -341,18 +371,17 @@ class MailtrapMailService {
     const name = application.applicantName || 'Aday';
     const jobTitle = application.jobTitle || 'Kariyer İlanı';
     const company = application.companyName || '';
-    const status = application.status || 'updated';
+    const status = APPLICATION_STATUS[application.status] || 'Güncellendi'; // the reviewers' notes stay out of this mail
     return this.sendMail({
       to: application.applicantEmail,
       toName: name,
       subject: `Başvuru Durumu Güncellendi: ${jobTitle}`,
-      text: `Merhaba ${name},\n\n"${jobTitle}" (${company}) pozisyonu için başvurunuzun durumu "${status}" olarak güncellendi.${application.notes ? `\n\nDeğerlendirme Notu: ${application.notes}` : ''}\n\nAlumni Tracker`,
+      text: `Merhaba ${name},\n\n"${jobTitle}" (${company}) pozisyonu için başvurunuzun durumu "${status}" olarak güncellendi.\n\nAlumni Tracker`,
       html: `
         <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
           <h2 style="margin-top: 0; color: #2B2924;">Başvuru Durumu Güncellendi</h2>
-          <p>Merhaba <strong>${name}</strong>,</p>
-          <p><strong>${jobTitle}</strong> ${company ? `(${company})` : ''} ilanı için başvurunuz <strong>${status}</strong> aşamasına alındı.</p>
-          ${application.notes ? `<p style="background:#FFFFFF; padding:12px; border-radius:8px; border:1px solid #DFDCD2;">${application.notes}</p>` : ''}
+          <p>Merhaba <strong>${escapeHtml(name)}</strong>,</p>
+          <p><strong>${escapeHtml(jobTitle)}</strong> ${company ? `(${escapeHtml(company)})` : ''} ilanı için başvurunuz <strong>${status}</strong> aşamasına alındı.</p>
         </div>
       `,
       category: 'Application Status'
@@ -374,7 +403,7 @@ class MailtrapMailService {
       html: `
         <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
           <h2 style="margin-top: 0; color: #2B2924;">Yetki Rolü Güncellemesi</h2>
-          <p>Merhaba <strong>${name}</strong>,</p>
+          <p>Merhaba <strong>${escapeHtml(name)}</strong>,</p>
           <p>Alumni Tracker platformundaki sistem rolünüz yönetici tarafından <strong>${newRole}</strong> olarak tanımlandı.</p>
         </div>
       `,

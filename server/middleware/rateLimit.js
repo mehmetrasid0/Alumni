@@ -31,9 +31,26 @@ function rateLimit({ windowMs, max, key }) {
 }
 
 const WINDOW = 15 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
 const emailOf = (req) => String((req.body && req.body.email) || '').trim().toLowerCase();
-
 const sourceAndEmail = (req) => `${req.ip}|${emailOf(req)}`;
+
+// Per address, so nobody can mail codes to a long list of people
+const limitCodeSendByIp = rateLimit({ windowMs: WINDOW, max: 40, key: (req) => req.ip });
+
+/**
+ * Limits for one kind of code mail. Each kind counts on its own, so registration attempts
+ * can never use up the password reset codes of an account.
+ * One source gets 5 codes in 15 minutes and 8 a day. All sources together get 20 a day: with 5 tries
+ * per code that is 100 guesses in a million. Filling it takes several addresses and only delays a new
+ * code; signing in with the password still works.
+ */
+const codeLimits = () => [
+  limitCodeSendByIp,
+  rateLimit({ windowMs: WINDOW, max: 5, key: sourceAndEmail }),
+  rateLimit({ windowMs: DAY, max: 8, key: sourceAndEmail }),
+  rateLimit({ windowMs: DAY, max: 20, key: emailOf })
+];
 
 module.exports = {
   rateLimit,
@@ -41,10 +58,7 @@ module.exports = {
   // Each code also dies after 5 wrong tries, whatever the source (verificationService).
   limitLogin: rateLimit({ windowMs: WINDOW, max: 10, key: sourceAndEmail }),
   limitCodeCheck: rateLimit({ windowMs: WINDOW, max: 15, key: sourceAndEmail }),
-  limitCodeSend: rateLimit({ windowMs: WINDOW, max: 5, key: sourceAndEmail }),
-  // Per account from all sources: 20 codes a day, 5 tries each, so many addresses together get 100 guesses.
-  // Reaching it only delays a new code. Signing in with the password still works.
-  limitCodeSendByAccount: rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 20, key: emailOf }),
-  // Per address, so nobody can mail codes to a long list of people
-  limitCodeSendByIp: rateLimit({ windowMs: WINDOW, max: 40, key: (req) => req.ip })
+  limitRegisterCode: codeLimits(),
+  limitResetCode: codeLimits(),
+  limitEmailChangeCode: codeLimits()
 };

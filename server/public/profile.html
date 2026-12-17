@@ -108,6 +108,7 @@
             <div class="form-grid">
               <div class="fg full"><label for="fName">Ad soyad</label><input class="fc" id="fName" name="name" required></div>
               <div class="fg full"><label for="fEmail">E-posta</label><input class="fc" id="fEmail" name="email" type="email" required></div>
+              <div class="fg full" id="emailCodeRow" hidden><label for="fEmailCode">Yeni adresine gelen 6 haneli kod</label><input class="fc" id="fEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
               <div class="fg"><label for="fDepartment">Bölüm</label><input class="fc" id="fDepartment" name="department" list="departments" required></div>
               <div class="fg"><label for="fYear" id="fYearLabel">Mezuniyet yılı</label><input class="fc" id="fYear" name="graduationYear" type="number" min="1950" max="2040" required></div>
               <div class="fg"><label for="fCompany">Şirket ya da kurum</label><input class="fc" id="fCompany" name="company"></div>

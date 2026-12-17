@@ -15,6 +15,7 @@
  */
 
 const db = require('../db');
+const { cleanSkills } = require('../utils/skills');
 const { foldedColumn, likeTerm } = require('../utils/search');
 
 /**
@@ -24,17 +25,6 @@ const { foldedColumn, likeTerm } = require('../utils/search');
  */
 function formatJobPosting(row) {
   if (!row) return null;
-
-  let skills = [];
-  if (Array.isArray(row.skills)) {
-    skills = row.skills;
-  } else if (typeof row.skills === 'string') {
-    try {
-      skills = JSON.parse(row.skills);
-    } catch {
-      skills = [];
-    }
-  }
 
   return {
     id: row.id,
@@ -57,7 +47,7 @@ function formatJobPosting(row) {
     process_duration: row.process_duration || null,
     description: row.description || null,
     requirements: row.requirements || null,
-    skills,
+    skills: cleanSkills(row.skills),
     applicationUrl: row.application_url || null,
     application_url: row.application_url || null,
     contactEmail: row.contact_email || null,
@@ -234,16 +224,7 @@ class JobPostingModel {
     const deadline = jobData.deadline || null;
     const status = jobData.status || 'active';
 
-    let skills = [];
-    if (Array.isArray(jobData.skills)) {
-      skills = jobData.skills;
-    } else if (typeof jobData.skills === 'string') {
-      try {
-        skills = JSON.parse(jobData.skills);
-      } catch {
-        skills = jobData.skills.split(',').map(s => s.trim()).filter(Boolean);
-      }
-    }
+    const skills = cleanSkills(jobData.skills);
 
     const query = `
       INSERT INTO job_postings (
@@ -343,18 +324,7 @@ class JobPostingModel {
     const deadline = updateData.deadline !== undefined ? updateData.deadline : existing.deadline;
     const status = updateData.status !== undefined ? updateData.status : existing.status;
 
-    let skills = existing.skills;
-    if (updateData.skills !== undefined) {
-      if (Array.isArray(updateData.skills)) {
-        skills = updateData.skills;
-      } else if (typeof updateData.skills === 'string') {
-        try {
-          skills = JSON.parse(updateData.skills);
-        } catch {
-          skills = updateData.skills.split(',').map(s => s.trim()).filter(Boolean);
-        }
-      }
-    }
+    const skills = updateData.skills !== undefined ? cleanSkills(updateData.skills) : existing.skills;
 
     const query = `
       UPDATE job_postings SET

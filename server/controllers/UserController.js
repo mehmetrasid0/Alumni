@@ -22,6 +22,7 @@ const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
 const User = require('../models/User');
 const { canSeeUser, publicUser } = require('../utils/privacy');
+const { emailConfirmer } = require('../utils/emailChange');
 const { detailPage, formPage, facts, label, safeLink } = require('../utils/detailPage');
 
 const BACK_TO_DIRECTORY = { href: '/users', text: 'Mezun rehberine dön' };
@@ -174,7 +175,7 @@ class UserController {
    */
   async update(req, res) {
     try {
-      const updatedUser = await User.update(req.params.id, req.body, true);
+      const updatedUser = await User.update(req.params.id, req.body, true, { confirmEmail: emailConfirmer(req) });
       if (typeof req.accepts === 'function' && req.accepts('html')) {
         return res.redirect(`/users/${updatedUser.id}`);
       }

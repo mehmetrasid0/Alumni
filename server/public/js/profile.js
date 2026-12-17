@@ -50,6 +50,7 @@
     if (member()) document.querySelector(`input[name="kind"][value="${me.userRole}"]`).checked = true;
     $('fName').value = me.name || '';
     $('fEmail').value = me.email || '';
+    closeEmailCode();
     $('fDepartment').value = tr(me.department);
     $('fYear').value = me.graduationYear || '';
     $('fCompany').value = me.company || '';
@@ -59,6 +60,25 @@
     $('fSkills').value = (me.skills || []).join(', ');
     $('fOpen').checked = Boolean(me.openToQuestions);
     applyKind();
+  }
+
+  let codeSentTo = null;
+  function closeEmailCode() {
+    codeSentTo = null;
+    $('emailCodeRow').hidden = true;
+    $('fEmailCode').value = '';
+  }
+
+  /** Yeni e-posta ancak o adrese gelen kodla kaydedilir. Kod gönderildiyse true döner, kullanıcı kodu yazıp yeniden kaydeder. */
+  async function askEmailCode(email) {
+    if (me.userRole === 'admin' || email === me.email || email === codeSentTo) return false;
+    await api('/api/users/me/email-code', { method: 'POST', body: { email } });
+    codeSentTo = email;
+    $('emailCodeRow').hidden = false;
+    $('fEmailCode').value = '';
+    $('fEmailCode').focus();
+    toast('Yeni adresine bir kod gönderdik. Kodu yazıp yeniden kaydet.');
+    return true;
   }
 
   /** Dokunulmayan alanda kayıttaki değer kalır, ekrandaki Türkçe karşılığı veritabanına yazılmaz. */
@@ -73,12 +93,15 @@
     const btn = $('saveProfileBtn');
     btn.disabled = true; btn.textContent = 'Kaydediliyor';
     const before = me.userRole;
+    const email = $('fEmail').value.trim().toLowerCase();
     try {
+      if (await askEmailCode(email)) return;
       me = (await api(`/api/users/${me.userId}`, {
         method: 'PATCH',
         body: {
           name: $('fName').value.trim(),
-          email: $('fEmail').value.trim(),
+          email,
+          ...(email === codeSentTo ? { emailCode: $('fEmailCode').value.trim() } : {}),
           department: keep('fDepartment', me.department),
           graduationYear: parseInt($('fYear').value, 10),
           company: $('fCompany').value.trim(),
@@ -90,6 +113,7 @@
           openToQuestions: kind() !== 'student' && $('fOpen').checked
         }
       })).data;
+      closeEmailCode();
       drawHead();
       toast(before === 'student' && me.userRole === 'alumni' ? 'Tebrikler! Artık mezun rehberindesin.' : 'Profilin kaydedildi.');
       loadJobs(); loadGuides();

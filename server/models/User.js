@@ -21,6 +21,7 @@ const { ROLES, normalizeRole, isMemberRole } = require('../utils/roles');
 
 const isTrue = (value) => value === true || ['true', '1', 'on'].includes(String(value).toLowerCase());
 const { foldedColumn, likeTerm } = require('../utils/search');
+const { cleanSkills } = require('../utils/skills');
 
 /**
  * Format a raw PostgreSQL database row into a standardized DTO.
@@ -30,17 +31,6 @@ const { foldedColumn, likeTerm } = require('../utils/search');
  */
 function formatUser(row) {
   if (!row) return null;
-
-  let parsedSkills = [];
-  if (Array.isArray(row.skills)) {
-    parsedSkills = row.skills;
-  } else if (typeof row.skills === 'string') {
-    try {
-      parsedSkills = JSON.parse(row.skills);
-    } catch (e) {
-      parsedSkills = [];
-    }
-  }
 
   return {
     id: row.profile_id || row.id,
@@ -72,7 +62,7 @@ function formatUser(row) {
     bio: row.bio || null,
     avatarUrl: row.avatar_url || null,
     avatar_url: row.avatar_url || null,
-    skills: parsedSkills,
+    skills: cleanSkills(row.skills),
     openToQuestions: Boolean(row.open_to_questions),
     userRole: row.user_role || row.role || 'alumni',
     createdAt: row.profile_created_at || row.created_at || new Date().toISOString(),
@@ -382,7 +372,7 @@ class UserModel {
           role ? String(role).trim() : null,
           userData.city ? String(userData.city).trim() : null,
           userData.country ? String(userData.country).trim() : null,
-          JSON.stringify(Array.isArray(skills) ? skills : [skills].filter(Boolean)),
+          JSON.stringify(cleanSkills(skills)),
           requestedUserRole !== 'student' && isTrue(userData.openToQuestions)
         ]
       );
@@ -413,9 +403,12 @@ class UserModel {
    * @param {string|number} id - Target user ID (UUID, student_id)
    * @param {Object} updateData - Modified fields
    * @param {boolean} [isPartial=false] - True for PATCH, false for PUT
+   * @param {Object} [options]
+   * @param {Function} [options.confirmEmail] - async (newEmail, userId); must throw unless the new address is proven.
+   *   Without it an e-mail change is refused, because OAuth sign-in trusts users.email.
    * @returns {Promise<Object>}
    */
-  async update(id, updateData = {}, isPartial = false) {
+  async update(id, updateData = {}, isPartial = false, { confirmEmail } = {}) {
     const existing = await this.findById(id);
     if (!existing) {
       const err = new Error(`User with ID ${id} not found`);
@@ -450,6 +443,10 @@ class UserModel {
           err.statusCode = 409;
           throw err;
         }
+        if (!confirmEmail) {
+          throw Object.assign(new Error('E-posta adresi buradan değiştirilemez.'), { statusCode: 400 });
+        }
+        await confirmEmail(normalizedEmail, existing.userId);
       }
     }
 
@@ -482,7 +479,7 @@ class UserModel {
       const newCompany = company !== undefined ? (String(company).trim() || null) : existing.company;
       const newRole = role !== undefined ? (String(role).trim() || null) : existing.jobTitle;
       const newSkills = updateData.skills !== undefined 
-        ? JSON.stringify(Array.isArray(updateData.skills) ? updateData.skills : []) 
+        ? JSON.stringify(cleanSkills(updateData.skills))
         : JSON.stringify(existing.skills);
 
       // Optional profile fields: keep the stored value unless the caller sent one

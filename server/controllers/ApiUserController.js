@@ -14,6 +14,7 @@ const mailService = require('../services/mailService');
 const verificationService = require('../services/verificationService');
 const { canSeeUser, publicUser, isStaff } = require('../utils/privacy');
 const { isMemberRole, normalizeRole } = require('../utils/roles');
+const { emailConfirmer, purposeFor } = require('../utils/emailChange');
 
 class ApiUserController {
   /**
@@ -75,7 +76,6 @@ class ApiUserController {
     try {
       const body = req.body || {};
       const email = body.email ? String(body.email).trim().toLowerCase() : '';
-      const name = body.name ? String(body.name).trim() : '';
       const requestedRole = normalizeRole(body.userRole || body.user_role || 'alumni');
 
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -101,7 +101,7 @@ class ApiUserController {
       }
 
       const issued = await verificationService.issueCode(email);
-      const mailResult = await mailService.sendVerificationCodeEmail(email, issued.code, name);
+      const mailResult = await mailService.sendVerificationCodeEmail(email, issued.code);
 
       return res.status(200).json({
         success: true,
@@ -448,7 +448,7 @@ class ApiUserController {
    */
   async update(req, res) {
     try {
-      const updatedUser = await User.update(req.params.id, req.body, false);
+      const updatedUser = await User.update(req.params.id, req.body, false, { confirmEmail: emailConfirmer(req) });
       return res.status(200).json({
         success: true,
         message: 'Alumni record fully updated successfully',
@@ -457,7 +457,8 @@ class ApiUserController {
     } catch (err) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        error: err.message
+        error: err.message,
+        code: err.code === 'email_code_required' ? err.code : undefined
       });
     }
   }
@@ -468,7 +469,7 @@ class ApiUserController {
    */
   async patch(req, res) {
     try {
-      const updatedUser = await User.update(req.params.id, req.body, true);
+      const updatedUser = await User.update(req.params.id, req.body, true, { confirmEmail: emailConfirmer(req) });
       return res.status(200).json({
         success: true,
         message: 'Alumni record partially updated successfully',
@@ -477,8 +478,35 @@ class ApiUserController {
     } catch (err) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        error: err.message
+        error: err.message,
+        code: err.code === 'email_code_required' ? err.code : undefined
       });
+    }
+  }
+
+  /**
+   * [POST /api/users/me/email-code]
+   * Send a 6-digit code to the address a signed-in member wants to switch to.
+   */
+  async sendEmailChangeCode(req, res) {
+    try {
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, error: 'Geçerli bir e-posta adresi yaz.' });
+      }
+      if (await User.findByEmail(email)) {
+        return res.status(409).json({ success: false, error: 'Bu e-posta adresi zaten kullanılıyor.' });
+      }
+      const me = await User.findById(req.authUser.id);
+      const issued = await verificationService.issueCode(email, purposeFor(me.userId));
+      const mail = await mailService.sendEmailChangeCode(email, issued.code, me.name);
+      if (!mail?.sent) {
+        return res.status(503).json({ success: false, error: 'Şu anda e-posta gönderilemiyor. Daha sonra yeniden dene.' });
+      }
+      return res.status(200).json({ success: true, message: 'Kod yeni adresine gönderildi.', expiresInSeconds: issued.expiresInSeconds });
+    } catch (err) {
+      console.error('[ApiUserController.sendEmailChangeCode]', err.message);
+      return res.status(502).json({ success: false, error: 'Kod gönderilemedi. Daha sonra yeniden dene.' });
     }
   }
 
