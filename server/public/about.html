@@ -3,474 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Alumni Tracker Hakkında — Proje bilgileri, geliştirici ve teknik detaylar.">
+  <meta name="description" content="Alumni Tracker nedir, kim yapıyor, kim neyi görebilir?">
   <title>Hakkında | Alumni Tracker</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="/css/style.css" id="aboutStylesheet">
-  <script>
-    if (window.location.protocol === 'file:') {
-      document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('a[href]').forEach(a => {
-          const h = a.getAttribute('href');
-          if (h === '/') a.href = 'index.html';
-          else if (h === '/announcements') a.href = 'announcements.html';
-          else if (h === '/users' || h === '/alumni') a.href = 'alumni.html';
-          else if (h === '/about') a.href = 'about.html';
-        });
-      });
-    }
-  </script>
-  <style>
-    /* ==================== About Page Specific (Clubhouse + MIS School Theme) ==================== */
-    .about-hero {
-      background: #2B2924;
-      padding: 68px 0 52px;
-      text-align: center;
-      border-bottom: 2px solid #0A0A0A;
-    }
-
-    .about-hero .container {
-      position: relative;
-      z-index: 2;
-    }
-
-    .about-hero h1 {
-      font-size: 36px;
-      font-weight: 800;
-      color: #FFFFFF;
-      margin-bottom: 12px;
-      letter-spacing: -0.025em;
-    }
-
-    .about-hero h1 .highlight {
-      color: #F8E71C;
-    }
-
-    .about-hero p {
-      color: rgba(241, 239, 230, 0.78);
-      font-size: 16px;
-      max-width: 560px;
-      margin: 0 auto;
-    }
-
-    .breadcrumb {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 24px;
-      font-size: 0.85rem;
-    }
-
-    .breadcrumb a {
-      color: #F1EFE6;
-      text-decoration: underline;
-    }
-
-    .breadcrumb span {
-      color: rgba(255, 255, 255, 0.35);
-    }
-
-    /* About Content */
-    .about-content {
-      padding: 80px 0;
-      background: var(--bg-primary);
-    }
-
-    .about-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 48px;
-      align-items: start;
-    }
-
-    .about-text h2 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 1.8rem;
-      color: var(--navy-700);
-      margin-bottom: 8px;
-    }
-
-    .about-text .accent-line {
-      width: 40px;
-      height: 3px;
-      background: linear-gradient(90deg, var(--gold-500), var(--gold-300));
-      margin-bottom: 20px;
-      border-radius: 2px;
-    }
-
-    .about-text p {
-      color: var(--text-secondary);
-      font-size: 0.95rem;
-      line-height: 1.85;
-      margin-bottom: 16px;
-    }
-
-    .about-text p strong {
-      color: var(--text-primary);
-    }
-
-    /* Feature List */
-    .feature-list {
-      margin-top: 24px;
-    }
-
-    .feature-list-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .feature-list-item:last-child {
-      border-bottom: none;
-    }
-
-    .feature-icon {
-      width: 40px;
-      height: 40px;
-      min-width: 40px;
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      background: var(--gold-100);
-    }
-
-    .feature-list-item h4 {
-      font-size: 0.92rem;
-      font-weight: 600;
-      margin-bottom: 2px;
-      color: var(--text-primary);
-    }
-
-    .feature-list-item p {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      margin-bottom: 0;
-      line-height: 1.6;
-    }
-
-    /* Tech Stack Cards */
-    .tech-section {
-      padding: 80px 0;
-      background: linear-gradient(180deg, #FFFFFF 0%, var(--bg-primary) 100%);
-    }
-
-    .tech-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-    }
-
-    .tech-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 28px;
-      text-align: center;
-      transition: var(--transition);
-    }
-
-    .tech-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-lg);
-      border-color: var(--gold-200);
-    }
-
-    .tech-card .tech-emoji {
-      font-size: 2.2rem;
-      margin-bottom: 12px;
-      display: block;
-    }
-
-    .tech-card h4 {
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 6px;
-    }
-
-    .tech-card p {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-
-    /* Developer Card */
-    .developer-section {
-      padding: 80px 0;
-      background: var(--bg-primary);
-    }
-
-    .dev-card {
-      max-width: 720px;
-      margin: 0 auto;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-xl);
-      overflow: hidden;
-      box-shadow: var(--shadow-md);
-    }
-
-    .dev-card-header {
-      background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
-      padding: 40px 40px 48px;
-      text-align: center;
-      position: relative;
-    }
-
-    .dev-avatar {
-      width: 96px;
-      height: 96px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--gold-500), var(--gold-400));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2rem;
-      font-weight: 800;
-      color: var(--navy-900);
-      margin: 0 auto 16px;
-      border: 3px solid rgba(255, 255, 255, 0.15);
-    }
-
-    .dev-card-header h3 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 1.6rem;
-      color: #FFFFFF;
-      margin-bottom: 4px;
-    }
-
-    .dev-card-header .dev-title {
-      color: var(--gold-300);
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .dev-card-body {
-      padding: 36px 40px;
-    }
-
-    .dev-info-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .dev-info-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 16px;
-      background: var(--bg-primary);
-      border-radius: var(--radius-md);
-    }
-
-    .dev-info-item .info-icon {
-      font-size: 1.1rem;
-    }
-
-    .dev-info-item .info-content {
-      flex: 1;
-    }
-
-    .dev-info-item .info-label {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      font-weight: 600;
-    }
-
-    .dev-info-item .info-value {
-      font-size: 0.88rem;
-      color: var(--text-primary);
-      font-weight: 500;
-    }
-
-    .dev-bio {
-      font-size: 0.92rem;
-      color: var(--text-secondary);
-      line-height: 1.8;
-      text-align: center;
-      padding-top: 20px;
-      border-top: 1px solid var(--border-color);
-    }
-
-    .dev-links {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 20px;
-    }
-
-    .dev-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 18px;
-      border-radius: 50px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      transition: var(--transition);
-    }
-
-    .dev-link-primary {
-      background: var(--navy-700);
-      color: #FFFFFF;
-    }
-
-    .dev-link-primary:hover {
-      background: var(--navy-600);
-      transform: translateY(-2px);
-    }
-
-    .dev-link-secondary {
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-    }
-
-    .dev-link-secondary:hover {
-      border-color: var(--gold-400);
-      color: var(--gold-500);
-      transform: translateY(-2px);
-    }
-
-    /* Timeline */
-    .timeline-section {
-      padding: 80px 0;
-      background: linear-gradient(180deg, #FFFFFF 0%, var(--bg-primary) 100%);
-    }
-
-    .timeline {
-      max-width: 640px;
-      margin: 0 auto;
-      position: relative;
-    }
-
-    .timeline::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 20px;
-      width: 2px;
-      background: linear-gradient(180deg, var(--gold-500), var(--navy-700));
-    }
-
-    .timeline-item {
-      display: flex;
-      gap: 20px;
-      padding-bottom: 32px;
-      position: relative;
-    }
-
-    .timeline-item:last-child {
-      padding-bottom: 0;
-    }
-
-    .timeline-dot {
-      width: 42px;
-      height: 42px;
-      min-width: 42px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      z-index: 2;
-    }
-
-    .dot-gold {
-      background: linear-gradient(135deg, var(--gold-500), var(--gold-400));
-      color: var(--navy-900);
-    }
-
-    .dot-navy {
-      background: linear-gradient(135deg, var(--navy-700), var(--navy-600));
-      color: #FFFFFF;
-    }
-
-    .dot-green {
-      background: linear-gradient(135deg, #2D8B75, #3DAF95);
-      color: #FFFFFF;
-    }
-
-    .timeline-content {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 18px 22px;
-      flex: 1;
-      transition: var(--transition);
-    }
-
-    .timeline-content:hover {
-      box-shadow: var(--shadow-md);
-      border-color: var(--gold-200);
-    }
-
-    .timeline-content .tl-phase {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      font-weight: 700;
-      color: var(--gold-500);
-      margin-bottom: 4px;
-    }
-
-    .timeline-content h4 {
-      font-size: 0.95rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-      color: var(--text-primary);
-    }
-
-    .timeline-content p {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-      .about-grid {
-        grid-template-columns: 1fr;
-      }
-      .tech-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-      .dev-info-grid {
-        grid-template-columns: 1fr;
-      }
-      .dev-card-body {
-        padding: 24px;
-      }
-      .about-hero h1 {
-        font-size: 2.2rem;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .tech-grid {
-        grid-template-columns: 1fr;
-      }
-      .dev-links {
-        flex-direction: column;
-        align-items: center;
-      }
-    }
-  </style>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/experience.css">
+  <link rel="stylesheet" href="/css/directory.css">
 </head>
 <body>
-
-  <!-- ==================== Navbar ==================== -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
     <div class="container">
       <a href="/" class="navbar-brand">
         <div class="mis-2x2-mark" aria-hidden="true">
@@ -479,350 +20,106 @@
         </div>
         <span>AlumniTracker</span>
       </a>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/">Ana Sayfa</a></li>
-        <li><a href="/users">Mezunlar</a></li>
-        <li><a href="/jobs">Kariyer</a></li>
-        <li><a href="/applications">Başvurular</a></li>
-        <li><a href="/announcements">Duyurular</a></li>
-        <li><a href="/about" class="active">Hakkında</a></li>
-        <li><a href="/api/swagger" target="_blank" class="nav-cta">Swagger API</a></li>
-      </ul>
-      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
+      <ul class="nav-links" id="navLinks"></ul>
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü"><span></span><span></span><span></span></button>
     </div>
   </nav>
 
-  <!-- ==================== About Hero ==================== -->
-  <section class="about-hero">
-    <div class="container">
-      <div class="breadcrumb">
-        <a href="/">Ana Sayfa</a>
-        <span>/</span>
-        <span style="color: rgba(255,255,255,0.7);">Kurumsal Hakkında</span>
-      </div>
-      <h1>Alumni Tracker <span class="highlight">Vizyon & Misyon</span></h1>
-      <p>1453'ten bugüne uzanan köklü ilim geleneğiyle İstanbul Üniversitesi ve Yönetim Bilişim Sistemleri (YBS) çatısı altında kurumsal mezun dayanışması ve kariyer ekosistemi.</p>
-    </div>
-  </section>
-
-  <!-- ==================== Proje Açıklaması ==================== -->
-  <section class="about-content">
-    <div class="container">
-      <div class="about-grid">
-        <div class="about-text">
-          <h2>Projenin Amacı & Kurumsal Vizyon</h2>
-          <div class="accent-line"></div>
-          <p>
-            <strong>Alumni Tracker</strong>, 1453 yılında kurulan Türkiye'nin en köklü ve saygın yükseköğretim kurumu olan 
-            <strong>İstanbul Üniversitesi</strong>'nin zengin mezun birikimini dijital çağın gereksinimleriyle buluşturmak üzere, 
-            <strong>İktisat Fakültesi Yönetim Bilişim Sistemleri (YBS)</strong> bölümü vizyonuyla hayata geçirilmiş stratejik bir 
-            <strong>Kurumsal Bilgi ve Mezun Takip Sistemi</strong>dir.
-          </p>
-          <p>
-            Bir üniversitenin ulusal ve küresel ölçekteki en büyük prestiji, mezunlarının iş dünyasında, bilimde ve kamusal alandaki 
-            başarılarıdır. Alumni Tracker; mezuniyetin bir ayrılık değil, ömür boyu sürecek kurumsal bir aidiyetin başlangıcı olduğu 
-            inancıyla tasarlanmıştır. Platform; mezunlarımızın üniversiteleriyle bağlarını taze tutmalarını, kariyer patikalarını paylaşmalarını 
-            ve genç mezunlar ile öğrencilere rehberlik edecek kurumsal bir hafıza oluşturulmasını sağlar.
-          </p>
-          <p>
-            Yönetim Bilişim Sistemleri disiplininin temel felsefesi olan <em>"İnsan, Teknoloji ve Yönetsel Süreçlerin Stratejik Uyumu"</em>, 
-            bu platformda mezun dayanışması, burs fonları yönetimi, akademik etkinlik duyuruları ve veri odaklı istihdam analitiği ile 
-            somut bir kurumsal çözüme dönüştürülmüştür.
-          </p>
+  <main>
+    <header class="gate-head">
+      <div class="container">
+        <div class="gate-head-copy">
+          <h1>Bu site neden var?</h1>
+          <p>Bölümden mezun olanların nereye gittiğini merak eden öğrenciler ve birbirini kaybetmek istemeyen mezunlar için.</p>
+          <div class="detail-actions"><a class="btn-ch-yellow" href="/register">Kayıt ol</a><a class="btn-ch-white" href="/users">Rehberi gez</a></div>
         </div>
+        <figure><img src="/img/campus/beyazit-tower.jpg" alt="Beyazıt Kulesi"></figure>
+      </div>
+    </header>
+    <section class="about-band">
+      <div class="container">
+        <h2>Ne işe yarar?</h2>
         <div>
-          <div class="feature-list">
-            <div class="feature-list-item">
-              <div class="feature-icon">🎓</div>
-              <div>
-                <h4>Doğrulanmış Kurumsal Mezun Portföyü</h4>
-                <p>Fakülte, bölüm, mezuniyet yılı ve sektör bazında doğrulanmış güvenilir kurumsal mezun envanteri.</p>
-              </div>
-            </div>
-            <div class="feature-list-item">
-              <div class="feature-icon">💼</div>
-              <div>
-                <h4>Sektör-Akademi İstihdam Köprüsü</h4>
-                <p>Kıdemli mezunlar ile yeni mezunlar arasında doğrudan kariyer fırsatları, staj ve iş birlikleri.</p>
-              </div>
-            </div>
-            <div class="feature-list-item">
-              <div class="feature-icon">🤝</div>
-              <div>
-                <h4>Mezun-Öğrenci Mentorluk Ekosistemi</h4>
-                <p>Sektörde uzmanlaşmış mezunların lisans öğrencilerine yönelik kariyer rehberliği ve tecrübe aktarımı.</p>
-              </div>
-            </div>
-            <div class="feature-list-item">
-              <div class="feature-icon">📢</div>
-              <div>
-                <h4>Resmi Üniversite & Bölüm Duyuruları</h4>
-                <p>Rektörlük, fakülteler ve enstitülerden burs, sempozyum ve kariyer günü bildirimleri.</p>
-              </div>
-            </div>
-            <div class="feature-list-item">
-              <div class="feature-icon">📊</div>
-              <div>
-                <h4>Veri Odaklı Karar Destek (YBS)</h4>
-                <p>Mezun istihdam oranları, sektör dağılımları ve küresel mezun lokasyonlarının analitik takibi.</p>
-              </div>
-            </div>
-            <div class="feature-list-item">
-              <div class="feature-icon">🌐</div>
-              <div>
-                <h4>Küresel İstanbul Üniversitesi Ağı</h4>
-                <p>Dünyanın dört bir yanına yayılmış İÜ mezunlarını tek bir kurumsal dijital çatı altında buluşturma.</p>
-              </div>
-            </div>
-          </div>
+          <p>Mezunlar rehberde dönemleriyle, çalıştıkları yerle ve şehirleriyle görünür. Öğrenciler aynı yoldan gidenleri bulur, sorulara açık olduğunu belirten mezunlara yazar ve açık ilanlara başvurur.</p>
+          <p>Duyurular ve ilanlar bölüm koordinatörleri tarafından eklenir. Sitedeki sayıların hepsi kayıtlı kişilerden ve ilanlardan hesaplanır.</p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+    <section class="about-band">
+      <div class="container">
+        <h2>Kim neyi görür?</h2>
+        <div style="overflow-x: auto;">
+          <table class="role-table">
+            <thead><tr><th scope="col">Hesap</th><th scope="col">Görebildikleri ve yapabildikleri</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Ziyaretçi</th><td>Mezunların adı, işi, bölümü ve şehri. E-posta, telefon ve öğrenci profilleri görünmez.</td></tr>
+              <tr><th scope="row">Öğrenci</th><td>Öğrencileri ve sorulara açık mezunların e-postasını görür, ilanlara başvurur, yalnızca kendi başvurularını takip eder.</td></tr>
+              <tr><th scope="row">Mezun</th><td>Üyelerin e-postasını görür, ilanlara başvurur, öğrencilerden soru alıp almayacağını kendisi seçer.</td></tr>
+              <tr><th scope="row">Koordinatör</th><td>İlan ve duyuru ekler, başvuruları değerlendirir.</td></tr>
+              <tr><th scope="row">Yönetici</th><td>Hesapları, rolleri ve akademisyen listesini yönetir.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="about-band">
+      <div class="container">
+        <h2>Bölüm</h2>
+        <div>
+          <p>Yönetim Bilişim Sistemleri, İstanbul Üniversitesi İktisat Fakültesi'nin bir bölümü. İşletme bilgisiyle yazılım, veri ve bilgi sistemlerini birlikte öğretir.</p>
+          <p>Kadroyu ve projeleri <a href="/academics">akademisyenler sayfasında</a>, ders planını ve resmî duyuruları <a href="https://mis-iktisat.istanbul.edu.tr/" target="_blank" rel="noopener">bölümün sitesinde</a> bulabilirsin.</p>
+        </div>
+      </div>
+    </section>
+    <section class="about-band">
+      <div class="container">
+        <h2>Kim yapıyor?</h2>
+        <div>
+          <p>Alumni Tracker'ı YBS öğrencisi Mehmet Raşid Ünlüel, Web Programlama dersi projesi olarak başlattı ve geliştiriyor. Üniversitenin resmî sitesi değildir.</p>
+          <p>Geliştiriciysen <a href="/api/swagger" target="_blank" rel="noopener">API belgelerine</a> bakabilirsin.</p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  <!-- ==================== İÜ YBS Perspektifi ==================== -->
-  <section class="tech-section">
-    <div class="container">
-      <div class="section-header">
-        <h2>🎓 Neden Yönetim Bilişim Sistemleri (YBS)?</h2>
-        <div class="accent-line"></div>
-        <p>İşletme Yönetimi, Veri Analitiği ve Kurumsal Bilgi Sistemlerinin Stratejik Sentezi</p>
-      </div>
-      <div class="tech-grid">
-        <div class="tech-card">
-          <span class="tech-emoji">🏛️</span>
-          <h4>İktisat Fakültesi Köklü Mirası</h4>
-          <p>Türkiye'de iktisadi ve yönetsel bilimlerin beşiği olan İstanbul Üniversitesi İktisat Fakültesi'nin köklü analiz ve strateji kültürü.</p>
-        </div>
-        <div class="tech-card">
-          <span class="tech-emoji">⚙️</span>
-          <h4>Yönetim & Bilişim Entegrasyonu</h4>
-          <p>Kurumsal ihtiyaçları analiz ederek veriyi stratejik bir bilgi varlığına dönüştüren disiplinlerarası mühendislik ve işletme vizyonu.</p>
-        </div>
-        <div class="tech-card">
-          <span class="tech-emoji">📊</span>
-          <h4>Karar Destek & Veri Analitiği</h4>
-          <p>Mezunların kariyer basamakları ve sektör yönelimlerini haritalandırarak üniversite yönetimine veri odaklı stratejik içgörüler sunma.</p>
-        </div>
-        <div class="tech-card">
-          <span class="tech-emoji">🛡️</span>
-          <h4>Kurumsal Bilgi Güvenliği & KVKK</h4>
-          <p>Mezun verilerinin gizliliği, veri bütünlüğü ve kurumsal itibarın korunmasında en yüksek güvenlik ve mevzuat standartları.</p>
-        </div>
-        <div class="tech-card">
-          <span class="tech-emoji">🤝</span>
-          <h4>Ömür Boyu Mezun Dayanışması</h4>
-          <p>Mezunlar, akademisyenler ve öğrenciler arasında kesintisiz çift yönlü iletişim ve bilgi akışı sağlayan yaşayan bir ekosistem.</p>
-        </div>
-        <div class="tech-card">
-          <span class="tech-emoji">🚀</span>
-          <h4>Girişimcilik & İnovasyon Ağı</h4>
-          <p>Teknokentlerde, kuluçka merkezlerinde ve küresel teknoloji şirketlerinde yer alan İÜ mezunlarının ortak girişim sinerjisi.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Geliştirici & Akademik Bilgiler ==================== -->
-  <section class="developer-section">
-    <div class="container">
-      <div class="section-header">
-        <h2>👨‍🎓 Akademik Bağlam & Geliştirici</h2>
-        <div class="accent-line"></div>
-        <p>Proje Sahibi ve Akademik Bilgiler</p>
-      </div>
-      <div class="dev-card">
-        <div class="dev-card-header">
-          <div class="dev-avatar">MR</div>
-          <h3>Mehmet Raşid Ünlüel</h3>
-          <div class="dev-title">Yönetim Bilişim Sistemleri (YBS) — 3. Sınıf Lisans Öğrencisi</div>
-        </div>
-        <div class="dev-card-body">
-          <div class="dev-info-grid">
-            <div class="dev-info-item">
-              <span class="info-icon">🏛️</span>
-              <div class="info-content">
-                <div class="info-label">Üniversite</div>
-                <div class="info-value">İstanbul Üniversitesi</div>
-              </div>
-            </div>
-            <div class="dev-info-item">
-              <span class="info-icon">🏢</span>
-              <div class="info-content">
-                <div class="info-label">Fakülte</div>
-                <div class="info-value">İktisat Fakültesi</div>
-              </div>
-            </div>
-            <div class="dev-info-item">
-              <span class="info-icon">📚</span>
-              <div class="info-content">
-                <div class="info-label">Bölüm</div>
-                <div class="info-value">Yönetim Bilişim Sistemleri (YBS)</div>
-              </div>
-            </div>
-            <div class="dev-info-item">
-              <span class="info-icon">🎫</span>
-              <div class="info-content">
-                <div class="info-label">Öğrenci Numarası</div>
-                <div class="info-value">0515230018</div>
-              </div>
-            </div>
-            <div class="dev-info-item">
-              <span class="info-icon">📖</span>
-              <div class="info-content">
-                <div class="info-label">Ders Kapsamı</div>
-                <div class="info-value">Web Programlama</div>
-              </div>
-            </div>
-            <div class="dev-info-item">
-              <span class="info-icon">📅</span>
-              <div class="info-content">
-                <div class="info-label">Akademik Yıl</div>
-                <div class="info-value">2025 – 2026</div>
-              </div>
-            </div>
-          </div>
-          <div class="dev-bio">
-            Bu kurumsal platform, İstanbul Üniversitesi İktisat Fakültesi Yönetim Bilişim Sistemleri Bölümü bünyesinde Web Programlama 
-            dersi kapsamında geliştirilmiştir. Temel amacı; üniversitemizin köklü kurumsal hafızasını modern bilgi sistemleri mimarisi, 
-            ilişkisel veri yönetişimi ve kullanıcı odaklı dijital servislerle geleceğe taşımaktır.
-          </div>
-          <div class="dev-links">
-            <a href="https://github.com/mehmetrasid0" target="_blank" class="dev-link dev-link-primary">🐙 GitHub Profili</a>
-            <a href="https://github.com/mehmetrasid0/Alumni" target="_blank" class="dev-link dev-link-secondary">📂 Proje Reposu</a>
-            <a href="mailto:mehmetrasidunluel@gmail.com" class="dev-link dev-link-secondary">📧 E-posta İletişim</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Proje Süreç Haritası ==================== -->
-  <section class="timeline-section">
-    <div class="container">
-      <div class="section-header">
-        <h2>🗺️ Kurumsal Sistem Gelişim Süreci</h2>
-        <div class="accent-line"></div>
-        <p>Sistemin Alan Odaklı Tasarım ve Mimari Aşamaları</p>
-      </div>
-      <div class="timeline">
-        <div class="timeline-item">
-          <div class="timeline-dot dot-gold">✅</div>
-          <div class="timeline-content">
-            <div class="tl-phase">Faz 1 — Tamamlandı</div>
-            <h4>Alan Odaklı Tasarım (DDD) & Veri Mimarisi</h4>
-            <p>Kurumsal varlıkların (Mezun, Duyuru, İş, İletişim), değer nesnelerinin ve iş kurallarının modellenmesi, mimari dokümantasyonun hazırlanması.</p>
-          </div>
-        </div>
-        <div class="timeline-item">
-          <div class="timeline-dot dot-gold">✅</div>
-          <div class="timeline-content">
-            <div class="tl-phase">Faz 2 — Tamamlandı</div>
-            <h4>Kurumsal İlişkisel Veritabanı & ORM</h4>
-            <p>PostgreSQL ilişkisel veritabanı altyapısı, Sequelize ORM entegrasyonu, veri modelleri, ilişkiler ve zengin seed verilerinin oluşturulması.</p>
-          </div>
-        </div>
-        <div class="timeline-item">
-          <div class="timeline-dot dot-gold">✅</div>
-          <div class="timeline-content">
-            <div class="tl-phase">Faz 3 — Tamamlandı</div>
-            <h4>Kurumsal RESTful API & Swagger / OpenAPI</h4>
-            <p>Mezun dizini, duyuru akışı, burs bildirimleri için güvenli REST endpoint'leri ve interaktif Swagger API dokümantasyonu.</p>
-          </div>
-        </div>
-        <div class="timeline-item">
-          <div class="timeline-dot dot-navy">🔄</div>
-          <div class="timeline-content">
-            <div class="tl-phase">Faz 4 — Aktif</div>
-            <h4>Etkileşimli Mezun Portalı & Dinamik Arayüz</h4>
-            <p>Kurumsal kimliğe uygun responsive kullanıcı arayüzü, gelişmiş mezun arama, filtreleme ve duyuru görüntüleme modülleri.</p>
-          </div>
-        </div>
-        <div class="timeline-item">
-          <div class="timeline-dot dot-green">🚀</div>
-          <div class="timeline-content">
-            <div class="tl-phase">Faz 5 — Gelecek Vizyonu</div>
-            <h4>Üniversite Entegrasyonu & Küresel Mezun Ağı</h4>
-            <p>Kurumsal e-posta doğrulama entegrasyonu, yapay zeka destekli kariyer mentorluğu eşleştirme modülü ve küresel mezun ağı genişletmesi.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Footer ==================== -->
   <footer class="footer">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-about">
-          <h3>🎓 AlumniTracker</h3>
-          <p>İstanbul Üniversitesi mezun takip ve yönetim platformu. Mezunlarımızla güçlü bağlar kurarak geleceği birlikte şekillendiriyoruz.</p>
-          <div class="footer-social">
-            <a href="#" aria-label="LinkedIn">in</a>
-            <a href="#" aria-label="Twitter">𝕏</a>
-            <a href="#" aria-label="Instagram">📷</a>
-            <a href="#" aria-label="YouTube">▶</a>
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div class="mis-2x2-mark" aria-hidden="true">
+              <span class="c-blue">M</span><span class="c-green">2</span>
+              <span class="c-yellow">I</span><span class="c-black">S</span>
+            </div>
+            <h4 style="margin: 0;">AlumniTracker</h4>
           </div>
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
         </div>
         <div class="footer-col">
-          <h4>Hızlı Bağlantılar</h4>
-          <a href="/">Ana Sayfa</a>
-          <a href="/#announcements">Duyurular</a>
-          <a href="/#scholarships">Burs İlanları</a>
-          <a href="/#alumni">Mezun Dizini</a>
-          <a href="/about">Hakkında</a>
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
+          <a href="/announcements">Duyurular</a>
         </div>
         <div class="footer-col">
-          <h4>Kurumsal</h4>
-          <a href="#">Gizlilik Politikası</a>
-          <a href="#">Kullanım Şartları</a>
-          <a href="#">İletişim</a>
+          <h4>Üniversite</h4>
+          <a href="/about">Site hakkında</a>
+          <a href="/#campusGallery">Kampüs fotoğrafları</a>
         </div>
         <div class="footer-col">
-          <h4>İletişim</h4>
-          <a href="#">📍 İstanbul, Türkiye</a>
-          <a href="mailto:mehmetrasidunluel@gmail.com">📧 mehmetrasidunluel@gmail.com</a>
-          <a href="https://github.com/mehmetrasid0" target="_blank">🐙 GitHub</a>
+          <h4>Geliştirici</h4>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 Alumni Tracker — İstanbul Üniversitesi. Tüm hakları saklıdır.</span>
-        <span>Made with ❤️ by Mehmet Raşid Ünlüel</span>
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
       </div>
     </div>
   </footer>
-
-  <!-- ==================== JavaScript ==================== -->
-  <script>
-    // Mobile menu toggle
-    const mobileToggle = document.getElementById('mobileToggle');
-    const navLinks = document.getElementById('navLinks');
-    mobileToggle.addEventListener('click', () => {
-      navLinks.classList.toggle('active');
-    });
-
-    navLinks.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        navLinks.classList.remove('active');
-      });
-    });
-
-    // Navbar scroll effect
-    window.addEventListener('scroll', () => {
-      const navbar = document.getElementById('navbar');
-      if (window.scrollY > 80) {
-        navbar.style.background = '#2B2924';
-        navbar.style.boxShadow = '0 2px 20px rgba(0,0,0,0.15)';
-      } else {
-        navbar.style.background = '#2B2924';
-        navbar.style.boxShadow = 'none';
-      }
-    });
-  </script>
 
   <script src="/js/auth-nav.js"></script>
 </body>

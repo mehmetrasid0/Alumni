@@ -24,7 +24,7 @@ function secureAttr(res) {
   return res && res.req && res.req.secure ? '; Secure' : '';
 }
 const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
-const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'alumni-tracker-iu-ybs-2026-session-secret';
+const SESSION_SECRET = require('../utils/secret');
 
 function base64UrlEncode(str) {
   return Buffer.from(str, 'utf8')

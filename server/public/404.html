@@ -3,148 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="404 — Sayfa Bulunamadı | Alumni Tracker İstanbul Üniversitesi">
-  <title>404 — Sayfa Bulunamadı | Alumni Tracker</title>
+  <meta name="description" content="Aradığın sayfa bulunamadı.">
+  <title>Sayfa bulunamadı | Alumni Tracker</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
-  <style>
-    .error-hero {
-      background: #F1EFE6;
-      min-height: calc(100vh - 74px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 48px 20px;
-    }
-
-    .error-container {
-      max-width: 620px;
-      width: 100%;
-      background: #FFFFFF;
-      border: 1.5px solid #0A0A0A;
-      border-radius: 24px;
-      padding: 44px 36px;
-      text-align: center;
-      box-shadow: 0 8px 24px rgba(43,41,36,0.08);
-    }
-
-    .error-code {
-      font-variant-numeric: tabular-nums;
-      font-size: 64px;
-      font-weight: 800;
-      line-height: 1.1;
-      letter-spacing: -0.03em;
-      margin: 0 0 8px 0;
-      color: #0A0A0A;
-    }
-
-    .error-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 14px;
-      background: #F8E71C;
-      border: 1px solid #0A0A0A;
-      border-radius: 9999px;
-      color: #0A0A0A;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
-
-    .error-title {
-      font-size: 24px;
-      font-weight: 800;
-      color: #0A0A0A;
-      margin: 0 0 10px 0;
-    }
-
-    .error-subtitle {
-      color: #6E6A61;
-      font-size: 15px;
-      line-height: 1.5;
-      margin-bottom: 24px;
-    }
-
-    .error-details-box {
-      background: #F1EFE6;
-      border: 1px solid #DFDCD2;
-      border-left: 3px solid #0A0A0A;
-      border-radius: 12px;
-      padding: 16px 20px;
-      text-align: left;
-      margin-bottom: 28px;
-    }
-
-    .error-details-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #6E6A61;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 4px;
-    }
-
-    .error-details-path {
-      font-family: monospace;
-      font-size: 14px;
-      color: #0A0A0A;
-      word-break: break-all;
-      margin-bottom: 12px;
-    }
-
-    .error-details-reason {
-      color: #DC2626;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .error-actions {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .btn-home {
-      background: #F8E71C;
-      color: #0A0A0A !important;
-      border: 1.5px solid #0A0A0A;
-      border-bottom-width: 3px;
-      padding: 11px 24px;
-      border-radius: 9999px;
-      font-weight: 700;
-      font-size: 14.5px;
-      text-decoration: none;
-      transition: transform 0.2s ease;
-    }
-
-    .btn-home:hover {
-      transform: translateY(-1px);
-    }
-
-    .btn-outline {
-      background: #FFFFFF;
-      border: 1.5px solid #0A0A0A;
-      border-bottom-width: 3px;
-      color: #0A0A0A !important;
-      padding: 11px 22px;
-      border-radius: 9999px;
-      font-weight: 700;
-      font-size: 14.5px;
-      text-decoration: none;
-      transition: transform 0.2s ease;
-    }
-
-    .btn-outline:hover {
-      background: #F1EFE6;
-    }
-  </style>
   <link rel="stylesheet" href="/css/experience.css">
+  <link rel="stylesheet" href="/css/directory.css">
 </head>
 <body>
-
-  <!-- ==================== Navbar ==================== -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
     <div class="container">
       <a href="/" class="navbar-brand">
         <div class="mis-2x2-mark" aria-hidden="true">
@@ -153,116 +20,67 @@
         </div>
         <span>AlumniTracker</span>
       </a>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/">Ana Sayfa</a></li>
-        <li><a href="/users">Mezunlar</a></li>
-        <li><a href="/jobs">Kariyer</a></li>
-        <li><a href="/applications">Başvurular</a></li>
-        <li><a href="/announcements">Duyurular</a></li>
-        <li><a href="/about">Hakkında</a></li>
-        <li><a href="/api/swagger" target="_blank" class="nav-cta">Swagger API</a></li>
-      </ul>
-      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
+      <ul class="nav-links" id="navLinks"></ul>
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü"><span></span><span></span><span></span></button>
     </div>
   </nav>
 
-  <!-- ==================== Generic 404 Hero Section ==================== -->
-  <section class="error-hero">
-    <div class="error-container">
-      <div class="error-badge">
-        <span>⚠️</span> 404 Sayfa Bulunamadı
-      </div>
-      <div class="error-code">404</div>
-      <h1 class="error-title">Aradığınız Sayfa Mevcut Değil</h1>
-      <p class="error-subtitle">
-        Ulaşmaya çalıştığınız sayfa kaldırılmış, taşınmış veya adresi yanlış yazılmış olabilir.
-      </p>
-
-      <div class="error-details-box">
-        <div class="error-details-label">İstenen Rota (Requested Path)</div>
-        <div class="error-details-path" id="displayPath">/</div>
-        <div class="error-details-label">Gerekçe / Durum Açıklaması</div>
-        <div class="error-details-reason" id="displayReason">
-          İstenen uç nokta bu sunucuda bulunamadı. Lütfen URL adresini kontrol edin veya aşağıdaki hızlı bağlantıları kullanın.
+  <main>
+    <header class="gate-head">
+      <div class="container">
+        <div class="gate-head-copy">
+          <h1>Bu kapı bir yere açılmıyor</h1>
+          <p><span id="displayPath"></span> adresinde bir sayfa yok. Taşınmış ya da adresi yanlış yazılmış olabilir.</p>
+          <p class="lost-links"><a class="btn-ch-yellow" href="/">Ana sayfa</a><a class="btn-ch-white" href="/users">Mezun rehberi</a><a class="btn-ch-white" href="/jobs">İlanlar</a></p>
         </div>
+        <figure><img src="/img/campus/iktisat-gate.jpg" alt="İktisat Fakültesi girişi"></figure>
       </div>
+    </header>
+  </main>
 
-      <div class="error-actions">
-        <a href="/" class="btn-home">🏠 Ana Sayfaya Dön</a>
-        <a href="/users" class="btn-outline">🎓 Mezun Rehberi</a>
-        <a href="/jobs" class="btn-outline">💼 İş İlanları</a>
-        <a href="/announcements" class="btn-outline">📢 Duyurular</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Footer ==================== -->
   <footer class="footer">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-about">
-          <h3>🎓 AlumniTracker</h3>
-          <p>İstanbul Üniversitesi mezun takip ve yönetim platformu. Mezunlarımızla güçlü bağlar kurarak geleceği birlikte şekillendiriyoruz.</p>
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div class="mis-2x2-mark" aria-hidden="true">
+              <span class="c-blue">M</span><span class="c-green">2</span>
+              <span class="c-yellow">I</span><span class="c-black">S</span>
+            </div>
+            <h4 style="margin: 0;">AlumniTracker</h4>
+          </div>
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
         </div>
         <div class="footer-col">
-          <h4>Hızlı Bağlantılar</h4>
-          <a href="/">Ana Sayfa</a>
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
           <a href="/announcements">Duyurular</a>
-          <a href="/jobs">Kariyer / İş İlanları</a>
-          <a href="/users">Mezun Dizini</a>
-          <a href="/about">Hakkında</a>
         </div>
         <div class="footer-col">
-          <h4>Fakülte & Bölüm</h4>
-          <p style="color: #94A3B8; font-size: 0.85rem; line-height: 1.6; margin: 0;">
-            İstanbul Üniversitesi<br>
-            İktisat Fakültesi<br>
-            Yönetim Bilişim Sistemleri (YBS)<br>
-            Beyazıt Yerleşkesi, 34452 Fatih/İstanbul
-          </p>
+          <h4>Üniversite</h4>
+          <a href="/about">Site hakkında</a>
+          <a href="/#campusGallery">Kampüs fotoğrafları</a>
+        </div>
+        <div class="footer-col">
+          <h4>Geliştirici</h4>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; 2026 Alumni Tracker — İstanbul Üniversitesi YBS. Tüm hakları saklıdır.</p>
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
       </div>
     </div>
   </footer>
 
   <script>
-    // Dynamically display current path and query reason if present
-    document.addEventListener('DOMContentLoaded', () => {
-      const pathEl = document.getElementById('displayPath');
-      const reasonEl = document.getElementById('displayReason');
-      const params = new URLSearchParams(window.location.search);
-
-      const routeParam = params.get('route') || params.get('path');
-      const reasonParam = params.get('reason');
-
-      if (routeParam) {
-        pathEl.innerText = routeParam;
-      } else {
-        pathEl.innerText = window.location.pathname;
-      }
-
-      if (reasonParam) {
-        reasonEl.innerText = reasonParam;
-      }
-
-      // Mobile Navbar Toggle
-      const toggle = document.getElementById('mobileToggle');
-      const navLinks = document.getElementById('navLinks');
-      if (toggle && navLinks) {
-        toggle.addEventListener('click', () => {
-          navLinks.classList.toggle('active');
-        });
-      }
-    });
+    document.getElementById('displayPath').textContent = new URLSearchParams(window.location.search).get('route') || window.location.pathname;
   </script>
+  <script src="/js/face.js"></script>
   <script src="/js/auth-nav.js"></script>
 </body>
 </html>
-

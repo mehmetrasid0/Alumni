@@ -20,6 +20,7 @@
 const User = require('../models/User');
 const Application = require('../models/Application');
 const { toCsv, streamPdfTable, formatDate } = require('../services/exportService');
+const { roleLabel } = require('../utils/roles');
 
 const SUPPORTED_FORMATS = ['csv', 'pdf'];
 
@@ -47,7 +48,7 @@ const ALUMNI_CSV_COLUMNS = [
   { key: 'phone', label: 'Telefon' },
   { key: 'linkedinUrl', label: 'LinkedIn' },
   { key: 'skills', label: 'Yetenekler' },
-  { key: 'userRole', label: 'Sistem Rolü' },
+  { key: 'userRole', label: 'Hesap Türü', value: r => roleLabel(r.userRole) },
   { key: 'createdAt', label: 'Kayıt Tarihi', value: r => formatDate(r.createdAt) }
 ];
 
@@ -147,7 +148,7 @@ class ExportController {
   async alumni(req, res) {
     if (!this.guardFormat(req, res)) return undefined;
     try {
-      const filters = pickFilters(req.query, ['q', 'department', 'graduationYear', 'skill']);
+      const filters = pickFilters(req.query, ['q', 'department', 'graduationYear', 'skill', 'userRole']);
       const rows = await User.findAll(filters);
       return this.send(req, res, {
         baseName: 'mezun-rehberi',

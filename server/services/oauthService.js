@@ -19,7 +19,7 @@ const User = require('../models/User');
 const mailService = require('./mailService');
 
 const STATE_COOKIE_NAME = 'alumni_oauth_state';
-const STATE_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'alumni-tracker-iu-ybs-2026-session-secret';
+const STATE_SECRET = require('../utils/secret');
 
 function getAppBaseUrl() {
   return String(process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/+$/, '');
@@ -117,8 +117,9 @@ class OAuthService {
   /**
    * Generate CSRF-protected OAuth state nonce and set short-lived HttpOnly cookie.
    */
-  issueStateCookie(res) {
-    const nonce = crypto.randomBytes(24).toString('hex');
+  issueStateCookie(res, role = 'alumni') {
+    // Kayıt sayfasında seçilen hesap türü imzalı değerin içinde gidip gelir: sondaki 's' öğrenci demektir
+    const nonce = crypto.randomBytes(24).toString('hex') + (role === 'student' ? 's' : '');
     const sig = crypto.createHmac('sha256', STATE_SECRET).update(nonce).digest('hex');
     const value = `${nonce}.${sig}`;
     res.setHeader(
@@ -145,6 +146,10 @@ class OAuthService {
     if (!nonce || !sig) return false;
     const expected = crypto.createHmac('sha256', STATE_SECRET).update(nonce).digest('hex');
     return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  }
+
+  roleFromState(state) {
+    return String(state).split('.')[0].endsWith('s') ? 'student' : 'alumni';
   }
 
   getGoogleAuthorizeUrl(state) {
@@ -276,9 +281,9 @@ class OAuthService {
   }
 
   /**
-   * Link OAuth profile to existing account (preserving RBAC role) or create new alumni user.
+   * Link OAuth profile to existing account (preserving RBAC role) or create a new student or alumni account.
    */
-  async findOrCreateUser(oauthProfile) {
+  async findOrCreateUser(oauthProfile, role = 'alumni') {
     let existing = await User.findByEmail(oauthProfile.email);
 
     if (existing) {
@@ -298,11 +303,11 @@ class OAuthService {
       name: oauthProfile.name,
       email: oauthProfile.email,
       password: randomSecretPass,
-      userRole: 'alumni',
+      userRole: role,
       department: 'Information Systems (YBS)',
       graduationYear: new Date().getFullYear(),
       company: oauthProfile.company || null,
-      city: oauthProfile.city || 'Istanbul'
+      city: oauthProfile.city || null
     });
 
     if (oauthProfile.avatarUrl) {

@@ -1,9 +1,12 @@
 /**
  * Who may see which personal fields.
- *   - guest            : directory fields only (name, job, company, department, year, city, skills)
- *   - signed-in member : + e-mail
+ *   - guest            : graduates only, directory fields (name, job, company, department, year, city, skills)
+ *   - student          : + other students, + e-mail of graduates who agreed to be asked
+ *   - graduate         : + e-mail of every member
  *   - owner / staff    : everything
  */
+
+const { normalizeRole } = require('./roles');
 
 const STAFF_ROLES = ['admin', 'coordinator'];
 
@@ -11,15 +14,23 @@ function isStaff(viewer) {
   return Boolean(viewer && STAFF_ROLES.includes(String(viewer.userRole || '').toLowerCase()));
 }
 
+/** Students are listed for members only. */
+function canSeeUser(user, viewer) {
+  return Boolean(user) && (Boolean(viewer) || normalizeRole(user.userRole) !== 'student');
+}
+
 function publicUser(user, viewer) {
   if (!user) return user;
   if (isStaff(viewer) || (viewer && viewer.id === user.userId)) return user;
+  const viewerRole = viewer ? normalizeRole(viewer.userRole) : 'guest';
+  const seesEmail = viewerRole === 'alumni' || (viewerRole === 'student' && user.openToQuestions);
   return {
     ...user,
+    openToQuestions: viewer ? user.openToQuestions : undefined,
     phone: null,
     studentId: null,
     student_id: null,
-    email: viewer ? user.email : null
+    email: seesEmail ? user.email : null
   };
 }
 
@@ -38,4 +49,4 @@ function canSeeAnnouncement(item, viewer) {
   return Boolean(item) && (isStaff(viewer) || item.status === 'published');
 }
 
-module.exports = { isStaff, publicUser, applicationFor, canSeeJob, canSeeAnnouncement };
+module.exports = { isStaff, canSeeUser, publicUser, applicationFor, canSeeJob, canSeeAnnouncement };

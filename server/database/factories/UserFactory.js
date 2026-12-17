@@ -41,6 +41,10 @@ class UserFactory extends Factory {
     });
   }
 
+  student() {
+    return this.state({ role: 'student' });
+  }
+
   alumni() {
     return this.state({ role: 'alumni' });
   }

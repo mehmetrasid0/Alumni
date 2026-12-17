@@ -33,7 +33,7 @@ const Application = require('../models/Application');
 const JobPosting = require('../models/JobPosting');
 const User = require('../models/User');
 const mailService = require('../services/mailService');
-const { applicationFor } = require('../utils/privacy');
+const { applicationFor, isStaff } = require('../utils/privacy');
 const { normalizeResumeUrl } = require('../middleware/privateUploads');
 
 const STATUSES = ['submitted', 'under_review', 'shortlisted', 'interview_scheduled', 'rejected', 'accepted', 'withdrawn'];
@@ -49,8 +49,7 @@ class ApiApplicationController {
       let applicantId = req.params.userId || req.query.applicantId || req.query.userId;
 
       if (req.authUser) {
-        const actorRole = String(req.authUser.userRole || '').toLowerCase();
-        if (actorRole === 'alumni') {
+        if (!isStaff(req.authUser)) {
           applicantId = req.authUser.id;
         }
       }

@@ -15,7 +15,7 @@ const User = require('../models/User');
 const { errorLogPath } = require('../middleware/logger');
 const mailService = require('../services/mailService');
 
-const ALLOWED_ROLES = ['alumni', 'coordinator', 'admin'];
+const { ROLES: ALLOWED_ROLES, roleLabel } = require('../utils/roles');
 
 function parseValidDate(input) {
   if (input === null || input === undefined || input === '') return null;
@@ -41,7 +41,8 @@ class AdminController {
             COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE role = 'admin')::int AS admins,
             COUNT(*) FILTER (WHERE role = 'coordinator')::int AS coordinators,
-            COUNT(*) FILTER (WHERE role = 'alumni')::int AS alumni
+            COUNT(*) FILTER (WHERE role = 'alumni')::int AS alumni,
+            COUNT(*) FILTER (WHERE role = 'student')::int AS students
           FROM users
         `),
         db.query(`
@@ -93,7 +94,7 @@ class AdminController {
 
   /**
    * [PATCH /api/admin/users/:id/role]
-   * Assign system RBAC role ('alumni' | 'coordinator' | 'admin') to any account.
+   * Assign system RBAC role ('student' | 'alumni' | 'coordinator' | 'admin') to any account.
    */
   async updateUserRole(req, res) {
     try {
@@ -111,7 +112,7 @@ class AdminController {
       if (!ALLOWED_ROLES.includes(normalizedRole)) {
         return res.status(400).json({
           success: false,
-          error: `Invalid role '${normalizedRole}'. Allowed values: ${ALLOWED_ROLES.join(', ')}`
+          error: `Rol geçersiz. Seçenekler: ${ALLOWED_ROLES.join(', ')}`
         });
       }
 
@@ -129,7 +130,7 @@ class AdminController {
 
       return res.status(200).json({
         success: true,
-        message: `Role for ${updated.email} updated to '${normalizedRole}'`,
+        message: `${updated.name} artık ${roleLabel(normalizedRole).toLocaleLowerCase('tr')}.`,
         data: updated
       });
     } catch (err) {

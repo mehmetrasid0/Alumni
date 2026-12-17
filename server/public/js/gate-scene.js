@@ -441,9 +441,9 @@ export function createGateScene(canvas, options = {}) {
 
   function placeCamera() {
     const e = smoothstep(cur.p, 0, 0.8);
-    const startZ = portrait ? 46 : 41; const endZ = GLOBE_POS.z + (portrait ? 34 : 26);
+    const startZ = portrait ? 33 : 26; const endZ = GLOBE_POS.z + (portrait ? 34 : 26);
     const z = lerp(startZ, endZ, e);
-    const outside = smoothstep(z, 2, startZ * 0.8);
+    const outside = smoothstep(z, 2, startZ * 0.85);
     const past = 1 - smoothstep(z, -20, -7);
     camera.position.set(
       cur.mx * lerp(0.5, 3.4, outside) * (1 - past * 0.6),

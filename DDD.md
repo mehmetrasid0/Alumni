@@ -230,6 +230,7 @@ erDiagram
         TEXT bio "Professional Summary"
         JSONB skills "Structured Competencies"
         VARCHAR avatar_url "Profile Photo URL"
+        BOOLEAN open_to_questions "Accepts Questions From Students"
         TIMESTAMP updated_at "Modification timestamp"
     }
 
@@ -310,7 +311,7 @@ The `users` table manages authentication credentials, account lifecycle state, a
 | **`id`** | `UUID` | ❌ No | **PK** | `gen_random_uuid()` | Universally unique surrogate primary key. | Valid RFC 4122 UUID v4 |
 | **`email`** | `VARCHAR(255)` | ❌ No | **UK** | *None* | Alumnus login email address. Case-insensitive unique index. | Valid email syntax, normalized lowercase |
 | **`password_hash`**| `VARCHAR(255)` | ❌ No | - | *None* | Salted cryptographic password hash (bcrypt). | Non-empty string, min 60 chars |
-| **`role`** | `VARCHAR(50)` | ❌ No | - | `'alumni'` | Authorization role. Enforced by CHECK constraint. | In: `('alumni', 'admin', 'coordinator')` |
+| **`role`** | `VARCHAR(50)` | ❌ No | - | `'alumni'` | Authorization role. Enforced by CHECK constraint. | In: `('student', 'alumni', 'coordinator', 'admin')` (migration `005`) |
 | **`created_at`** | `TIMESTAMP WITH TIME ZONE` | ❌ No | - | `CURRENT_TIMESTAMP` | Account creation timestamp. | UTC timestamp |
 | **`updated_at`** | `TIMESTAMP WITH TIME ZONE` | ❌ No | - | `CURRENT_TIMESTAMP` | Last profile/account update timestamp. | UTC timestamp |
 
@@ -338,6 +339,7 @@ The `alumni_profiles` table stores detailed academic history, career progression
 | **`bio`** | `TEXT` | ⚠️ Yes | - | *None* | Freeform professional biography / summary. | Max 2000 chars |
 | **`skills`** | `JSONB` | ❌ No | - | `'[]'::jsonb` | Binary JSON array of technical/managerial skills. | Must be valid JSON array of strings |
 | **`avatar_url`** | `VARCHAR(500)` | ⚠️ Yes | - | *None* | Profile photo URL (Cloudinary upload or Google/GitHub OAuth avatar). Added by migration `004`. | Must begin with `https://` if provided |
+| **`open_to_questions`** | `BOOLEAN` | ❌ No | - | `FALSE` | Graduate agreed that students may write to them. Students see an e-mail address only when this is true. Added by migration `005`. | Always `FALSE` for `student` accounts |
 | **`updated_at`** | `TIMESTAMP WITH TIME ZONE` | ❌ No | - | `CURRENT_TIMESTAMP` | Last profile modification timestamp. | Auto-updated via trigger |
 
 ---
@@ -422,11 +424,27 @@ The `email_verifications` table stores single-use 6-digit OTP codes for signup a
 | **`expires_at`** | `TIMESTAMPTZ` | ❌ No | - | *None* | Code expiry (issue time + 10 minutes). | UTC timestamp |
 | **`created_at`** | `TIMESTAMPTZ` | ❌ No | - | `CURRENT_TIMESTAMP` | Code issue timestamp. | UTC timestamp |
 
+### 5.7 `academics` Table Dictionary
+
+The `academics` table holds the YBS department staff shown on `/academics` (migration `005`; `server/models/Academic.js`). It has no relation to `users`: staff members do not sign in. Source: [mis-iktisat.istanbul.edu.tr](https://mis-iktisat.istanbul.edu.tr/tr/akademikkadro), read on 2026-12-17.
+
+| Column Name | Physical Data Type | Nullable | Key | Default Value | Description & Constraints | Validation Rules |
+| :--- | :--- | :---: | :---: | :--- | :--- | :--- |
+| **`id`** | `SERIAL` | ❌ No | **PK** | auto | Surrogate key. | Positive integer |
+| **`full_name`** | `VARCHAR(150)` | ❌ No | **UK** | *None* | First and last name. | Non-empty |
+| **`title`** | `VARCHAR(60)` | ❌ No | - | *None* | Academic title, e.g. `Doç. Dr.` | Non-empty |
+| **`duty`** | `VARCHAR(120)` | ⚠️ Yes | - | *None* | Duty in the department, e.g. `Bölüm Başkanı`. | Max 120 chars |
+| **`profile_url`** | `VARCHAR(255)` | ⚠️ Yes | - | *None* | Official university profile page. | Must begin with `http://` or `https://` |
+| **`projects`** | `JSONB` | ❌ No | - | `'[]'::jsonb` | Array of `{name, support, period, role}`. | Must be a JSON array |
+| **`sort_order`** | `INTEGER` | ❌ No | - | `100` | Position in the list, low first. | Integer |
+| **`created_at`** | `TIMESTAMPTZ` | ❌ No | - | `CURRENT_TIMESTAMP` | Creation time. | UTC timestamp |
+| **`updated_at`** | `TIMESTAMPTZ` | ❌ No | - | `CURRENT_TIMESTAMP` | Last change. | Auto-updated via trigger |
+
 ---
 
 ## ⚙️ Physical Data Model (PDM) & PostgreSQL DDL
 
-> 💡 **Database Migrations:** In addition to the baseline initialization script ([`database/init.sql`](./database/init.sql)), incremental schema evolutions are version-controlled in [`database/migrations/`](./database/migrations/). The migrations [`002_create_job_postings_table.sql`](./database/migrations/002_create_job_postings_table.sql) and [`003_create_applications_table.sql`](./database/migrations/003_create_applications_table.sql) safely provision the `job_postings` and `applications` tables, constraints, triggers, and indexes without destroying existing live alumni records. [`004_add_avatar_url_and_email_verifications.sql`](./database/migrations/004_add_avatar_url_and_email_verifications.sql) adds `alumni_profiles.avatar_url` and the `email_verifications` OTP table, which the app previously created lazily at runtime (a fresh production database could not log in or register without them). Run via `npm run db:migrate` or [`./db-migrate.ps1`](./db-migrate.ps1).
+> 💡 **Database Migrations:** In addition to the baseline initialization script ([`database/init.sql`](./database/init.sql)), incremental schema evolutions are version-controlled in [`database/migrations/`](./database/migrations/). The migrations [`002_create_job_postings_table.sql`](./database/migrations/002_create_job_postings_table.sql) and [`003_create_applications_table.sql`](./database/migrations/003_create_applications_table.sql) safely provision the `job_postings` and `applications` tables, constraints, triggers, and indexes without destroying existing live alumni records. [`004_add_avatar_url_and_email_verifications.sql`](./database/migrations/004_add_avatar_url_and_email_verifications.sql) adds `alumni_profiles.avatar_url` and the `email_verifications` OTP table, which the app previously created lazily at runtime (a fresh production database could not log in or register without them). [`005_student_role_and_academics.sql`](./database/migrations/005_student_role_and_academics.sql) adds the `student` role, `alumni_profiles.open_to_questions` and the `academics` table with its rows. Run via `npm run db:migrate` or [`./db-migrate.ps1`](./db-migrate.ps1).
 
 ### 6.1 Complete PostgreSQL DDL Script
 
@@ -460,7 +478,7 @@ CREATE TABLE users (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     
     -- Table Constraints
-    CONSTRAINT chk_users_role CHECK (role IN ('alumni', 'admin', 'coordinator')),
+    CONSTRAINT chk_users_role CHECK (role IN ('student', 'alumni', 'coordinator', 'admin')),
     CONSTRAINT chk_users_email_format CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 );
 
@@ -487,6 +505,7 @@ CREATE TABLE alumni_profiles (
     bio TEXT,
     skills JSONB NOT NULL DEFAULT '[]'::jsonb,
     avatar_url VARCHAR(500),
+    open_to_questions BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     -- Foreign Key Constraint (1:1 with Cascade Delete)
@@ -499,6 +518,25 @@ CREATE TABLE alumni_profiles (
     CONSTRAINT chk_alumni_graduation_year CHECK (graduation_year BETWEEN 1950 AND 2100),
     CONSTRAINT chk_alumni_degree CHECK (degree IN ('Bachelor', 'Master', 'PhD', 'Associate')),
     CONSTRAINT chk_alumni_skills_array CHECK (jsonb_typeof(skills) = 'array')
+);
+
+-- ============================================================================
+-- TABLE: academics
+-- YBS department staff shown on /academics. Rows come from migration 005.
+-- ============================================================================
+CREATE TABLE academics (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    title VARCHAR(60) NOT NULL,
+    duty VARCHAR(120),
+    profile_url VARCHAR(255),
+    projects JSONB NOT NULL DEFAULT '[]'::jsonb,
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_academics_full_name UNIQUE (full_name),
+    CONSTRAINT chk_academics_projects_array CHECK (jsonb_typeof(projects) = 'array'),
+    CONSTRAINT chk_academics_profile_url CHECK (profile_url IS NULL OR profile_url ~* '^https?://')
 );
 
 -- ============================================================================
@@ -799,7 +837,7 @@ graph LR
 
 ## 🔐 Authorization, User Roles (RBAC) & Data Security
 
-The **Alumni Tracker** platform implements a **three-tier Role-Based Access Control (RBAC)** domain model anchored in `users.role` (`database/init.sql`, `001_create_initial_schema.js`) and projected across application models (`User.js`, `Announcement.js`, `UserFactory.js`, `UserSeeder.js`).
+The **Alumni Tracker** platform implements a **four-role Role-Based Access Control (RBAC)** domain model anchored in `users.role` (`database/init.sql`, `001_create_initial_schema.js`) and projected across application models (`User.js`, `Announcement.js`, `UserFactory.js`, `UserSeeder.js`).
 
 ### 8.1 System User Roles (`users.role`)
 
@@ -807,16 +845,17 @@ Database integrity is strictly guarded at the PostgreSQL layer via the `chk_user
 
 ```sql
 role VARCHAR(50) NOT NULL DEFAULT 'alumni',
-CONSTRAINT chk_users_role CHECK (role IN ('alumni', 'admin', 'coordinator'))
+CONSTRAINT chk_users_role CHECK (role IN ('student', 'alumni', 'coordinator', 'admin'))
 ```
 
 | Role (`users.role`) | Default | Intended Principal | Core Domain Authority | Reference Fixture / Usage |
 | :--- | :---: | :--- | :--- | :--- |
+| **`student`** | ❌ No | Current students of the faculty | Same application and directory rights as `alumni`. The profile is visible to signed-in members only. Sees the e-mail of a graduate only when `open_to_questions` is true. Can switch to `alumni` from the profile page after graduating. | `UserFactory.student()`, `UserSeeder` (`ogrenci@alumni.edu`) |
 | **`alumni`** | ✅ Yes | Verified University Graduates & Job Seekers | Read alumni directory & career board; manage own `alumni_profiles` record; submit, inspect, and withdraw own `applications`. | `UserFactory.alumni()`, `ApplicationSeeder` (`WHERE role = 'alumni'`) |
 | **`coordinator`** | ❌ No | YBS / Faculty Career Coordinators & Employer Liaisons | All `alumni` read privileges; create/update/close `job_postings`; review candidate `applications` and advance recruitment statuses; author departmental `announcements`. | `UserFactory.coordinator()` |
 | **`admin`** | ❌ No | Alumni Office & Platform Administrators | Full unrestricted CRUD across `users`, `alumni_profiles`, `announcements`, `job_postings`, and `applications`; role assignment (`users.role`); bulletin pinning/archiving; system health & `error.logs` audit. | `UserSeeder` (`admin@alumni.edu`), `Announcement.js` default author lookup |
 
-> **Field Separation Note (`User.js` DTO):** In `server/models/User.js`, the system authorization role stored in `users.role` is exposed explicitly as **`userRole`** (`'alumni' | 'coordinator' | 'admin'`), keeping it cleanly separated from the alumnus's professional employment title (`alumni_profiles.job_title`, mapped as `role` for directory display).
+> **Field Separation Note (`User.js` DTO):** In `server/models/User.js`, the system authorization role stored in `users.role` is exposed explicitly as **`userRole`** (`'student' | 'alumni' | 'coordinator' | 'admin'`), keeping it cleanly separated from the alumnus's professional employment title (`alumni_profiles.job_title`, mapped as `role` for directory display).
 
 ---
 
@@ -824,11 +863,13 @@ CONSTRAINT chk_users_role CHECK (role IN ('alumni', 'admin', 'coordinator'))
 
 Access rules combine **Role Permissions** with **Record Ownership** across all core domain entities:
 
-| Domain Resource / Endpoint | Anonymous / Guest | `alumni` | `coordinator` | `admin` | Ownership & Scoping Rule |
+| Domain Resource / Endpoint | Anonymous / Guest | `student` / `alumni` | `coordinator` | `admin` | Ownership & Scoping Rule |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Public Pages** (`/`, `/about`, `/404`) | Read | Read | Read | Read | Publicly accessible |
 | **`users` Account** (`/api/users`) | List Public Directory (`GET`) | Read Directory; Self Profile (`PUT`/`PATCH` Own) | Read Directory; Self Profile (`PUT`/`PATCH` Own) | Full CRUD + Role Change (`users.role`) + Delete | Password hashes (`password_hash`) are never returned in any response |
 | **`alumni_profiles`** (`1:1` with `users`) | Read Public Fields | Create / Edit **Own** (`profile.user_id = actor.id`) | Read All; Edit **Own** | Full CRUD (Any Profile) | Ownership matched via `alumni_profiles.user_id` |
+| **Student records** (`users.role = 'student'`) | ❌ Hidden (`404`) | Read | Read | Full CRUD | `canSeeUser` in `server/utils/privacy.js` |
+| **`academics`** (`/api/academics`) | Read | Read | Read | Full CRUD | Only `admin` writes (`academicRoutes.js`) |
 | **`announcements`** (`/api/announcements`) | Read `status = 'published'` | Read `status = 'published'` | Create / Edit **Own**; View Drafts | Full CRUD + Pin (`pinned = TRUE`) + Archive | Authorship tracked via `author_id REFERENCES users(id) ON DELETE RESTRICT` |
 | **`job_postings`** (`/api/jobs`) | List `active`; open `active` or `closed` | List `active`; open `active` or `closed` | Create / Update / Close (`PUT`, `PATCH`) | Full CRUD + Delete (`DELETE`) | Decoupled career catalog; deletions cascade to `applications` |
 | **`applications`** (`/api/applications`) | ❌ Denied | Submit (`POST`); Read/Withdraw (`GET`/`DELETE`) **Own** Only | Read Applications for Managed Jobs; Update `status` & `notes` | Full CRUD (All Applications) | Candidate scope: `applications.applicant_id = actor.id`; duplicate prevention via `uq_applications_job_applicant` |
@@ -867,20 +908,20 @@ flowchart TD
 To maintain exact fidelity between documentation and the runtime codebase:
 
 * **Currently Enforced in Codebase & Database:**
-  1. **PostgreSQL Role Invariant (`chk_users_role`):** Strictly rejects any `users.role` value outside `('alumni', 'admin', 'coordinator')` at insert/update time (`database/init.sql`, `001_create_initial_schema.js`).
+  1. **PostgreSQL Role Invariant (`chk_users_role`):** Strictly rejects any `users.role` value outside `('student', 'alumni', 'coordinator', 'admin')` at insert/update time (`database/init.sql`, `001_create_initial_schema.js`).
   2. **Role-Segmented Seeding & Factories:** `UserSeeder.js` provisions the core `'admin'` principal (`admin@alumni.edu`), `UserFactory.js` provides `.admin()`, `.coordinator()`, and `.alumni()` state builders, and `ApplicationSeeder.js` restricts candidate submissions to `WHERE role = 'alumni'`.
   3. **Author Attribution (`Announcement.js`):** Defaults newly authored bulletins to the `'admin'` user (`SELECT id FROM users WHERE role = 'admin' OR email = 'admin@alumni.edu'`) and protects author history via `ON DELETE RESTRICT`.
   4. **Credential Stripping (`User.js`):** `formatUser()` projects only non-sensitive profile attributes and `userRole`, completely omitting `users.password_hash`.
   5. **Nested Resource Isolation (`mergeParams: true`):** Sub-routers (`apiApplicationRoutes.js`) scope queries by `:userId` and `:jobId` (`GET /api/users/:userId/applications`, `GET /api/jobs/:jobId/applications`).
   6. **Authentication, Registration & Signed Cookie Sessions (`authSession.js`, `ApiUserController.js`, `userRoutes.js`):**
-     * **Registration Guard:** `POST /api/users/register` (`GET /register` / `register.html`) hashes passwords via PostgreSQL `pgcrypto` (`crypt($2, gen_salt('bf', 10))`), permits only `alumni` signups (staff roles are granted by an admin), explicitly rejects self-assigned `admin` registration with `HTTP 403`, and issues a session cookie on success.
+     * **Registration Guard:** `POST /api/users/register` (`GET /register` / `register.html`) hashes passwords via PostgreSQL `pgcrypto` (`crypt($2, gen_salt('bf', 10))`), permits only `student` and `alumni` signups (staff roles are granted by an admin), explicitly rejects self-assigned `admin` registration with `HTTP 403`, and issues a session cookie on success.
      * **Login & Credential Verification:** `POST /api/users/login` (`GET /login` / `login.html`) verifies credentials with `User.verifyCredentials()` (`u.password_hash = crypt($2, u.password_hash)`), returning `HTTP 401` on invalid credentials or issuing an HMAC-SHA256 signed `HttpOnly; SameSite=Lax` cookie (`alumni_session`) and Bearer `token` on success.
      * **Session Hydration & Logout:** `attachAuthSession` (`server/middleware/authSession.js`) verifies either the `alumni_session` cookie or an `Authorization: Bearer <token>` header on every request and hydrates `req.authUser` (`id`, `profileId`, `email`, `userRole`, `name`) for `GET /api/users/me` and the shared navbar client (`server/public/js/auth-nav.js`). `POST /api/users/logout` (JSON API) and `GET /logout` (clears cookie and redirects `302` to `/login?loggedOut=1`) terminate the active session.
   7. **RBAC & Ownership Auth Middleware (`server/middleware/authMiddleware.js`):**
      * **`requireAuth`:** Rejects unauthenticated API requests with `401 Unauthorized` JSON (logged via `res.locals.errorReason` into `server/logs/error.logs`) and redirects unauthenticated browser form/view navigations to `/login?redirect=<path>`.
      * **`requireRole(...roles)` / `requireAdmin` / `requireStaff`:** Enforces `users.role` permissions (`'admin'`, `'coordinator'`, `'alumni'`) across API and Web mutation endpoints (`403 Forbidden` when role is insufficient).
      * **`requireOwnership(resolver, options)`:** Enforces relational ownership matching (`resolveParamUserOwner`, `resolveAnnouncementOwner`, `resolveApplicationOwner`) with configurable role bypasses (`['admin']` or `['admin', 'coordinator']`), returning `404` when the target resource does not exist and `403 Forbidden` on cross-user access.
-     * **`preventRoleEscalation` & Controller Scoping:** Blocks non-admin callers from mutating `userRole` via profile updates (`PUT`/`PATCH /api/users/:id`), hides non-published announcement drafts from guests/`alumni`, and scopes `GET /api/applications` and `POST /api/applications` to `req.authUser.id` for `alumni` accounts.
+     * **`preventRoleEscalation` & Controller Scoping:** Blocks non-admin callers from mutating `userRole` via profile updates (the one exception is a member switching between `student` and `alumni`) (`PUT`/`PATCH /api/users/:id`), hides non-published announcement drafts from guests/`alumni`, and scopes `GET /api/applications` and `POST /api/applications` to `req.authUser.id` for `alumni` accounts.
 * **Optional Operational Hardening:**
   * `/api/health` returns only `status` and `timestamp` to visitors; machine details (CPU, memory, OS, runtime) are returned to administrators.
   * A password reset ends every session opened with the old password (`authSession.js`, `passwordMark`).
@@ -890,7 +931,7 @@ To maintain exact fidelity between documentation and the runtime codebase:
 ### 8.5 Data Security, Privacy & KVKK/GDPR Compliance
 
 1. **Credential Segregation:** Passwords are never stored in plaintext. They are hashed using **`bcrypt`** with a work factor of 10 (`saltRounds = 10` / `gen_salt('bf', 10)`) before storage in `users.password_hash`.
-2. **PII Protection & Public Scoping:** The `users` table and `alumni_profiles` table are physically decoupled. Directory queries (`GET /api/users`) never project `password_hash`. Guests do not receive `email`, `phone` or `student_id`; signed-in members also see `email`; only the owner and staff see `phone` and `student_id`, and administrative error logs omit sensitive request bodies.
+2. **PII Protection & Public Scoping:** The `users` table and `alumni_profiles` table are physically decoupled. Directory queries (`GET /api/users`) never project `password_hash`. Guests do not receive `email`, `phone` or `student_id`; signed-in graduates also see `email`, students see it only for graduates with `open_to_questions`; only the owner and staff see `phone` and `student_id`, and administrative error logs omit sensitive request bodies.
 3. **Candidate Privacy (`applications`):** Candidate cover letters, resume URLs (`resume_url`), are visible only to the applicant and staff; evaluation notes (`notes`) only to staff. CV files under `/uploads/resumes/` are served through `privateUploads.js`, never statically.
 4. **SQL Injection Immunity:** All database queries across models (`User.js`, `Announcement.js`, `JobPosting.js`, `Application.js`) execute parameterized SQL placeholders (`$1, $2, $3...` via `pg`), preventing SQL injection vectors.
 5. **Least-Privilege Database Role:** Production connections restrict the application pool to `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges on application tables, preventing DDL schema tampering (`DROP`, `ALTER`).
@@ -1007,7 +1048,7 @@ Direct routes expose top-level RESTful collections and web views without requiri
 | `/login` | `GET` | `userRoutes` (Static View) | Login & Active Session View | Serves `server/public/login.html` |
 | `/profile` (`/me`) | `GET` | `userRoutes` (`requireAuth`) | User-Specific Personal Workspace | Serves `server/public/profile.html` (self editor, own applications, matched jobs, author notices) |
 | `/logout` | `GET` | `userRoutes` + `clearSessionCookie` | Web Session Termination | Clears `alumni_session` cookie & `302` redirects to `/login?loggedOut=1` |
-| `/api/users/register` | `POST` | `ApiUserController.register` | Self-Service Registration (`alumni`/`coordinator`) | Checks duplicate email, hashes via `crypt($2, gen_salt('bf', 10))`, inserts `users` & `alumni_profiles`, issues `alumni_session` |
+| `/api/users/register` | `POST` | `ApiUserController.register` | Self-Service Registration (`student`/`alumni`) | Checks duplicate email, hashes via `crypt($2, gen_salt('bf', 10))`, inserts `users` & `alumni_profiles`, issues `alumni_session` |
 | `/api/users/login` | `POST` | `ApiUserController.login` | Authenticate Credentials | `SELECT u.*, p.* FROM users u LEFT JOIN alumni_profiles p ... WHERE LOWER(u.email) = LOWER($1) AND u.password_hash = crypt($2, u.password_hash)` |
 | `/api/users/logout` | `POST` | `ApiUserController.logout` | API Session Termination | Clears signed `HttpOnly` `alumni_session` cookie (`Max-Age=0`) |
 | `/api/users/me` | `GET` | `ApiUserController.me` | Current Authenticated Principal | Verifies `alumni_session` cookie (`req.authUser`) and returns `User.findById(req.authUser.userId)` |
@@ -1018,6 +1059,9 @@ Direct routes expose top-level RESTful collections and web views without requiri
 | `/api/admin/dates/:resource/:id` | `PATCH` | `AdminController.updateRecordDates` | Admin Date & Field Manipulation | Parameterized `UPDATE` on `created_at` / `deadline` / `applied_at` / `graduation_year` across core tables |
 | `/api/admin/logs` | `GET` | `AdminController.getErrorLogs` | Security & Error Audit Trail | Streams trailing entries from `server/logs/error.logs` |
 | `/api/users` | `GET` | `ApiUserController.getAll` | Global Alumni Directory | `SELECT p.*, u.email, u.role FROM alumni_profiles p JOIN users u ON p.user_id = u.id ORDER BY p.graduation_year DESC` |
+| `/academics` | `GET` | `academicRoutes` (Static View) | YBS Staff Page | Serves `server/public/academics.html` |
+| `/api/academics` | `GET`, `POST` | `academicRoutes` (`POST`: `requireAdmin`) | List / Add Staff | `SELECT * FROM academics ORDER BY sort_order, full_name` |
+| `/api/academics/:academicId` | `PATCH`, `DELETE` | `academicRoutes` (`requireAdmin`) | Edit / Remove Staff | Parameterized `UPDATE` / `DELETE` on `academics` |
 | `/api/users/:id` | `GET` | `ApiUserController.getById` | Single Alumnus Entity | `SELECT p.*, u.email FROM alumni_profiles p JOIN users u ON p.user_id = u.id WHERE p.id = $1 OR p.student_id = $1` |
 | `/api/users` | `POST` | `ApiUserController.create` | Register New Alumnus | `BEGIN; INSERT INTO users ...; INSERT INTO alumni_profiles ...; COMMIT;` |
 | `/api/users/:id` | `PUT` | `ApiUserController.update` | Full Profile Replacement | `UPDATE alumni_profiles SET full_name = $1 ... WHERE id = $N RETURNING *` |

@@ -15,11 +15,11 @@ A modern, containerized full-stack web application for tracking and managing uni
   - Dynamic results with real-time client-side search.
 - **🔐 Authentication, RBAC & Session Security**:
   - Signed `HttpOnly; SameSite=Lax` cookie (`alumni_session`, HMAC-SHA256) and `Authorization: Bearer <token>` authentication with PostgreSQL `pgcrypto` password verification.
-  - Three-tier Role-Based Access Control (`alumni`, `coordinator`, `admin`), ownership guards (`requireOwnership`), and self-registration privilege boundaries (`/register`, `/login`, `/logout`).
+  - Four-role access control (`student`, `alumni`, `coordinator`, `admin`), ownership guards (`requireOwnership`), and self-registration privilege boundaries (`/register`, `/login`, `/logout`).
 - **📊 Admin Control Panel & Date Manipulation (`/admin`)**:
-  - Live PostgreSQL overview KPIs, RBAC role assignment (`alumni` / `coordinator` / `admin`), full record & timestamp/deadline manipulation, and `server/logs/error.logs` security auditing.
+  - Live PostgreSQL overview KPIs, RBAC role assignment (`student` / `alumni` / `coordinator` / `admin`), full record & timestamp/deadline manipulation, and `server/logs/error.logs` security auditing.
 - **🧭 Dynamic Role Navigation & User-Specific Workspaces (`/profile`)**:
-  - Role-aware top navigation (`GET /api/users/navigation` + `auth-nav.js`) for `guest`, `alumni`, `coordinator`, and `admin`.
+  - Role-aware top navigation (`GET /api/users/navigation` + `auth-nav.js`) for `guest`, `student`, `alumni`, `coordinator`, and `admin`.
   - Protected personal workspace (`/profile`) featuring self-profile editing, own application management, skill-matched job recommendations, and founder/staff modules.
 - **📧 Transactional Mailing Service (`Mailtrap Email API`)**:
   - Zero-dependency Service Layer ([`server/services/mailService.js`](./server/services/mailService.js)) integrating **Mailtrap Sandbox & Live Sending REST APIs** (`Authorization: Bearer <MAILTRAP_API_TOKEN>`) with non-blocking welcome, application status, and RBAC role-change emails plus admin diagnostics (`/api/admin/mail/status`, `/api/admin/mail/test`).
@@ -339,7 +339,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **`POST /api/users/register/send-code`** (`ApiUserController`) | `sendVerificationCodeEmail(email, code, name)` | Prospective User | 6-digit single-use OTP (10 min TTL in `email_verifications`) required to complete signup. |
 | **`POST /api/users/forgot-password`** (`ApiUserController`) | `sendPasswordResetEmail(email, code, name)` | Any Registered User | 6-digit single-use password reset OTP (`password_reset` scope, 10 min TTL) + `/forgot-password` link. |
-| **`POST /api/users/register`** (`ApiUserController`) | `sendWelcomeEmail(user)` | Newly Registered User | Welcome email & assigned role confirmation (`alumni` / `coordinator`) after OTP verified. |
+| **`POST /api/users/register`** (`ApiUserController`) | `sendWelcomeEmail(user)` | Newly Registered User | Welcome email & assigned role confirmation (`student` / `alumni`) after OTP verified. |
 | **`PUT`/`PATCH /api/applications/:id`** (`ApiApplicationController`) | `sendApplicationStatusEmail(app)` | Applicant (`applicantEmail`) | Recruitment stage notification (`under_review`, `interview`, `accepted`, `rejected`) + notes. |
 | **`PATCH /api/admin/users/:id/role`** (`AdminController`) | `sendRoleChangeEmail(user, role)` | Target Account | RBAC role assignment/promotion audit notice. |
 | **`POST /api/admin/mail/test`** (`AdminController`) | `sendMail(...)` | Admin / Specified `to` | Admin-only live Mailtrap connectivity & delivery test. |
@@ -436,7 +436,7 @@ The **View** is responsible for presenting data to the user, capturing user inte
   * **`jobs.html` & `applications.html` (Career Board & Application Pipeline)**: Multi-mode job grid (`Remote`, `Hybrid`, `On-site`), role-aware apply/review actions, and candidate status workflows.
   * **`login.html` & `register.html` (Authentication Views)**: Public sign-in/sign-up UIs with demo quick-fill and `pgcrypto`/cookie session issuance.
   * **`profile.html` & `admin.html` (Protected Role Workspaces)**: Personal Hub (`/profile`) with self-editing, own application withdrawal, and skill-matched jobs; Admin Center (`/admin`) with RBAC role assignment, date/deadline manipulation, and `error.logs` auditing.
-  * **`js/auth-nav.js` (Dynamic Role Navigation Client)**: Queries `/api/users/navigation`, renders role-scoped menus (`guest`, `alumni`, `coordinator`, `admin`), dispatches `auth:ready`, and binds logout.
+  * **`js/auth-nav.js` (Dynamic Role Navigation Client)**: Queries `/api/users/navigation`, renders role-scoped menus (`guest`, `student`, `alumni`, `coordinator`, `admin`), dispatches `auth:ready`, and binds logout.
   * **Dedicated Server-Rendered HTML Views (`server/controllers/`)**:
     * `create()`: Dedicated HTML registration/authoring forms (`/users/create`, `/announcements/create`, `/jobs/create`).
     * `show()`: Owner/admin-aware profile & detail cards (`/users/:id`, `/announcements/:id`, `/jobs/:id`, `/applications/:id`).
@@ -533,7 +533,7 @@ The **Controller** layer serves as the intermediary orchestrator between incomin
 * **9. `AdminController` (`server/controllers/AdminController.js`) — Platform Governance & Date Audit**:
   * Restricted strictly to `admin` principals (`requireAuth + requireAdmin`):
     * `overview(req, res)`: `GET /api/admin/overview` $\rightarrow$ Live aggregate counts across `users`, `announcements`, `job_postings`, and `applications`.
-    * `updateUserRole(req, res)`: `PATCH /api/admin/users/:id/role` $\rightarrow$ Assigns `alumni`, `coordinator`, or `admin` in PostgreSQL.
+    * `updateUserRole(req, res)`: `PATCH /api/admin/users/:id/role` $\rightarrow$ Assigns `student`, `alumni`, `coordinator`, or `admin` in PostgreSQL.
     * `updateRecordDates(req, res)`: `PATCH /api/admin/dates/:resource/:id` $\rightarrow$ Updates timestamps/deadlines (`created_at`, `deadline`, `applied_at`, `graduation_year`) and workflow states across core tables.
     * `getErrorLogs(req, res)`: `GET /api/admin/logs` $\rightarrow$ Streams trailing audit entries from `server/logs/error.logs`.
 
@@ -686,7 +686,7 @@ alumni-tracker/
             ├── jobs.html                       # [View - Jobs] Career Board UI with role-aware posting & self-application modal
             ├── applications.html               # [View - Applications] Candidate Pipeline Ledger & status transitions
             ├── login.html                      # [View - Auth] Sign-in & active session card with quick-fill accounts
-            ├── register.html                   # [View - Auth] Self-service alumni/coordinator registration form
+            ├── register.html                   # [View - Auth] Self-service registration for students and graduates
             ├── profile.html                    # [View - Personal Workspace] Auth-protected hub (/profile): self edit, my apps & job matches
             ├── admin.html                      # [View - Admin Center] Admin-only panel (/admin): RBAC roles, dates & error log audit
             ├── 404.html                        # [View - Generic 404] Branded standalone 404 error page with diagnostic reason
@@ -852,7 +852,7 @@ Handles unhandled exceptions, database query failures, and constraint violations
 
 ## 🔐 Authentication, Authorization (RBAC) & Role-Specific Pages
 
-Alumni Tracker implements end-to-end authentication, three-tier Role-Based Access Control (`alumni`, `coordinator`, `admin`), ownership scoping, a dedicated Admin Panel (`/admin`), role-based dynamic navigation, and user-specific personal workspaces (`/profile`).
+Alumni Tracker implements end-to-end authentication, four-role access control (`student`, `alumni`, `coordinator`, `admin`), ownership scoping, a dedicated Admin Panel (`/admin`), role-based dynamic navigation, and user-specific personal workspaces (`/profile`).
 
 ```mermaid
 flowchart LR
@@ -868,7 +868,7 @@ flowchart LR
 * **Dual Transport Tokens:** `attachAuthSession` validates HMAC-SHA256 signed tokens (`SESSION_SECRET || JWT_SECRET`) supplied via either:
   * `alumni_session` cookie (`HttpOnly; Path=/; SameSite=Lax`, 24h TTL or 7d when `remember` is checked), or
   * `Authorization: Bearer <token>` header (returned in JSON by `POST /api/users/login` and `POST /api/users/register`).
-* **Self-Registration Policy:** `POST /api/users/register` (`GET /register`) creates `alumni` accounts only. Asking for `coordinator` or `admin` returns `HTTP 403`; an admin grants those roles from `/admin`. The role is read from the database on every request.
+* **Self-Registration Policy:** `POST /api/users/register` (`GET /register`) creates `student` or `alumni` accounts. A member can switch between the two from `/profile`. Asking for `coordinator` or `admin` returns `HTTP 403`; an admin grants those roles from `/admin`. The role is read from the database on every request.
 * **Rate Limits (`rateLimit.js`):** login 10, code checks 15 and code requests 5 per address and account in 15 minutes, and 20 codes per account in a day (`HTTP 429`).
 * **Password Change:** the session token carries a keyed mark of the stored password, so a password reset ends every older session.
 * **Drafts:** draft and archived job postings and announcements are returned to `coordinator` and `admin` only.
@@ -882,13 +882,15 @@ flowchart LR
 | **`requireRole(...roles)`** | Verifies `users.role` (`requireAdmin`, `requireStaff`) | `403 Forbidden` (logged via `res.locals.errorReason` to `server/logs/error.logs`) |
 | **`requireOwnership(resolver, opts)`** | Enforces owner identity (`resolveParamUserOwner`, `resolveAnnouncementOwner`, `resolveApplicationOwner`) with configurable role bypass (`['admin']`) | `404 Not Found` if target missing · `403 Forbidden` on cross-user access |
 | **`preventRoleEscalation`** | Blocks non-admin attempts to mutate `userRole` / `user_role` on `PUT`/`PATCH /api/users/:id` while preserving professional `jobTitle` edits | `403 Forbidden` |
-| **`getNavigationByRole(user)`** | Produces menu links scoped to `guest`, `alumni`, `coordinator`, or `admin` | Powers `GET /api/users/navigation` and [`auth-nav.js`](./server/public/js/auth-nav.js) |
+| **`getNavigationByRole(user)`** | Produces menu links scoped to `guest`, `student`, `alumni`, `coordinator`, or `admin` | Powers `GET /api/users/navigation` and [`auth-nav.js`](./server/public/js/auth-nav.js) |
 
 ### 3. Role Matrix & Public vs. User-Specific Pages
-| Page / Feature | Guest | `alumni` | `coordinator` | `admin` | Scope Notes |
+| Page / Feature | Guest | `student` / `alumni` | `coordinator` | `admin` | Scope Notes |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Public Pages** (`/`, `/users`, `/jobs`, `/announcements`, `/about`) | Read | Read | Read | Read | Draft announcements hidden from guests/`alumni`; `+ Yeni`, `Düzenle`, `Sil` controls dynamically hidden unless authorized |
 | **Single Profile View** (`/users/:id`) | Read Public | Edit Own | Edit Own | Edit + Delete Any | Own `Düzenle` & `/profile` shortcut shown only to owner/`admin`; `Kaydı Sil` shown only to `admin` |
+| **Academic Staff** (`/academics`) | Read | Read | Read | Read + Edit in `/admin` | Source: mis-iktisat.istanbul.edu.tr |
+| **Student Profiles** | Hidden | Read | Read | Read + Edit | Students see a graduate's e-mail only if the graduate allows questions |
 | **Personal Workspace** (`/profile`, `/me`) | Redirect `/login` | Own Profile, My Applications, Matched Jobs | + My Authored Bulletins | + Founder/Admin Audit & `/admin` Link | Protected by `requireAuth`; matches user's skills & department to active jobs |
 | **Application Ledger** (`/applications`) | Login Prompt (`401`) | Own Applications + Withdraw | Review All Candidates | Full Control | `alumni` can only read/withdraw own applications |
 | **Admin Control Center** (`/admin`) | Redirect `/login` | `403` | `403` | Full RBAC, Data & Date Manipulation + Error Logs | Protected by `requireAuth + requireAdmin` (`AdminController.js`) |
@@ -897,8 +899,9 @@ flowchart LR
 | Account Email | Password | System Role (`users.role`) | Notes |
 | :--- | :--- | :---: | :--- |
 | `mehmetrasid19@gmail.com` | `RasidAdmin2026!` | `admin` | Platform Administrator / Founder workspace |
-| `admin@alumni.edu` | `AdminPassword2026!` | `admin` | Seeded Institutional Alumni Office Admin |
+| `admin@alumni.edu` | `AdminPassword2026!` | `admin` | Örnek yönetici hesabı (Mezun Ofisi) |
 | `ahmet@alumni.edu` | `AlumniPass123!` | `alumni` | Seeded Alumni account (own applications & profile access) |
+| `ogrenci@alumni.edu` | `StudentPass123!` | `student` | Seeded test student (`npm run db:seed`) |
 
 ---
 
@@ -940,7 +943,7 @@ erDiagram
         VARCHAR(255) name "Full Name"
         VARCHAR(255) email UK "Unique Email Address"
         VARCHAR(255) password_hash "Bcrypt Hashed Password"
-        VARCHAR(50) role "alumni | admin (default: alumni)"
+        VARCHAR(50) role "student | alumni | coordinator | admin (default: alumni)"
         TIMESTAMP created_at "Account creation timestamp"
         TIMESTAMP updated_at "Account modification timestamp"
     }
@@ -1042,9 +1045,9 @@ To interactively explore, test, and view schemas for all API endpoints, use **Sw
 | `POST` | `/api/users/login` | Public | Verify credentials (`crypt`), issue `alumni_session` cookie & Bearer token |
 | `POST` | `/api/users/logout` | Public | Clear `alumni_session` cookie (`Max-Age=0`) |
 | `GET` | `/api/users/me` | Authenticated | Return current user DTO & role-scoped navigation menu |
-| `GET` | `/api/users/navigation` | Public (Session-Aware) | Return role-specific navbar links (`guest`, `alumni`, `coordinator`, `admin`) |
+| `GET` | `/api/users/navigation` | Public (Session-Aware) | Return role-specific navbar links (`guest`, `student`, `alumni`, `coordinator`, `admin`) |
 | `GET` | `/api/admin/overview` | `requireAuth + requireAdmin` | Real-time aggregate counts across users, announcements, jobs & applications |
-| `PATCH` | `/api/admin/users/:id/role` | `requireAuth + requireAdmin` | Assign `alumni`, `coordinator`, or `admin` role in PostgreSQL |
+| `PATCH` | `/api/admin/users/:id/role` | `requireAuth + requireAdmin` | Assign `student`, `alumni`, `coordinator`, or `admin` role in PostgreSQL |
 | `PATCH` | `/api/admin/dates/:resource/:id` | `requireAuth + requireAdmin` | Admin manipulation of timestamps/deadlines (`announcements`, `jobs`, `applications`, `users`) |
 | `GET` | `/api/admin/logs` | `requireAuth + requireAdmin` | Read latest 50 security & HTTP error entries from `server/logs/error.logs` |
 | `GET` | `/api/admin/mail/status` | `requireAuth + requireAdmin` | Inspect Mailtrap API provider mode (`sandbox`/`live`), endpoint, and configuration readiness |
@@ -1162,6 +1165,7 @@ To interactively explore, test, and view schemas for all API endpoints, use **Sw
 | `GET` | `/login` | Public | Login & active session view (`login.html`) |
 | `GET` | `/logout` | Public | Clears `alumni_session` cookie and redirects to `/login?loggedOut=1` |
 | `GET` | `/profile` (`/me`) | `requireAuth` | Personal user workspace (`profile.html`) |
+| `GET` | `/academics` | Public | YBS academic staff (`academics.html`); data from `/api/academics` |
 | `GET` | `/admin` | `requireAuth + requireAdmin` | Admin Control Center (`admin.html`) |
 | `GET` | `/jobs` | Career Board & Job Opportunities (`/jobs`) |
 | `GET` | `/announcements` | Announcement Management Interface (`announcements.html`) |

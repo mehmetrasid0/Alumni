@@ -198,15 +198,15 @@ class JobPostingModel {
   async create(jobData) {
     const title = String(jobData.title || '').trim();
     if (!title) {
-      throw new Error('Position title is required');
+      throw new Error('Pozisyon adını yaz.');
     }
     if (title.length > 120) {
-      throw new Error('Position title must not exceed 120 characters');
+      throw new Error('Pozisyon adı en fazla 120 karakter olabilir.');
     }
 
     const companyName = String(jobData.companyName || jobData.company_name || '').trim();
     if (!companyName) {
-      throw new Error('Company name is required');
+      throw new Error('Şirket adını yaz.');
     }
 
     const department = jobData.department ? String(jobData.department).trim() : null;
@@ -294,7 +294,7 @@ class JobPostingModel {
 
     const title = updateData.title !== undefined ? String(updateData.title).trim() : existing.title;
     if (title && title.length > 120) {
-      throw new Error('Position title must not exceed 120 characters');
+      throw new Error('Pozisyon adı en fazla 120 karakter olabilir.');
     }
 
     const companyName = (updateData.companyName || updateData.company_name) !== undefined

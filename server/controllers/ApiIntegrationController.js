@@ -231,7 +231,7 @@ class ApiIntegrationController {
   async getMapData(req, res) {
     try {
       const [users, jobs] = await Promise.all([
-        User.findAll({}),
+        User.findAll({ userRole: 'alumni' }),
         JobPosting.findAll({ status: 'active' })
       ]);
 

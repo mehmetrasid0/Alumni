@@ -48,6 +48,7 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
       }
     ],
     tags: [
+      { name: 'Academics', description: 'YBS academic staff' },
       { name: 'API Users', description: 'RESTful API User CRUD endpoints (/api/users)' },
       { name: 'Web Users', description: 'Web client user profile view and form actions (/users)' },
       { name: 'API Announcements', description: 'RESTful API Announcement CRUD endpoints (/api/announcements)' },
@@ -59,6 +60,22 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
     ],
     components: {
       schemas: {
+        Academic: {
+          type: 'object',
+          required: ['name', 'title'],
+          properties: {
+            id: { type: 'integer', readOnly: true, example: 1 },
+            name: { type: 'string', maxLength: 150, example: 'Rasim Özcan' },
+            title: { type: 'string', maxLength: 60, example: 'Prof. Dr.' },
+            duty: { type: 'string', nullable: true, example: 'Bölüm Başkanı' },
+            profileUrl: { type: 'string', format: 'uri', nullable: true },
+            sortOrder: { type: 'integer', example: 10 },
+            projects: {
+              type: 'array',
+              items: { type: 'object', properties: { name: { type: 'string' }, support: { type: 'string' }, period: { type: 'string' }, role: { type: 'string' } } }
+            }
+          }
+        },
         User: {
           type: 'object',
           required: ['name', 'email'],
@@ -98,6 +115,17 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
               type: 'string',
               description: 'Professional job title / role',
               example: 'Software Engineer'
+            },
+            userRole: {
+              type: 'string',
+              enum: ['student', 'alumni', 'coordinator', 'admin'],
+              description: 'System role. Records with the student role are returned to signed-in members only.',
+              example: 'alumni'
+            },
+            openToQuestions: {
+              type: 'boolean',
+              description: 'Graduate accepts e-mail from students. Not returned to guests.',
+              example: false
             },
             createdAt: {
               type: 'string',
@@ -400,6 +428,35 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
               content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
             }
           }
+        }
+      },
+      '/api/academics': {
+        get: {
+          tags: ['Academics'],
+          summary: 'List the YBS academic staff',
+          description: 'Public. Source: mis-iktisat.istanbul.edu.tr.',
+          responses: { '200': { description: 'Staff list', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, count: { type: 'integer' }, data: { type: 'array', items: { $ref: '#/components/schemas/Academic' } } } } } } } }
+        },
+        post: {
+          tags: ['Academics'],
+          summary: 'Add a staff member (admin only)',
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Academic' } } } },
+          responses: { '201': { description: 'Created' }, '400': { description: 'Invalid field' }, '401': { description: 'Not signed in' }, '403': { description: 'Not an admin' }, '409': { description: 'Name already exists' } }
+        }
+      },
+      '/api/academics/{id}': {
+        patch: {
+          tags: ['Academics'],
+          summary: 'Update a staff member (admin only)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Academic' } } } },
+          responses: { '200': { description: 'Updated' }, '400': { description: 'Invalid field' }, '403': { description: 'Not an admin' }, '404': { description: 'Not found' } }
+        },
+        delete: {
+          tags: ['Academics'],
+          summary: 'Delete a staff member (admin only)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          responses: { '200': { description: 'Deleted' }, '403': { description: 'Not an admin' }, '404': { description: 'Not found' } }
         }
       },
       '/api/users/{id}': {

@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 const nodemailer = require('nodemailer');
+const { roleLabel } = require('../utils/roles');
 
 const logsDir = path.join(__dirname, '..', 'logs');
 const mailLogPath = path.join(logsDir, 'mail.logs');
@@ -315,18 +316,17 @@ class MailtrapMailService {
   async sendWelcomeEmail(user) {
     if (!user || !user.email) return null;
     const name = user.name || user.fullName || 'Mezunumuz';
-    const role = user.userRole || 'alumni';
+    const role = roleLabel(user.userRole || 'alumni').toLocaleLowerCase('tr');
     return this.sendMail({
       to: user.email,
       toName: name,
       subject: 'Alumni Tracker — Hoş Geldiniz (İstanbul Üniversitesi YBS)',
-      text: `Merhaba ${name},\n\nİstanbul Üniversitesi İktisat Fakültesi YBS Alumni Tracker platformuna (${role} rolü ile) kaydınız tamamlandı.\n\nİyi çalışmalar,\nAlumni Tracker Ekibi`,
+      text: `Merhaba ${name},\n\nİstanbul Üniversitesi İktisat Fakültesi YBS Alumni Tracker platformunda ${role} hesabınız açıldı.\n\nİyi çalışmalar,\nAlumni Tracker Ekibi`,
       html: `
         <div style="font-family: Arial, sans-serif; color: #0A0A0A; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #DFDCD2; border-radius: 14px; background: #F1EFE6;">
           <h2 style="margin-top: 0; color: #2B2924;">Alumni Tracker — Hoş Geldiniz</h2>
           <p>Merhaba <strong>${name}</strong>,</p>
-          <p>İstanbul Üniversitesi İktisat Fakültesi — Yönetim Bilişim Sistemleri (YBS) Alumni Tracker platformuna <strong>${role}</strong> hesabıyla kaydınız başarıyla oluşturuldu.</p>
-          <p style="font-size: 13px; color: #6E6A61;">Bu bildirim Mailtrap API servisi üzerinden gönderilmiştir.</p>
+          <p>İstanbul Üniversitesi İktisat Fakültesi — Yönetim Bilişim Sistemleri (YBS) Alumni Tracker platformunda <strong>${role}</strong> hesabınız açıldı.</p>
         </div>
       `,
       category: 'Registration'
@@ -363,6 +363,7 @@ class MailtrapMailService {
    * Trigger: PATCH /api/admin/users/:id/role
    */
   async sendRoleChangeEmail(user, newRole) {
+    newRole = roleLabel(newRole);
     if (!user || !user.email) return null;
     const name = user.name || user.fullName || user.email;
     return this.sendMail({

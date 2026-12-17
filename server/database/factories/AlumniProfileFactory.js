@@ -13,14 +13,14 @@ const db = require('../../db');
 class AlumniProfileFactory extends Factory {
   definition() {
     const firstNames = [
-      'Ahmet', 'Mehmet', 'Elif', 'Zeynep', 'Mustafa', 'Emre', 'Ayse', 'Buse',
-      'Burak', 'Can', 'Cem', 'Deniz', 'Derya', 'Ece', 'Gokhan', 'Hande',
-      'Ipek', 'Kaan', 'Murat', 'Ozge', 'Selin', 'Tolga', 'Yagmur', 'Berk'
+      'Ahmet', 'Mehmet', 'Elif', 'Zeynep', 'Mustafa', 'Emre', 'Ayşe', 'Buse',
+      'Burak', 'Can', 'Cem', 'Deniz', 'Derya', 'Ece', 'Gökhan', 'Hande',
+      'İpek', 'Kaan', 'Murat', 'Özge', 'Selin', 'Tolga', 'Yağmur', 'Berk'
     ];
     const lastNames = [
-      'Yilmaz', 'Kaya', 'Demir', 'Celik', 'Sahin', 'Yildiz', 'Yildirim', 'Ozturk',
-      'Aydin', 'Ozdemir', 'Arslan', 'Dogan', 'Kilic', 'Aslan', 'Cetin', 'Kara',
-      'Koc', 'Kurt', 'Simsek', 'Polat', 'Ozkan', 'Acar', 'Erkmen', 'Guler'
+      'Yılmaz', 'Kaya', 'Demir', 'Çelik', 'Şahin', 'Yıldız', 'Yıldırım', 'Öztürk',
+      'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara',
+      'Koç', 'Kurt', 'Şimşek', 'Polat', 'Özkan', 'Acar', 'Erkmen', 'Güler'
     ];
     const departments = [
       'Information Systems (YBS)',
@@ -72,9 +72,9 @@ class AlumniProfileFactory extends Factory {
       job_title: role,
       city: city,
       country: country,
-      linkedin_url: `https://linkedin.com/in/${firstName.toLowerCase()}-${lastName.toLowerCase()}`,
+      linkedin_url: `https://linkedin.com/in/${Factory.slug(fullName)}`,
       phone: `+90 5${Factory.randomNumber(30, 59)} ${Factory.randomNumber(100, 999)} ${Factory.randomNumber(10, 99)} ${Factory.randomNumber(10, 99)}`,
-      bio: `${fullName} is a ${gradYear} graduate of ${dept} at Istanbul University, currently advancing engineering and product operations at ${company}.`,
+      bio: `${gradYear} mezunuyum, ${company} bünyesinde çalışıyorum.`,
       skills: skills,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()

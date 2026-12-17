@@ -11,110 +11,114 @@
 const Factory = require('./Factory');
 const db = require('../../db');
 
-class JobPostingFactory extends Factory {
-  definition() {
-    const roles = [
-      {
-        title: 'Senior Cloud & Distributed Systems Engineer',
-        company: 'Google',
-        department: 'Computer Engineering',
-        location: 'Istanbul, Turkey',
-        type: 'Full-time',
-        mode: 'Hybrid',
-        level: 'Senior',
-        salary: '₺140,000 - ₺180,000 / month',
-        multiplier: 5.50,
-        duration: '3-4 hafta',
-        skills: ['Go', 'Kubernetes', 'Distributed Systems', 'Cloud Architecture', 'Docker', 'gRPC'],
-        domain: 'google.com'
-      },
-      {
-        title: 'Product Operations Manager — Enterprise Cloud SaaS',
-        company: 'Microsoft',
-        department: 'Electrical & Electronics',
-        location: 'Dublin, Ireland',
-        type: 'Full-time',
-        mode: 'Remote',
-        level: 'Mid-Level',
-        salary: '€85,000 - €105,000 / year',
-        multiplier: 4.25,
-        duration: '1 ay',
-        skills: ['Product Strategy', 'Agile', 'Scrum', 'Cloud Solutions', 'User Research', 'Data Analytics'],
-        domain: 'microsoft.com'
-      },
-      {
-        title: 'Logistics Data Analyst & Operations Researcher',
-        company: 'Amazon',
-        department: 'Industrial Engineering',
-        location: 'Berlin, Germany',
-        type: 'Full-time',
-        mode: 'On-site',
-        level: 'Mid-Level',
-        salary: '€65,000 - €80,000 / year',
-        multiplier: 3.50,
-        duration: '3 hafta',
-        skills: ['SQL', 'Python', 'Tableau', 'Data Pipelines', 'Power BI', 'Operations Research'],
-        domain: 'amazon.com'
-      },
-      {
-        title: 'Senior Frontend Design Systems Engineer',
-        company: 'Meta',
-        department: 'Computer Engineering',
-        location: 'London, United Kingdom',
-        type: 'Full-time',
-        mode: 'Hybrid',
-        level: 'Senior',
-        salary: '£90,000 - £115,000 / year',
-        multiplier: 4.75,
-        duration: '2-3 hafta',
-        skills: ['React', 'TypeScript', 'Next.js', 'Web Performance', 'GraphQL', 'TailwindCSS'],
-        domain: 'meta.com'
-      },
-      {
-        title: 'Junior Full-Stack Web Developer (IU Technopark)',
-        company: 'Istanbul University Technopark',
-        department: 'Information Systems (YBS)',
-        location: 'Istanbul, Turkey',
-        type: 'Full-time',
-        mode: 'Hybrid',
-        level: 'Entry-Level',
-        salary: '₺45,000 - ₺60,000 / month',
-        multiplier: 2.25,
-        duration: '2 hafta',
-        skills: ['Node.js', 'Express', 'PostgreSQL', 'JavaScript', 'REST APIs', 'Docker'],
-        domain: 'istanbul.edu.tr'
-      },
-      {
-        title: 'Mobile Application Engineer (iOS / SwiftUI)',
-        company: 'Apple',
-        department: 'Software Engineering',
-        location: 'Cupertino, United States',
-        type: 'Full-time',
-        mode: 'On-site',
-        level: 'Senior',
-        salary: '$150,000 - $185,000 / year',
-        multiplier: 6.00,
-        duration: '4 hafta',
-        skills: ['Swift', 'SwiftUI', 'Combine', 'iOS SDK', 'CoreData', 'CI/CD'],
-        domain: 'apple.com'
-      },
-      {
-        title: 'Business Intelligence & Data Visualization Intern',
-        company: 'Trendyol Group',
-        department: 'Information Systems (YBS)',
-        location: 'Istanbul, Turkey',
-        type: 'Internship',
-        mode: 'Hybrid',
-        level: 'Internship',
-        salary: '₺25,000 - ₺32,000 / month',
-        multiplier: 1.25,
-        duration: '10 gün',
-        skills: ['SQL', 'Python', 'Power BI', 'Excel Modeling', 'E-commerce Analytics'],
-        domain: 'trendyol.com'
-      }
-    ];
+const ROLES = [
+  {
+    title: 'Kıdemli Bulut Sistemleri Mühendisi',
+    company: 'Google',
+    department: 'Computer Engineering',
+    location: 'Istanbul, Turkey',
+    type: 'Full-time',
+    mode: 'Hybrid',
+    level: 'Senior',
+    salary: '₺140,000 - ₺180,000 / ay',
+    multiplier: 5.50,
+    duration: '3-4 hafta',
+    skills: ['Go', 'Kubernetes', 'Distributed Systems', 'Cloud Architecture', 'Docker', 'gRPC'],
+    domain: 'google.com'
+  },
+  {
+    title: 'Ürün Operasyonları Yöneticisi',
+    company: 'Microsoft',
+    department: 'Electrical & Electronics',
+    location: 'Dublin, Ireland',
+    type: 'Full-time',
+    mode: 'Remote',
+    level: 'Mid-Level',
+    salary: '€85,000 - €105,000 / yıl',
+    multiplier: 4.25,
+    duration: '1 ay',
+    skills: ['Product Strategy', 'Agile', 'Scrum', 'Cloud Solutions', 'User Research', 'Data Analytics'],
+    domain: 'microsoft.com'
+  },
+  {
+    title: 'Lojistik Veri Analisti',
+    company: 'Amazon',
+    department: 'Industrial Engineering',
+    location: 'Berlin, Germany',
+    type: 'Full-time',
+    mode: 'On-site',
+    level: 'Mid-Level',
+    salary: '€65,000 - €80,000 / yıl',
+    multiplier: 3.50,
+    duration: '3 hafta',
+    skills: ['SQL', 'Python', 'Tableau', 'Data Pipelines', 'Power BI', 'Operations Research'],
+    domain: 'amazon.com'
+  },
+  {
+    title: 'Kıdemli Arayüz Geliştirici',
+    company: 'Meta',
+    department: 'Computer Engineering',
+    location: 'London, United Kingdom',
+    type: 'Full-time',
+    mode: 'Hybrid',
+    level: 'Senior',
+    salary: '£90,000 - £115,000 / yıl',
+    multiplier: 4.75,
+    duration: '2-3 hafta',
+    skills: ['React', 'TypeScript', 'Next.js', 'Web Performance', 'GraphQL', 'TailwindCSS'],
+    domain: 'meta.com'
+  },
+  {
+    title: 'Web Geliştirici (yeni mezun)',
+    company: 'Avcılar Teknokent girişimi',
+    department: 'Information Systems (YBS)',
+    location: 'Istanbul, Turkey',
+    type: 'Full-time',
+    mode: 'Hybrid',
+    level: 'Entry-Level',
+    salary: '₺45,000 - ₺60,000 / ay',
+    multiplier: 2.25,
+    duration: '2 hafta',
+    skills: ['Node.js', 'Express', 'PostgreSQL', 'JavaScript', 'REST APIs', 'Docker'],
+    domain: 'istanbul.edu.tr'
+  },
+  {
+    title: 'iOS Geliştirici',
+    company: 'Apple',
+    department: 'Software Engineering',
+    location: 'Cupertino, United States',
+    type: 'Full-time',
+    mode: 'On-site',
+    level: 'Senior',
+    salary: '$150,000 - $185,000 / yıl',
+    multiplier: 6.00,
+    duration: '4 hafta',
+    skills: ['Swift', 'SwiftUI', 'Combine', 'iOS SDK', 'CoreData', 'CI/CD'],
+    domain: 'apple.com'
+  },
+  {
+    title: 'İş Zekâsı Stajyeri',
+    company: 'Trendyol Group',
+    department: 'Information Systems (YBS)',
+    location: 'Istanbul, Turkey',
+    type: 'Internship',
+    mode: 'Hybrid',
+    level: 'Internship',
+    salary: '₺25,000 - ₺32,000 / ay',
+    multiplier: 1.25,
+    duration: '10 gün',
+    skills: ['SQL', 'Python', 'Power BI', 'Excel Modeling', 'E-commerce Analytics'],
+    domain: 'trendyol.com'
+  }
+];
 
-    const pick = Factory.randomElement(roles);
+class JobPostingFactory extends Factory {
+  titles() {
+    return ROLES.map((role) => role.title);
+  }
+
+  definition(title) {
+    const pick = ROLES.find((role) => role.title === title) || Factory.randomElement(ROLES);
     const deadline = new Date();
     deadline.setDate(deadline.getDate() + Math.floor(Math.random() * 60) + 15);
 
@@ -129,10 +133,10 @@ class JobPostingFactory extends Factory {
       salary_range: pick.salary,
       min_wage_multiplier: pick.multiplier || 2.50,
       process_duration: pick.duration || '2-3 hafta',
-      description: `We are seeking an exceptional professional to join ${pick.company} as ${pick.title}. In this role, you will collaborate with cross-functional teams to architect, deploy, and scale high-impact solutions serving millions of global users.`,
-      requirements: `Required Qualifications: Degree in ${pick.department} or equivalent practical experience. Demonstrated proficiency with ${pick.skills.slice(0, 3).join(', ')}. Strong problem-solving aptitude, communication skills, and commitment to software engineering best practices.`,
+      description: `${pick.company} ekibinde ${pick.title} olarak çalışacaksın. Ürün, tasarım ve mühendislik ekipleriyle birlikte, her gün kullanılan bir ürünü geliştireceksin.`,
+      requirements: `İlgili bir bölümden mezuniyet ya da benzer bir deneyim. ${pick.skills.slice(0, 3).join(', ')} bilgisi.`,
       skills: pick.skills,
-      application_url: `https://careers.${pick.domain}/jobs/${pick.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      application_url: `https://careers.${pick.domain}/jobs/${Factory.slug(pick.title)}`,
       contact_email: `careers@${pick.domain}`,
       deadline: deadline.toISOString().split('T')[0],
       status: 'active',

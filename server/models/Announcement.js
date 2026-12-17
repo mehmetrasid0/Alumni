@@ -179,13 +179,13 @@ class AnnouncementModel {
 
     // Validation
     if (!title || String(title).trim().length < 3) {
-      const err = new Error('Announcement title must be at least 3 characters long');
+      const err = new Error('Başlık en az 3 karakter olmalı.');
       err.statusCode = 400;
       throw err;
     }
 
     if (!content || String(content).trim().length < 10) {
-      const err = new Error('Announcement content must be at least 10 characters long');
+      const err = new Error('Duyuru metni en az 10 karakter olmalı.');
       err.statusCode = 400;
       throw err;
     }
@@ -246,7 +246,7 @@ class AnnouncementModel {
 
     const existing = await this.findById(numericId);
     if (!existing) {
-      const err = new Error(`Announcement with ID ${numericId} not found`);
+      const err = new Error('Bu duyuru bulunamadı.');
       err.statusCode = 404;
       throw err;
     }
@@ -266,12 +266,12 @@ class AnnouncementModel {
     // In PUT mode, check minimum length
     if (!isPartial) {
       if (!title || title.length < 3) {
-        const err = new Error('Title must be at least 3 characters long');
+        const err = new Error('Başlık en az 3 karakter olmalı.');
         err.statusCode = 400;
         throw err;
       }
       if (!content || content.length < 10) {
-        const err = new Error('Content must be at least 10 characters long');
+        const err = new Error('Duyuru metni en az 10 karakter olmalı.');
         err.statusCode = 400;
         throw err;
       }
@@ -314,7 +314,7 @@ class AnnouncementModel {
 
     const existing = await this.findById(numericId);
     if (!existing) {
-      const err = new Error(`Announcement with ID ${numericId} not found`);
+      const err = new Error('Bu duyuru bulunamadı.');
       err.statusCode = 404;
       throw err;
     }

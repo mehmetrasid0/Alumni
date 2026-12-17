@@ -22,7 +22,7 @@ description: A warm, community-first university alumni platform modeled after Cl
   - **MIS Sky Blue (`#5EC2E6` / Accessible `#0284C7`):** Interactive focus states, technology/department tags, and primary directory accents.
   - **MIS Forest Green (`#0B7A3B`):** Active status dots, employment outcomes, and positive badges.
   - **MIS Ink Black (`#0A0A0A`):** Crisp outlines, button bottom-borders (`3px solid #0A0A0A`), and high-contrast typography.
-- **Real Portraits — Zero Initial Squares:** Every alumnus card displays a **real portrait photograph** (`server/public/img/avatars/avatar-*.jpg`) inside a **Clubhouse Squircle** (`border-radius: 38%`) — eliminating generic colored initial boxes.
+- **One Person, One Face:** A person's own photo, if they uploaded one, inside a **Clubhouse Squircle** (`border-radius: 38%`). Without a photo, `js/face.js` draws their initials on one of 7 colors and 6 arch patterns derived from the name. Never show a stock portrait in place of a real member: two people must not share a face.
 
 ---
 

@@ -6,12 +6,14 @@ services:
       - "5000:5000"
     volumes:
       - ./server:/app
+      - ./database:/database:ro
       - /app/node_modules
     environment:
       - PORT=5000
       - NODE_ENV=development
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/alumni_db?schema=public
       - JWT_SECRET=alumni_jwt_super_secret_key_2026
+    command: sh -c "(npm ls --omit=optional >/dev/null 2>&1 || npm install --no-audit --no-fund) && node database/migrate.js && npm run dev"
     depends_on:
       db:
         condition: service_healthy

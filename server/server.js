@@ -14,6 +14,7 @@ const serverErrorGuardian = require('./middleware/serverErrorGuardian');
 
 // Import Routes
 const userRoutes = require('./routes/userRoutes');
+const academicRoutes = require('./routes/academicRoutes');
 const apiUserRoutes = require('./routes/apiUserRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
 const apiAnnouncementRoutes = require('./routes/apiAnnouncementRoutes');
@@ -34,6 +35,7 @@ const app = express();
 // Behind the Caddy reverse proxy in production: trust its X-Forwarded-* headers
 // so req.secure / req.protocol reflect the visitor's HTTPS connection.
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 5000;
 
 // Send www.<domain> to the canonical host: cookies (session, OAuth state) are host-only,
@@ -45,6 +47,8 @@ app.use((req, res, next) => {
     return res.redirect(308, canonicalBase.origin + req.originalUrl);
   }
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 });
 
@@ -90,6 +94,7 @@ app.use('/api/jobs', apiJobRoutes);
 app.use('/api/applications', apiApplicationRoutes);
 app.use('/api/integrations', apiIntegrationRoutes);
 app.use('/api/exports', exportRoutes);
+app.use('/', academicRoutes);
 app.use('/', userRoutes);
 app.use('/', announcementRoutes);
 app.use('/', jobRoutes);

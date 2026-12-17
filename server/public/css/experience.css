@@ -62,7 +62,11 @@
 .detail-actions form { margin: 0; }
 .detail-form { display: grid; gap: 8px; max-width: 640px; }
 .detail-form label { font-weight: 600; margin-top: 12px; }
-.detail-form input, .detail-form textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #8A857A; border-radius: 12px; background: #fff; font: inherit; }
+.detail-form input, .detail-form textarea, .detail-form select { width: 100%; padding: 12px 14px; border: 1.5px solid #8A857A; border-radius: 12px; background: #fff; font: inherit; }
+.detail-form select { height: 50px; }
+.detail-form small { color: var(--muted); font-size: 14px; }
+.detail-form .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.detail-form .check input { width: 20px; height: 20px; accent-color: var(--mis-green); }
 .detail-form button { justify-self: start; margin-top: 14px; }
 .detail-form [role=alert] { color: #B91C1C; font-weight: 600; }
 .btn-danger { padding: 11px 22px; border-radius: 9999px; border: 1.5px solid #B91C1C; border-bottom-width: 3px; background: #fff; color: #B91C1C; font: 700 14.5px 'Inter', sans-serif; cursor: pointer; }

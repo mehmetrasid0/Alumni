@@ -30,7 +30,7 @@ router.get('/auth/google', (req, res) => {
   if (!status.configured) {
     return res.redirect('/login?oauthError=google_not_configured');
   }
-  const state = oauthService.issueStateCookie(res);
+  const state = oauthService.issueStateCookie(res, req.query.as);
   const url = oauthService.getGoogleAuthorizeUrl(state);
   return res.redirect(url);
 });
@@ -46,10 +46,10 @@ router.get('/auth/google/callback', async (req, res) => {
     }
 
     const profile = await oauthService.exchangeGoogleCode(String(code));
-    const { user } = await oauthService.findOrCreateUser(profile);
+    const { user, created } = await oauthService.findOrCreateUser(profile, oauthService.roleFromState(state));
     await issueSessionCookie(res, user, true);
 
-    return res.redirect(user.userRole === 'admin' ? '/admin' : '/profile');
+    return res.redirect(user.userRole === 'admin' ? '/admin' : created ? '/profile?yeni=1' : '/profile');
   } catch (err) {
     console.error('[OAuth Google Callback Error]:', err.message);
     return res.redirect(`/login?oauthError=${encodeURIComponent(err.message || 'google_failed')}`);
@@ -62,7 +62,7 @@ router.get('/auth/github', (req, res) => {
   if (!status.configured) {
     return res.redirect('/login?oauthError=github_not_configured');
   }
-  const state = oauthService.issueStateCookie(res);
+  const state = oauthService.issueStateCookie(res, req.query.as);
   const url = oauthService.getGitHubAuthorizeUrl(state);
   return res.redirect(url);
 });
@@ -78,10 +78,10 @@ router.get('/auth/github/callback', async (req, res) => {
     }
 
     const profile = await oauthService.exchangeGitHubCode(String(code));
-    const { user } = await oauthService.findOrCreateUser(profile);
+    const { user, created } = await oauthService.findOrCreateUser(profile, oauthService.roleFromState(state));
     await issueSessionCookie(res, user, true);
 
-    return res.redirect(user.userRole === 'admin' ? '/admin' : '/profile');
+    return res.redirect(user.userRole === 'admin' ? '/admin' : created ? '/profile?yeni=1' : '/profile');
   } catch (err) {
     console.error('[OAuth GitHub Callback Error]:', err.message);
     return res.redirect(`/login?oauthError=${encodeURIComponent(err.message || 'github_failed')}`);

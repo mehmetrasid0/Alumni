@@ -38,9 +38,9 @@ class ApplicationSeeder {
 
     // 2. Insert Core Anchor Applications
     const corePairs = [
-      { jobIndex: 0, userIndex: 0, status: 'shortlisted', notes: 'Top candidate recommendation.' },
-      { jobIndex: 1, userIndex: 1, status: 'under_review', notes: 'Reviewing portfolio sample code.' },
-      { jobIndex: 2, userIndex: 2, status: 'submitted', notes: 'Initial submission received.' }
+      { jobIndex: 0, userIndex: 0, status: 'shortlisted', notes: 'Öne çıkan aday.' },
+      { jobIndex: 1, userIndex: 1, status: 'under_review', notes: 'Portfolyosu inceleniyor.' },
+      { jobIndex: 2, userIndex: 2, status: 'submitted', notes: 'Başvuru alındı.' }
     ];
 
     for (const pair of corePairs) {
@@ -56,7 +56,7 @@ class ApplicationSeeder {
           targetJob.id,
           targetUser.id,
           `https://storage.alumni.edu/resumes/${targetUser.email.split('@')[0]}-cv.pdf`,
-          `I am thrilled to submit my candidacy for ${targetJob.title} at ${targetJob.company_name}. My background at Istanbul University prepared me well for this technical challenge.`,
+          `Merhaba, ${targetJob.company_name} bünyesindeki ${targetJob.title} pozisyonu için başvuruyorum.`,
           pair.status,
           pair.notes
         ]);

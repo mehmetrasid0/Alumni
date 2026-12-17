@@ -3,64 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Alumni Tracker — OpenStreetMap Nominatim API ile Etkileşimli Mezun ve Kariyer Haritası">
-  <title>Mezun &amp; Kariyer Haritası | Alumni Tracker — İÜ İktisat &amp; YBS</title>
+  <meta name="description" content="İstanbul Üniversitesi İktisat Fakültesi ve YBS mezunlarının yaşadığı şehirler ve açık ilanlar.">
+  <title>Harita | Alumni Tracker</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <style>
-    .map-hero {
-      background: var(--espresso);
-      color: var(--paper);
-      padding: 36px 0 32px;
-      border-bottom: 1.5px solid var(--ink);
-    }
-
-    .map-hero-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
-    .map-hero h1 {
-      font-size: 30px;
-      font-weight: 800;
-      color: #FFFFFF;
-      margin: 6px 0;
-    }
-
-    .map-hero p {
-      font-size: 14px;
-      color: rgba(241, 239, 230, 0.78);
-      max-width: 640px;
-    }
-
-    .map-kpi-strip {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .map-kpi {
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 14px;
-      padding: 10px 16px;
-      min-width: 130px;
-    }
-
-    .map-kpi-val {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--mis-yellow);
-    }
-
-    .map-kpi-lbl {
-      font-size: 11.5px;
-      color: rgba(241,239,230,0.75);
-    }
-
     .map-main {
       padding: 28px 0 72px;
     }
@@ -149,7 +97,7 @@
 <body>
 
   <!-- ==================== Unified Top Navigation ==================== -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
     <div class="container">
       <a href="/" class="navbar-brand">
         <div class="mis-2x2-mark" aria-hidden="true">
@@ -159,9 +107,7 @@
         <span>AlumniTracker</span>
       </a>
 
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/">Ana Sayfa</a></li>
-      </ul>
+      <ul class="nav-links" id="navLinks"></ul>
 
       <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
         <span></span><span></span><span></span>
@@ -169,64 +115,89 @@
     </div>
   </nav>
 
-  <!-- ==================== Espresso Map Hero ==================== -->
-  <header class="map-hero">
+  <main>
+  <header class="gate-head">
     <div class="container">
-      <div class="map-hero-row">
-        <div>
-          <h1>Mezun ve Kariyer Haritası</h1>
-          <p>İstanbul Üniversitesi İktisat Fakültesi YBS mezunlarının çalıştığı şehirler ve aktif kariyer ilanlarının coğrafi dağılımı.</p>
-        </div>
-        <div class="map-kpi-strip">
-          <div class="map-kpi">
-            <div class="map-kpi-val tabular-nums" id="kpiAlumni">—</div>
-            <div class="map-kpi-lbl">Haritalanan Mezun</div>
-          </div>
-          <div class="map-kpi">
-            <div class="map-kpi-val tabular-nums" id="kpiCities">—</div>
-            <div class="map-kpi-lbl">Mezun Şehri</div>
-          </div>
-          <div class="map-kpi">
-            <div class="map-kpi-val tabular-nums" id="kpiJobs">—</div>
-            <div class="map-kpi-lbl">Konumlu İlan</div>
-          </div>
+      <div class="gate-head-copy">
+        <h1>Kapıdan çıkanlar nereye gitti?</h1>
+        <p>Mezunların yaşadığı şehirler ve bugün açık ilanlar.</p>
+        <div class="figures">
+          <div><b id="kpiAlumni">0</b> mezun</div>
+          <div><b id="kpiCities">0</b> şehir</div>
+          <div><b id="kpiJobs">0</b> ilan</div>
         </div>
       </div>
+      <figure><img src="/img/campus/beyazit-tower.jpg" alt="Beyazıt Kulesi"></figure>
     </div>
   </header>
 
   <!-- ==================== Map Workspace ==================== -->
-  <main class="map-main">
+  <div class="map-main">
     <div class="container">
       <div class="map-toolbar">
         <div class="filter-pills">
-          <button type="button" class="map-pill active" onclick="setLayer('all', this)">Tümü</button>
-          <button type="button" class="map-pill" onclick="setLayer('alumni', this)">Yalnızca Mezunlar</button>
-          <button type="button" class="map-pill" onclick="setLayer('jobs', this)">Yalnızca İş İlanları</button>
+          <button type="button" class="map-pill active" onclick="setLayer('all', this)">Hepsi</button>
+          <button type="button" class="map-pill" onclick="setLayer('alumni', this)">Mezunlar</button>
+          <button type="button" class="map-pill" onclick="setLayer('jobs', this)">İlanlar</button>
         </div>
         <form class="geo-search-form" onsubmit="searchCityOnMap(event)">
           <input class="geo-input" id="geoQuery" type="text" aria-label="Haritada şehir ara" placeholder="Şehir ara, ör. Berlin">
-          <button type="submit" class="btn-ch-yellow" style="padding:8px 18px; font-size:13px;">Konuma Git</button>
+          <button type="submit" class="btn-ch-yellow" style="padding:8px 18px; font-size:13px;">Göster</button>
         </form>
       </div>
 
       <div id="alumniMap"></div>
 
       <div class="legend-bar">
-        <span><span class="dot" style="background:#0B7A3B;"></span>Mezun Kümesi (Şehir Bazlı)</span>
-        <span><span class="dot" style="background:#0284C7;"></span>Aktif İş İlanları</span>
-        <span style="margin-left:auto; font-size:12px; color:var(--muted);" id="geoStatus"></span>
+        <span><span class="dot" style="background:#0B7A3B;"></span>Mezunlar</span>
+        <span><span class="dot" style="background:#0284C7;"></span>Açık ilanlar</span>
+        <span style="margin-left:auto; font-size:12px; color:var(--muted);" id="geoStatus" role="status"></span>
       </div>
     </div>
+  </div>
   </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div class="mis-2x2-mark" aria-hidden="true">
+              <span class="c-blue">M</span><span class="c-green">2</span>
+              <span class="c-yellow">I</span><span class="c-black">S</span>
+            </div>
+            <h4 style="margin: 0;">AlumniTracker</h4>
+          </div>
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
+          <a href="/announcements">Duyurular</a>
+        </div>
+        <div class="footer-col">
+          <h4>Üniversite</h4>
+          <a href="/about">Site hakkında</a>
+          <a href="/#campusGallery">Kampüs fotoğrafları</a>
+        </div>
+        <div class="footer-col">
+          <h4>Geliştirici</h4>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
+      </div>
+    </div>
+  </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    const mobileToggle = document.getElementById('mobileToggle');
-    const navLinks = document.getElementById('navLinks');
-    if (mobileToggle && navLinks) {
-      mobileToggle.addEventListener('click', () => navLinks.classList.toggle('active'));
-    }
 
     const map = L.map('alumniMap').setView([41.0082, 28.9784], 5);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -269,7 +240,7 @@
 
         (json.alumniPoints || []).forEach(p => {
           const membersHtml = p.members.slice(0, 6).map(m =>
-            `<div style="margin-top:4px; font-size:12px;"><strong>${escapeHtml(m.name)}</strong> — ${escapeHtml(m.role || 'Mezun')} (${escapeHtml(m.company || 'İÜ')})</div>`
+            `<div style="margin-top:4px; font-size:12px;"><strong>${escapeHtml(m.name)}</strong><br>${escapeHtml([m.role, m.company].filter(Boolean).join(', ') || 'Mezun')}</div>`
           ).join('');
           const more = p.members.length > 6 ? `<div style="margin-top:4px; font-size:11px; color:#6E6A61;">+${p.members.length - 6} mezun daha</div>` : '';
 
@@ -280,13 +251,13 @@
             weight: 1.5,
             fillOpacity: 0.85
           })
-            .bindPopup(`<div style="min-width:200px;"><strong>${escapeHtml(p.label)}</strong> (${p.count} Mezun)${membersHtml}${more}</div>`)
+            .bindPopup(`<div style="min-width:200px;"><strong>${escapeHtml(p.label)}</strong> (${p.count} mezun)${membersHtml}${more}</div>`)
             .addTo(alumniLayer);
         });
 
         (json.jobPoints || []).forEach(p => {
           const jobsHtml = p.jobs.slice(0, 5).map(j =>
-            `<div style="margin-top:4px; font-size:12px;"><a href="/jobs/${j.id}" style="color:#0284C7; font-weight:700;">${escapeHtml(j.title)}</a> — ${escapeHtml(j.companyName)}</div>`
+            `<div style="margin-top:4px; font-size:12px;"><a href="/jobs/${j.id}" style="color:#0284C7; font-weight:700;">${escapeHtml(j.title)}</a><br>${escapeHtml(j.companyName)}</div>`
           ).join('');
 
           L.circleMarker([p.lat + 0.08, p.lon + 0.08], {
@@ -296,11 +267,11 @@
             weight: 1.5,
             fillOpacity: 0.85
           })
-            .bindPopup(`<div style="min-width:200px;"><strong>${escapeHtml(p.label)}</strong> (${p.count} Aktif İlan)${jobsHtml}</div>`)
+            .bindPopup(`<div style="min-width:200px;"><strong>${escapeHtml(p.label)}</strong> (${p.count} açık ilan)${jobsHtml}</div>`)
             .addTo(jobsLayer);
         });
       } catch (err) {
-        document.getElementById('geoStatus').textContent = 'Harita verileri yüklenemedi: ' + err.message;
+        document.getElementById('geoStatus').textContent = 'Harita bilgileri yüklenemedi. Sayfayı yenileyip tekrar dene.';
       }
     }
 
@@ -309,7 +280,7 @@
       const q = document.getElementById('geoQuery').value.trim();
       if (!q) return;
       const status = document.getElementById('geoStatus');
-      status.textContent = `Aranıyor: "${q}"...`;
+      status.textContent = 'Aranıyor';
       try {
         const res = await fetch(`/api/integrations/geocode?q=${encodeURIComponent(q)}`);
         const json = await res.json();
@@ -321,7 +292,7 @@
         if (searchMarker) map.removeLayer(searchMarker);
         searchMarker = L.marker([lat, lon]).addTo(map).bindPopup(`<strong>${escapeHtml(displayName)}</strong>`).openPopup();
         map.setView([lat, lon], 10);
-        status.textContent = `Bulundu: ${displayName} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+        status.textContent = displayName;
       } catch (err) {
         status.textContent = 'Arama şu an çalışmıyor, biraz sonra tekrar dene.';
       }
@@ -329,6 +300,7 @@
 
     document.addEventListener('DOMContentLoaded', loadMapData);
   </script>
+  <script src="/js/face.js"></script>
   <script src="/js/auth-nav.js"></script>
 </body>
 </html>

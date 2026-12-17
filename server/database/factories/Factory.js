@@ -94,6 +94,11 @@ class Factory {
   // Lightweight Randomization Helpers (Zero External Dependency)
   // ==========================================================================
 
+  /** "Kıdemli Arayüz Geliştirici" -> "kidemli-arayuz-gelistirici" */
+  static slug(text) {
+    return text.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
   static randomElement(array) {
     if (!array || array.length === 0) return null;
     return array[Math.floor(Math.random() * array.length)];

@@ -20,12 +20,27 @@
  */
 
 const path = require('path');
-const { escapeHtml, escapeRecord } = require('../utils/html');
+const { escapeRecord } = require('../utils/html');
 const Announcement = require('../models/Announcement');
 const { canSeeAnnouncement } = require('../utils/privacy');
-const { detailPage, facts } = require('../utils/detailPage');
+const { detailPage, formPage, notePage, facts } = require('../utils/detailPage');
 
 const CATEGORY_LABELS = { General: 'Genel', Event: 'Etkinlik', Career: 'Kariyer', Academic: 'Akademik', Networking: 'Tanışma' };
+
+const BACK_TO_LIST = { href: '/announcements', text: 'Duyurulara dön' };
+
+const announcementForm = (page) => formPage({
+  ...page,
+  fields: [
+    ['title', 'Başlık', { attrs: 'required minlength="3" maxlength="200" placeholder="YBS mezunlar buluşması"' }],
+    ['content', 'Duyuru', { type: 'area', attrs: 'required minlength="10"' }],
+    ['category', 'Konu', { options: Object.entries(CATEGORY_LABELS) }],
+    ['priority', 'Öncelik', { options: [['low', 'Düşük'], ['medium', 'Normal'], ['high', 'Yüksek'], ['urgent', 'Acil']] }],
+    ['status', 'Durum', { options: [['published', 'Yayında'], ['draft', 'Taslak'], ['archived', 'Arşiv']] }],
+    ['targetAudience', 'Kimler için', { attrs: 'maxlength="150" placeholder="Bütün mezunlar"' }],
+    ['pinned', 'Listenin başına sabitle', { type: 'check' }]
+  ]
+});
 
 class AnnouncementController {
   /**
@@ -41,98 +56,9 @@ class AnnouncementController {
    * [CRUD: CREATE FORM] Renders the HTML form view to author a new announcement.
    */
   create(req, res) {
-    res.status(200).send(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Create Announcement — Alumni Tracker</title>
-        <link rel="stylesheet" href="/css/style.css">
-      </head>
-      <body style="background: #F8FAFC; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; padding: 40px 20px; color: #1E293B;">
-        <div style="max-width: 680px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 36px; box-shadow: 0 10px 30px rgba(10, 22, 40, 0.08); border: 1px solid #E2E8F0;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-            <a href="/announcements" style="color: #0A1628; text-decoration: none; font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px;">
-              ← Back to Management
-            </a>
-            <span style="background: #F1F5F9; color: #475569; padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">Istanbul University YBS</span>
-          </div>
-
-          <h1 style="color: #0A1628; font-size: 1.8rem; margin-bottom: 8px;">📢 Author New Announcement</h1>
-          <p style="color: #64748B; font-size: 0.95rem; margin-bottom: 28px;">Publish an official campus notice, career opportunity, or alumni event.</p>
-
-          <form action="/announcements" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Title <span style="color:#DC2626;">*</span></label>
-              <input type="text" name="title" required placeholder="e.g. Annual Alumni Gala & Reunion 2026" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box;">
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Category</label>
-                <select name="category" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                  <option value="General">General</option>
-                  <option value="Event">Event</option>
-                  <option value="Career">Career</option>
-                  <option value="Academic">Academic</option>
-                  <option value="Networking">Networking</option>
-                </select>
-              </div>
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Priority Level</label>
-                <select name="priority" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                  <option value="low">Low</option>
-                  <option value="medium" selected>Medium</option>
-                  <option value="high">High</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Publication Status</label>
-                <select name="status" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                  <option value="published" selected>Published</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Target Audience</label>
-                <input type="text" name="targetAudience" placeholder="e.g. All Alumni, YBS Students" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box;">
-              </div>
-            </div>
-
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Author / Issuing Body</label>
-              <input type="text" name="author" placeholder="Istanbul University Alumni Office" value="Istanbul University Alumni Office" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box;">
-            </div>
-
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Announcement Content <span style="color:#DC2626;">*</span></label>
-              <textarea name="content" required rows="5" placeholder="Provide full details of the notice..." style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; font-family: inherit;"></textarea>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="pinned" name="pinned" value="true" style="width: auto;">
-              <label for="pinned" style="font-size: 0.9rem; font-weight: 600; color: #334155; cursor: pointer;">Pin announcement to top of listings</label>
-            </div>
-
-            <div style="display: flex; gap: 12px; margin-top: 12px;">
-              <button type="submit" style="flex: 1; background: #0A1628; color: #FFFFFF; border: none; padding: 14px; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer;">
-                Publish Announcement
-              </button>
-              <a href="/announcements" style="background: #F1F5F9; color: #475569; text-decoration: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center;">
-                Cancel
-              </a>
-            </div>
-          </form>
-        </div>
-      </body>
-      </html>
-    `);
+    return res.status(200).send(announcementForm({
+      title: 'Duyuru yaz', action: '/announcements', back: BACK_TO_LIST, submit: 'Duyuruyu kaydet', values: { priority: 'medium', status: 'published' }
+    }));
   }
 
   /**
@@ -141,29 +67,12 @@ class AnnouncementController {
    */
   async store(req, res) {
     try {
-      await Announcement.create(req.body);
+      await Announcement.create({ ...req.body, authorId: req.authUser.id });
       return res.redirect(302, '/announcements');
     } catch (err) {
-      return res.status(err.statusCode || 400).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <title>Announcement Creation Error</title>
-          <link rel="stylesheet" href="/css/style.css">
-        </head>
-        <body style="background: #F8FAFC; font-family: 'Inter', sans-serif; padding: 60px 20px; text-align: center;">
-          <div style="max-width: 500px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #E2E8F0; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
-            <div style="font-size: 3rem; margin-bottom: 16px;">⚠️</div>
-            <h2 style="color: #DC2626; margin-bottom: 8px;">Creation Failed</h2>
-            <p style="color: #64748B; margin-bottom: 24px;">${escapeHtml(err.message)}</p>
-            <a href="/announcements/create" style="background: #0A1628; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; display: inline-block;">
-              Return to Form
-            </a>
-          </div>
-        </body>
-        </html>
-      `);
+      return res.status(err.statusCode || 400).send(announcementForm({
+        title: 'Duyuru yaz', action: '/announcements', back: BACK_TO_LIST, submit: 'Duyuruyu kaydet', values: req.body, error: err.message
+      }));
     }
   }
 
@@ -173,7 +82,7 @@ class AnnouncementController {
    */
   async show(req, res) {
     const item = escapeRecord(await Announcement.findById(req.params.id));
-    const back = { href: '/announcements', text: 'Duyurulara dön' };
+    const back = BACK_TO_LIST;
 
     if (!canSeeAnnouncement(item, req.authUser)) {
       return res.status(404).send(detailPage({
@@ -212,117 +121,12 @@ class AnnouncementController {
    * [CRUD: EDIT FORM] Form view to update an existing announcement.
    */
   async edit(req, res) {
-    const item = escapeRecord(await Announcement.findById(req.params.id));
+    const item = await Announcement.findById(req.params.id);
+    if (!item) return res.status(404).send(notePage('Duyuru bulunamadı', 'Duyuru kaldırılmış ya da bağlantı yanlış olabilir.', BACK_TO_LIST));
 
-    if (!item) {
-      return res.status(404).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <title>Announcement Not Found</title>
-        </head>
-        <body style="font-family: sans-serif; text-align: center; padding: 60px;">
-          <h2>Announcement Not Found</h2>
-          <p>Target ID #${escapeHtml(req.params.id)} does not exist.</p>
-          <a href="/announcements">Return to Management</a>
-        </body>
-        </html>
-      `);
-    }
-
-    res.status(200).send(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Edit Announcement #${item.id} — Alumni Tracker</title>
-        <link rel="stylesheet" href="/css/style.css">
-      </head>
-      <body style="background: #F8FAFC; font-family: 'Inter', sans-serif; padding: 40px 20px; color: #1E293B;">
-        <div style="max-width: 680px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 36px; box-shadow: 0 10px 30px rgba(10, 22, 40, 0.08); border: 1px solid #E2E8F0;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-            <a href="/announcements/${item.id}" style="color: #0A1628; text-decoration: none; font-weight: 600; font-size: 0.95rem;">
-              ← Back to Details
-            </a>
-            <span style="background: #EFF6FF; color: #2563EB; padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">Announcement ID #${item.id}</span>
-          </div>
-
-          <h1 style="color: #0A1628; font-size: 1.8rem; margin-bottom: 8px;">✏️ Edit Announcement</h1>
-          <p style="color: #64748B; font-size: 0.95rem; margin-bottom: 28px;">Modify notice attributes, audience, and priority classification.</p>
-
-          <form action="/announcements/${item.id}/update" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Title <span style="color:#DC2626;">*</span></label>
-              <input type="text" name="title" required value="${item.title.replace(/"/g, '&quot;')}" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box;">
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Category</label>
-                <select name="category" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                  <option value="General" ${item.category === 'General' ? 'selected' : ''}>General</option>
-                  <option value="Event" ${item.category === 'Event' ? 'selected' : ''}>Event</option>
-                  <option value="Career" ${item.category === 'Career' ? 'selected' : ''}>Career</option>
-                  <option value="Academic" ${item.category === 'Academic' ? 'selected' : ''}>Academic</option>
-                  <option value="Networking" ${item.category === 'Networking' ? 'selected' : ''}>Networking</option>
-                </select>
-              </div>
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Priority Level</label>
-                <select name="priority" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                  <option value="low" ${item.priority === 'low' ? 'selected' : ''}>Low</option>
-                  <option value="medium" ${item.priority === 'medium' ? 'selected' : ''}>Medium</option>
-                  <option value="high" ${item.priority === 'high' ? 'selected' : ''}>High</option>
-                  <option value="urgent" ${item.priority === 'urgent' ? 'selected' : ''}>Urgent</option>
-                </select>
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Publication Status</label>
-                <select name="status" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                  <option value="published" ${item.status === 'published' ? 'selected' : ''}>Published</option>
-                  <option value="draft" ${item.status === 'draft' ? 'selected' : ''}>Draft</option>
-                  <option value="archived" ${item.status === 'archived' ? 'selected' : ''}>Archived</option>
-                </select>
-              </div>
-              <div>
-                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Target Audience</label>
-                <input type="text" name="targetAudience" value="${(item.targetAudience || '').replace(/"/g, '&quot;')}" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box;">
-              </div>
-            </div>
-
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Author / Issuing Body</label>
-              <input type="text" name="author" value="${(item.author || '').replace(/"/g, '&quot;')}" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box;">
-            </div>
-
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Announcement Content <span style="color:#DC2626;">*</span></label>
-              <textarea name="content" required rows="5" style="width: 100%; padding: 11px 14px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; font-family: inherit;">${item.content.replace(/</g, '&lt;')}</textarea>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <input type="checkbox" id="pinned" name="pinned" value="true" ${item.pinned ? 'checked' : ''} style="width: auto;">
-              <label for="pinned" style="font-size: 0.9rem; font-weight: 600; color: #334155; cursor: pointer;">Pin announcement to top of listings</label>
-            </div>
-
-            <div style="display: flex; gap: 12px; margin-top: 12px;">
-              <button type="submit" style="flex: 1; background: #2563EB; color: #FFFFFF; border: none; padding: 14px; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer;">
-                Save Changes
-              </button>
-              <a href="/announcements/${item.id}" style="background: #F1F5F9; color: #475569; text-decoration: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center;">
-                Cancel
-              </a>
-            </div>
-          </form>
-        </div>
-      </body>
-      </html>
-    `);
+    return res.status(200).send(announcementForm({
+      title: 'Duyuruyu düzenle', action: `/announcements/${item.id}/update`, back: { href: `/announcements/${item.id}`, text: 'Duyuruya dön' }, submit: 'Değişiklikleri kaydet', values: item
+    }));
   }
 
   /**
@@ -331,23 +135,14 @@ class AnnouncementController {
    */
   async update(req, res) {
     try {
-      await Announcement.update(req.params.id, req.body, false);
+      // İşaretsiz kutu formda hiç gönderilmez, bu yüzden "sabitleme" burada açıkça kapatılır.
+      await Announcement.update(req.params.id, { ...req.body, pinned: Boolean(req.body.pinned) }, false);
       return res.redirect(302, `/announcements/${req.params.id}`);
     } catch (err) {
-      return res.status(err.statusCode || 400).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <title>Update Error</title>
-        </head>
-        <body style="font-family: sans-serif; text-align: center; padding: 60px;">
-          <h2 style="color: #DC2626;">Update Failed</h2>
-          <p>${escapeHtml(err.message)}</p>
-          <a href="/announcements/${encodeURIComponent(req.params.id)}/edit">Return to Edit Form</a>
-        </body>
-        </html>
-      `);
+      const id = encodeURIComponent(req.params.id);
+      return res.status(err.statusCode || 400).send(announcementForm({
+        title: 'Duyuruyu düzenle', action: `/announcements/${id}/update`, back: { href: `/announcements/${id}`, text: 'Duyuruya dön' }, submit: 'Değişiklikleri kaydet', values: req.body, error: err.message
+      }));
     }
   }
 
@@ -360,20 +155,7 @@ class AnnouncementController {
       await Announcement.delete(req.params.id);
       return res.redirect(302, '/announcements');
     } catch (err) {
-      return res.status(err.statusCode || 404).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <title>Deletion Error</title>
-        </head>
-        <body style="font-family: sans-serif; text-align: center; padding: 60px;">
-          <h2 style="color: #DC2626;">Deletion Failed</h2>
-          <p>${escapeHtml(err.message)}</p>
-          <a href="/announcements">Return to Management</a>
-        </body>
-        </html>
-      `);
+      return res.status(err.statusCode || 404).send(notePage('Duyuru silinemedi', err.message, BACK_TO_LIST));
     }
   }
 }

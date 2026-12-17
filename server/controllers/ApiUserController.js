@@ -12,7 +12,8 @@ const { issueSessionCookie, clearSessionCookie } = require('../middleware/authSe
 const { getNavigationByRole } = require('../middleware/authMiddleware');
 const mailService = require('../services/mailService');
 const verificationService = require('../services/verificationService');
-const { publicUser } = require('../utils/privacy');
+const { canSeeUser, publicUser } = require('../utils/privacy');
+const { isMemberRole, normalizeRole } = require('../utils/roles');
 
 class ApiUserController {
   /**
@@ -22,7 +23,10 @@ class ApiUserController {
    */
   async getAll(req, res) {
     try {
-      const users = await User.findAll(req.query, { searchEmail: Boolean(req.authUser) });
+      const users = await User.findAll(req.query, {
+        searchEmail: Boolean(req.authUser) && req.authUser.userRole !== 'student',
+        includeStudents: Boolean(req.authUser)
+      });
       return res.status(200).json({
         success: true,
         count: users.length,
@@ -44,7 +48,7 @@ class ApiUserController {
     try {
       const user = await User.findById(req.params.id);
 
-      if (!user) {
+      if (!canSeeUser(user, req.authUser)) {
         return res.status(404).json({
           success: false,
           error: `User with ID ${req.params.id} not found`
@@ -72,7 +76,7 @@ class ApiUserController {
       const body = req.body || {};
       const email = body.email ? String(body.email).trim().toLowerCase() : '';
       const name = body.name ? String(body.name).trim() : '';
-      const requestedRole = (body.userRole || body.user_role || 'alumni').toString().trim().toLowerCase();
+      const requestedRole = normalizeRole(body.userRole || body.user_role || 'alumni');
 
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({
@@ -81,10 +85,10 @@ class ApiUserController {
         });
       }
 
-      if (requestedRole !== 'alumni') {
+      if (!isMemberRole(requestedRole)) {
         return res.status(403).json({
           success: false,
-          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Lütfen mezun hesabı açın.'
+          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Öğrenci ya da mezun hesabı açabilirsin.'
         });
       }
 
@@ -135,11 +139,11 @@ class ApiUserController {
         });
       }
 
-      const requestedRole = (body.userRole || body.user_role || 'alumni').toString().trim().toLowerCase();
-      if (requestedRole !== 'alumni') {
+      const requestedRole = normalizeRole(body.userRole || body.user_role || 'alumni');
+      if (!isMemberRole(requestedRole)) {
         return res.status(403).json({
           success: false,
-          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Lütfen mezun hesabı açın.'
+          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Öğrenci ya da mezun hesabı açabilirsin.'
         });
       }
 

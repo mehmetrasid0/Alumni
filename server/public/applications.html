@@ -707,7 +707,7 @@
 <body>
 
   <!-- Top Navigation -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
     <div class="container">
       <a href="/" class="navbar-brand">
         <div class="mis-2x2-mark" aria-hidden="true">
@@ -716,15 +716,7 @@
         </div>
         <span>AlumniTracker</span>
       </a>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/">Ana Sayfa</a></li>
-        <li><a href="/users">Mezunlar</a></li>
-        <li><a href="/jobs">Kariyer</a></li>
-        <li><a href="/applications" class="active">Başvurular</a></li>
-        <li><a href="/announcements">Duyurular</a></li>
-        <li><a href="/about">Hakkında</a></li>
-        <li><a href="/api/swagger" target="_blank" class="nav-cta">Swagger API</a></li>
-      </ul>
+      <ul class="nav-links" id="navLinks"></ul>
       <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
         <span></span><span></span><span></span>
       </button>
@@ -962,13 +954,48 @@
 
   <!-- Toast Alert -->
   <div class="toast" id="toastAlert">
-    <span id="toastIcon">✅</span>
+    <span id="toastIcon" hidden></span>
     <span id="toastMsg"></span>
   </div>
 
   <!-- Footer -->
-  <footer>
-    Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div class="mis-2x2-mark" aria-hidden="true">
+              <span class="c-blue">M</span><span class="c-green">2</span>
+              <span class="c-yellow">I</span><span class="c-black">S</span>
+            </div>
+            <h4 style="margin: 0;">AlumniTracker</h4>
+          </div>
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
+          <a href="/announcements">Duyurular</a>
+        </div>
+        <div class="footer-col">
+          <h4>Üniversite</h4>
+          <a href="/about">Site hakkında</a>
+          <a href="/#campusGallery">Kampüs fotoğrafları</a>
+        </div>
+        <div class="footer-col">
+          <h4>Geliştirici</h4>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
+      </div>
+    </div>
   </footer>
 
   <!-- Client JavaScript -->
@@ -1282,13 +1309,13 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeReviewModal();
-          showToast('Değerlendirme kaydedildi.', '✅');
+          showToast('Değerlendirme kaydedildi.');
           fetchApplications();
         } else {
-          showToast(json.message || json.error || 'Kaydedilemedi.', '⚠️');
+          showToast(json.message || json.error || 'Kaydedilemedi.');
         }
       } catch (err) {
-        showToast('Sunucuya ulaşılamadı.', '❌');
+        showToast('Sunucuya ulaşılamadı.');
       }
     }
 
@@ -1307,10 +1334,10 @@
           showToast('Başvuru silindi.', 'ℹ️');
           fetchApplications();
         } else {
-          showToast(json.message || json.error || 'Başvuru silinemedi.', '⚠️');
+          showToast(json.message || json.error || 'Başvuru silinemedi.');
         }
       } catch (err) {
-        showToast('Sunucuya ulaşılamadı.', '❌');
+        showToast('Sunucuya ulaşılamadı.');
       }
     }
 
@@ -1342,20 +1369,19 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeSubmitModal();
-          showToast('Başvuru gönderildi.', '✅');
+          showToast('Başvuru gönderildi.');
           fetchApplications();
         } else {
-          showToast(json.message || json.error || 'Başvuru gönderilemedi.', '⚠️');
+          showToast(json.message || json.error || 'Başvuru gönderilemedi.');
         }
       } catch (err) {
-        showToast(err.message || 'Sunucuya ulaşılamadı.', '❌');
+        showToast(err.message || 'Sunucuya ulaşılamadı.');
       }
     }
 
-    function showToast(msg, icon = '✅') {
+    function showToast(msg) {
       const toast = document.getElementById('toastAlert');
       document.getElementById('toastMsg').innerText = msg;
-      document.getElementById('toastIcon').innerText = icon;
       toast.classList.add('show');
       setTimeout(() => {
         toast.classList.remove('show');
@@ -1372,13 +1398,9 @@
         .replace(/'/g, '&#39;');
     }
 
-    const mobileToggle = document.getElementById('mobileToggle');
-    const navLinks = document.getElementById('navLinks');
-    if (mobileToggle && navLinks) {
-      mobileToggle.addEventListener('click', () => navLinks.classList.toggle('active'));
-    }
   </script>
   <script src="/js/cv-upload.js"></script>
+  <script src="/js/face.js"></script>
   <script src="/js/auth-nav.js"></script>
   <script src="/js/dialogs.js"></script>
 </body>

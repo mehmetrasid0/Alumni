@@ -4,25 +4,13 @@
  */
 const root = document.documentElement;
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const { esc, tr, face, workLine, row: personRow } = window.People;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 let sceneChoice = null;
 try { sceneChoice = localStorage.getItem('scene'); } catch { /* depolama kapalı */ }
 /** Cihaz ayarı geçerlidir, ziyaretçi bu sayfada tersini seçmediyse. */
 const calm = { get matches() { return sceneChoice === 'off' || (reduced.matches && sceneChoice !== 'on'); } };
 root.classList.toggle('calm', calm.matches);
-
-/* ---------- Veritabanındaki İngilizce yer ve bölüm adlarının Türkçesi ---------- */
-const TR = {
-  istanbul: 'İstanbul', izmir: 'İzmir', london: 'Londra', dublin: 'Dublin', berlin: 'Berlin', munich: 'Münih', paris: 'Paris',
-  'new york': 'New York', cologne: 'Köln', vienna: 'Viyana', zurich: 'Zürih', brussels: 'Brüksel', copenhagen: 'Kopenhag',
-  'information systems (ybs)': 'Yönetim Bilişim Sistemleri', 'management information systems': 'Yönetim Bilişim Sistemleri',
-  'computer engineering': 'Bilgisayar Mühendisliği', 'software engineering': 'Yazılım Mühendisliği',
-  'industrial engineering': 'Endüstri Mühendisliği', 'electrical & electronics': 'Elektrik Elektronik',
-  'business administration': 'İşletme', economics: 'İktisat'
-};
-const fold = (s) => String(s ?? '').replace(/İ/g, 'i').toLowerCase().trim();
-const tr = (s) => TR[fold(s)] || String(s ?? '').trim();
 
 const FIELDS = [
   { name: 'Yazılım', re: /software|developer|frontend|back-?end|full.?stack|\bios\b|android|yazılım|geliştirici|programc/i, skills: /react|node|java|typescript|python|swift|\bgo\b|vue|django|express|\.net|c#/i },
@@ -41,18 +29,6 @@ function score(item, field) {
   return (field.re.test(title) ? 10 : 0) + (hits >= 2 ? hits : 0);
 }
 
-/* ---------- Yüzler ---------- */
-function initials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  return ((parts[0] || '')[0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '');
-}
-function face(u) {
-  const tone = [...String(u.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
-  const body = u.avatarUrl ? `<img src="${esc(u.avatarUrl)}" alt="" loading="lazy">` : `<b aria-hidden="true">${esc(initials(u.name).toLocaleUpperCase('tr'))}</b>`;
-  return `<span class="face-slot"><span class="face" data-tone="${tone}">${body}</span></span>`;
-}
-const workLine = (u) => [u.role, u.company].filter(Boolean).join(', ') || 'Mezun';
-const personRow = (u) => `<a class="person" href="/users/${encodeURIComponent(u.id)}">${face(u)}<span><strong>${esc(u.name)}</strong><small>${esc(workLine(u))}</small></span></a>`;
 const plural = (list, n = 2) => {
   const a = list.slice(0, n);
   return a.length < 2 ? (a[0] || '') : `${a.slice(0, -1).join(', ')} ve ${a[a.length - 1]}`;
@@ -72,7 +48,8 @@ async function getJson(url) {
     return json && json.success ? json : null;
   } catch { return null; }
 }
-const usersReady = getJson('/api/users').then((j) => (j && Array.isArray(j.data) ? j.data : []));
+const usersReady = getJson('/api/users').then((j) => (j && Array.isArray(j.data) ? j.data.filter((u) => u.userRole === 'alumni') : []));
+const staffReady = getJson('/api/academics').then((j) => (j && Array.isArray(j.data) ? j.data : []));
 let jobsFailed = false;
 const jobsReady = getJson('/api/jobs').then((j) => { jobsFailed = !j; return j; }).then((j) => (j && Array.isArray(j.data) ? j.data.filter((x) => (x.status || 'active') === 'active') : []));
 const newsReady = getJson('/api/announcements?status=published').then((j) => (j && Array.isArray(j.data) ? j.data : []));
@@ -101,9 +78,12 @@ usersReady.then((users) => {
 
 document.addEventListener('auth:ready', (e) => {
   if (!e.detail || !e.detail.authenticated) return;
+  const student = e.detail.role === 'student';
+  $('heroDoors').innerHTML = `<a href="/profile" class="btn-ch-yellow">Profilime git</a><a href="/users" class="btn-ch-white">${student ? 'Mezunlara sor' : 'Rehberi gez'}</a>`;
+  $('heroDoors').className = 'intro-actions';
   document.querySelectorAll('[data-guest-cta]').forEach((a) => { a.textContent = 'Profilime git'; a.href = '/profile'; });
   $('joinTitle').textContent = 'Bilgilerin güncel mi?';
-  $('joinText').textContent = 'Şehrin, şirketin ve yetkinliklerin ne kadar güncelse öğrenciler seni o kadar kolay bulur.';
+  $('joinText').textContent = student ? 'Yetkinliklerini ekle, sana yol gösterebilecek mezunları ve uygun stajları öne çıkaralım.' : 'Şehrin, şirketin ve yetkinliklerin ne kadar güncelse öğrenciler seni o kadar kolay bulur.';
 });
 
 /* ---------- Şehirler ---------- */
@@ -361,6 +341,13 @@ async function setupBoard() {
     : '<p class="quiet">Yayında duyuru yok.</p>';
 }
 
+/* ---------- Akademisyenler ---------- */
+async function setupStaff() {
+  const staff = await staffReady;
+  if (!staff.length) { $('staff').hidden = true; return; }
+  $('staffList').innerHTML = staff.map((a) => `<li><a href="/academics"><small>${esc(a.title)}</small><strong>${esc(a.name)}</strong>${a.duty ? `<em>${esc(a.duty)}</em>` : ''}</a></li>`).join('');
+}
+
 /* ---------- 3B sahne ---------- */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const fade = (p, a, b) => clamp01((p - a) / (b - a));
@@ -453,6 +440,7 @@ setupScene();
 setupPaths();
 setupNetwork();
 setupBoard();
+setupStaff();
 reduced.addEventListener('change', () => { root.classList.toggle('calm', calm.matches); if (calm.matches && scene) dropScene(); });
 
 const sceneSwitch = $('sceneSwitch');
@@ -466,10 +454,7 @@ sceneSwitch.addEventListener('click', () => {
 window.addEventListener('resize', drawFlatMap);
 if (document.fonts) document.fonts.ready.then(drawFlatMap);
 
-/* ---------- Menü ve hata penceresi ---------- */
-const toggle = $('mobileToggle');
-toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String($('navLinks').classList.toggle('active'))));
-
+/* ---------- Hata penceresi ---------- */
 const params = new URLSearchParams(window.location.search);
 if (params.has('error')) {
   const box = $('errorGuardianModal'); const status = params.get('error') || '404';
