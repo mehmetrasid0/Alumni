@@ -124,7 +124,7 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             },
             openToQuestions: {
               type: 'boolean',
-              description: 'Graduate accepts e-mail from students. Not returned to guests.',
+              description: 'Graduate agreed that members may write to them. Other members receive `email` only when this is true. Not returned to guests.',
               example: false
             },
             createdAt: {

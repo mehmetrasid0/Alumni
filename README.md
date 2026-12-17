@@ -890,7 +890,7 @@ flowchart LR
 | **Public Pages** (`/`, `/users`, `/jobs`, `/announcements`, `/about`) | Read | Read | Read | Read | Draft announcements hidden from guests/`alumni`; `+ Yeni`, `Düzenle`, `Sil` controls dynamically hidden unless authorized |
 | **Single Profile View** (`/users/:id`) | Read Public | Edit Own | Edit Own | Edit + Delete Any | Own `Düzenle` & `/profile` shortcut shown only to owner/`admin`; `Kaydı Sil` shown only to `admin` |
 | **Academic Staff** (`/academics`) | Read | Read | Read | Read + Edit in `/admin` | Source: mis-iktisat.istanbul.edu.tr |
-| **Student Profiles** | Hidden | Read | Read | Read + Edit | Students see a graduate's e-mail only if the graduate allows questions |
+| **Student Profiles** | Hidden | Read | Read | Read + Edit | Members see a graduate's e-mail only if the graduate allows questions |
 | **Personal Workspace** (`/profile`, `/me`) | Redirect `/login` | Own Profile, My Applications, Matched Jobs | + My Authored Bulletins | + Founder/Admin Audit & `/admin` Link | Protected by `requireAuth`; matches user's skills & department to active jobs |
 | **Application Ledger** (`/applications`) | Login Prompt (`401`) | Own Applications + Withdraw | Review All Candidates | Full Control | `alumni` can only read/withdraw own applications |
 | **Admin Control Center** (`/admin`) | Redirect `/login` | `403` | `403` | Full RBAC, Data & Date Manipulation + Error Logs | Protected by `requireAuth + requireAdmin` (`AdminController.js`) |

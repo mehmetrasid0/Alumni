@@ -91,7 +91,7 @@ class UserModel {
    * Retrieve all alumni records with optional filtering.
    * @param {Object} [filters={}] - query, department, graduationYear, skill
    * @param {Object} [options]
-   * @param {boolean} [options.searchEmail=true] - false for visitors, who must not probe for addresses
+   * @param {boolean} [options.searchEmail=true] - false for everyone but staff, who must not probe for addresses
    * @param {boolean} [options.includeStudents=true] - false for visitors, students are shown to members only
    * @returns {Promise<Array<Object>>}
    */

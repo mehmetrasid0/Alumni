@@ -12,7 +12,7 @@ const { issueSessionCookie, clearSessionCookie } = require('../middleware/authSe
 const { getNavigationByRole } = require('../middleware/authMiddleware');
 const mailService = require('../services/mailService');
 const verificationService = require('../services/verificationService');
-const { canSeeUser, publicUser } = require('../utils/privacy');
+const { canSeeUser, publicUser, isStaff } = require('../utils/privacy');
 const { isMemberRole, normalizeRole } = require('../utils/roles');
 
 class ApiUserController {
@@ -24,7 +24,7 @@ class ApiUserController {
   async getAll(req, res) {
     try {
       const users = await User.findAll(req.query, {
-        searchEmail: Boolean(req.authUser) && req.authUser.userRole !== 'student',
+        searchEmail: isStaff(req.authUser),
         includeStudents: Boolean(req.authUser)
       });
       return res.status(200).json({

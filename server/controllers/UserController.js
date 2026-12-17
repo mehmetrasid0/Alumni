@@ -137,7 +137,7 @@ class UserController {
         body: `
           <div>
             ${user.skills && user.skills.length ? `<section><h2>Yetkinlikler</h2><ul class="detail-tags">${user.skills.map((skill) => `<li>${skill}</li>`).join('')}</ul></section>` : ''}
-            ${record.openToQuestions && actor ? `<section><h2>Sorulara açık</h2><p>${user.name} öğrencilerin kendisine yazabileceğini belirtti.</p>${user.email && !isSelf ? `<div class="detail-actions"><a class="btn-ch-yellow" href="mailto:${user.email}">E-posta yaz</a></div>` : ''}</section>` : ''}
+            ${record.openToQuestions && actor ? `<section><h2>Sorulara açık</h2><p>${user.name} öğrencilerin ve mezunların kendisine yazabileceğini belirtti.</p>${user.email && !isSelf ? `<div class="detail-actions"><a class="btn-ch-yellow" href="mailto:${user.email}">E-posta yaz</a></div>` : ''}</section>` : ''}
             <section><h2>${isStudent ? 'Yolun devamı' : 'Aynı yoldan gidenler'}</h2><p>${user.company ? `<a href="/users?q=${encodeURIComponent(record.company)}">${user.company} çalışanı mezunlara</a> bak.` : '<a href="/users">Mezun rehberine</a> bak.'}</p></section>
           </div>
           <aside>

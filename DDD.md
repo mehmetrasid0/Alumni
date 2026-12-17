@@ -339,7 +339,7 @@ The `alumni_profiles` table stores detailed academic history, career progression
 | **`bio`** | `TEXT` | ⚠️ Yes | - | *None* | Freeform professional biography / summary. | Max 2000 chars |
 | **`skills`** | `JSONB` | ❌ No | - | `'[]'::jsonb` | Binary JSON array of technical/managerial skills. | Must be valid JSON array of strings |
 | **`avatar_url`** | `VARCHAR(500)` | ⚠️ Yes | - | *None* | Profile photo URL (Cloudinary upload or Google/GitHub OAuth avatar). Added by migration `004`. | Must begin with `https://` if provided |
-| **`open_to_questions`** | `BOOLEAN` | ❌ No | - | `FALSE` | Graduate agreed that students may write to them. Students see an e-mail address only when this is true. Added by migration `005`. | Always `FALSE` for `student` accounts |
+| **`open_to_questions`** | `BOOLEAN` | ❌ No | - | `FALSE` | Graduate agreed that members may write to them. Students and other graduates see the e-mail address only when this is true. Added by migration `005`. | Always `FALSE` for `student` accounts |
 | **`updated_at`** | `TIMESTAMP WITH TIME ZONE` | ❌ No | - | `CURRENT_TIMESTAMP` | Last profile modification timestamp. | Auto-updated via trigger |
 
 ---
@@ -931,7 +931,7 @@ To maintain exact fidelity between documentation and the runtime codebase:
 ### 8.5 Data Security, Privacy & KVKK/GDPR Compliance
 
 1. **Credential Segregation:** Passwords are never stored in plaintext. They are hashed using **`bcrypt`** with a work factor of 10 (`saltRounds = 10` / `gen_salt('bf', 10)`) before storage in `users.password_hash`.
-2. **PII Protection & Public Scoping:** The `users` table and `alumni_profiles` table are physically decoupled. Directory queries (`GET /api/users`) never project `password_hash`. Guests do not receive `email`, `phone` or `student_id`; signed-in graduates also see `email`, students see it only for graduates with `open_to_questions`; only the owner and staff see `phone` and `student_id`, and administrative error logs omit sensitive request bodies.
+2. **PII Protection & Public Scoping:** The `users` table and `alumni_profiles` table are physically decoupled. Directory queries (`GET /api/users`) never project `password_hash`. Guests do not receive `email`, `phone` or `student_id`; signed-in members see `email` only for graduates with `open_to_questions`, whatever their own role, because members choose `student` or `alumni` themselves; only the owner and staff see `phone` and `student_id`, and administrative error logs omit sensitive request bodies.
 3. **Candidate Privacy (`applications`):** Candidate cover letters, resume URLs (`resume_url`), are visible only to the applicant and staff; evaluation notes (`notes`) only to staff. CV files under `/uploads/resumes/` are served through `privateUploads.js`, never statically.
 4. **SQL Injection Immunity:** All database queries across models (`User.js`, `Announcement.js`, `JobPosting.js`, `Application.js`) execute parameterized SQL placeholders (`$1, $2, $3...` via `pg`), preventing SQL injection vectors.
 5. **Least-Privilege Database Role:** Production connections restrict the application pool to `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges on application tables, preventing DDL schema tampering (`DROP`, `ALTER`).

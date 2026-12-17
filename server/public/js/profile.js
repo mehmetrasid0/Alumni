@@ -42,7 +42,7 @@
     $('openRow').style.display = student ? 'none' : '';
     $('visibilityNote').textContent = student
       ? 'Profilini yalnızca üyeler görür. Mezun olduğunda "Mezunum"u seçip kaydet.'
-      : 'Adın, işin, bölümün, yılın, şehrin ve yetkinliklerin rehberde herkese görünür. E-postanı mezunlar, izin verirsen öğrenciler de görür.';
+      : 'Adın, işin, bölümün, yılın, şehrin ve yetkinliklerin rehberde herkese görünür. E-postanı izin vermedikçe diğer üyeler görmez.';
   }
 
   function fillForm() {

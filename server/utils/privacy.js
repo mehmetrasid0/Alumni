@@ -1,9 +1,10 @@
 /**
  * Who may see which personal fields.
  *   - guest            : graduates only, directory fields (name, job, company, department, year, city, skills)
- *   - student          : + other students, + e-mail of graduates who agreed to be asked
- *   - graduate         : + e-mail of every member
+ *   - member           : + students, + e-mail of graduates who agreed to be asked
  *   - owner / staff    : everything
+ * Student and graduate see the same fields: members pick that role themselves,
+ * so it must never unlock anyone's personal data.
  */
 
 const { normalizeRole } = require('./roles');
@@ -22,8 +23,7 @@ function canSeeUser(user, viewer) {
 function publicUser(user, viewer) {
   if (!user) return user;
   if (isStaff(viewer) || (viewer && viewer.id === user.userId)) return user;
-  const viewerRole = viewer ? normalizeRole(viewer.userRole) : 'guest';
-  const seesEmail = viewerRole === 'alumni' || (viewerRole === 'student' && user.openToQuestions);
+  const seesEmail = Boolean(viewer && user.openToQuestions);
   return {
     ...user,
     openToQuestions: viewer ? user.openToQuestions : undefined,
