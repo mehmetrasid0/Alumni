@@ -600,6 +600,7 @@
     }
   </style>
   <link rel="stylesheet" href="/css/experience.css">
+  <script src="/js/search-fold.js"></script>
 </head>
 
 <body>
@@ -898,7 +899,7 @@
 
     // Filter logic
     function applyFilters() {
-      const query = searchInput.value.toLowerCase().trim();
+      const query = foldText(searchInput.value);
       const dept = filterDept.value;
       const year = filterYear.value;
 
@@ -906,10 +907,10 @@
 
       if (query) {
         filtered = filtered.filter(u =>
-          u.name.toLowerCase().includes(query) ||
-          (u.email && u.email.toLowerCase().includes(query)) ||
-          (u.company && u.company.toLowerCase().includes(query)) ||
-          (u.role && u.role.toLowerCase().includes(query))
+          foldText(u.name).includes(query) ||
+          (u.email && foldText(u.email).includes(query)) ||
+          (u.company && foldText(u.company).includes(query)) ||
+          (u.role && foldText(u.role).includes(query))
         );
       }
 
@@ -1019,6 +1020,7 @@
   </script>
   <script src="/js/auth-nav.js"></script>
 
+  <script src="/js/dialogs.js"></script>
 </body>
 
 </html>

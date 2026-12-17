@@ -437,6 +437,7 @@
     }
   </style>
   <link rel="stylesheet" href="/css/experience.css">
+  <script src="/js/search-fold.js"></script>
 </head>
 <body>
 
@@ -747,11 +748,11 @@
       let filtered = announcements.filter(a => {
         const matchesCat = currentCategory === 'all' || (a.category && a.category.toLowerCase() === currentCategory);
         const matchesStat = currentStatus === 'all' || (a.status && a.status.toLowerCase() === currentStatus);
-        const q = searchQuery.toLowerCase();
+        const q = foldText(searchQuery);
         const matchesQuery = !searchQuery ||
-          a.title.toLowerCase().includes(q) ||
-          a.content.toLowerCase().includes(q) ||
-          (a.author && a.author.toLowerCase().includes(q));
+          foldText(a.title).includes(q) ||
+          foldText(a.content).includes(q) ||
+          (a.author && foldText(a.author).includes(q));
         return matchesCat && matchesStat && matchesQuery;
       });
 
@@ -920,5 +921,6 @@
     document.addEventListener('DOMContentLoaded', loadAnnouncements);
   </script>
   <script src="/js/auth-nav.js"></script>
+  <script src="/js/dialogs.js"></script>
 </body>
 </html>

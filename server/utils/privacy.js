@@ -29,4 +29,13 @@ function applicationFor(application, viewer) {
   return { ...application, notes: null };
 }
 
-module.exports = { isStaff, publicUser, applicationFor };
+/** Drafts and archived postings are for staff; a closed posting stays readable. */
+function canSeeJob(job, viewer) {
+  return Boolean(job) && (isStaff(viewer) || ['active', 'closed'].includes(job.status));
+}
+
+function canSeeAnnouncement(item, viewer) {
+  return Boolean(item) && (isStaff(viewer) || item.status === 'published');
+}
+
+module.exports = { isStaff, publicUser, applicationFor, canSeeJob, canSeeAnnouncement };

@@ -869,7 +869,9 @@ flowchart LR
   * `alumni_session` cookie (`HttpOnly; Path=/; SameSite=Lax`, 24h TTL or 7d when `remember` is checked), or
   * `Authorization: Bearer <token>` header (returned in JSON by `POST /api/users/login` and `POST /api/users/register`).
 * **Self-Registration Policy:** `POST /api/users/register` (`GET /register`) creates `alumni` accounts only. Asking for `coordinator` or `admin` returns `HTTP 403`; an admin grants those roles from `/admin`. The role is read from the database on every request.
-* **Rate Limits (`rateLimit.js`):** login 10, code checks 15 and code requests 5 per account in 15 minutes (`HTTP 429`).
+* **Rate Limits (`rateLimit.js`):** login 10, code checks 15 and code requests 5 per address and account in 15 minutes, and 20 codes per account in a day (`HTTP 429`).
+* **Password Change:** the session token carries a keyed mark of the stored password, so a password reset ends every older session.
+* **Drafts:** draft and archived job postings and announcements are returned to `coordinator` and `admin` only.
 * **CV Files (`privateUploads.js`):** `/uploads/resumes/*` is not served statically. Only the owner, `coordinator` and `admin` can open a CV; photos under `/uploads/avatars/` stay public.
 * **Logout Flows:** `POST /api/users/logout` clears the cookie (`Max-Age=0`) via JSON; `GET /logout` clears the cookie and redirects (`302`) to `/login?loggedOut=1`.
 

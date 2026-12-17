@@ -85,49 +85,11 @@
       margin-bottom: 24px;
     }
 
-    .fixture-box {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
-      padding: 16px 18px;
-    }
 
-    .fixture-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--mis-blue);
-      margin-bottom: 10px;
-    }
 
-    .fixture-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 12.5px;
-      padding: 6px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
 
-    .fixture-row:last-child { border-bottom: none; }
 
-    .fixture-fill-btn {
-      background: rgba(248, 231, 28, 0.14);
-      color: var(--mis-yellow);
-      border: 1px solid rgba(248, 231, 28, 0.35);
-      border-radius: 9999px;
-      padding: 3px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
 
-    .fixture-fill-btn:hover {
-      background: var(--mis-yellow);
-      color: var(--ink);
-    }
 
     /* Right Login Card */
     .login-card {
@@ -258,6 +220,7 @@
       .session-card { flex-direction: column; text-align: center; }
     }
   </style>
+  <link rel="stylesheet" href="/css/experience.css">
 </head>
 <body>
 
@@ -303,32 +266,7 @@
             <div>
               <div class="aside-eyebrow">İstanbul Üniversitesi • İktisat Fakültesi • YBS</div>
               <h1>Mezun Oturumunuzu Açın</h1>
-              <p>Rol tabanlı yetkilendirme (RBAC) ile korunan HttpOnly imzalı oturumunuzu başlatarak mezun rehberini, kariyer ilanlarını ve başvurularınızı yönetin.</p>
-            </div>
-
-            <div class="fixture-box">
-              <div class="fixture-title">Örnek Test Hesapları</div>
-              <div class="fixture-row">
-                <div>
-                  <strong style="color: #fff;">mehmetrasid19@gmail.com</strong>
-                  <span style="color: rgba(241,239,230,0.68);"> (admin — Yönetici)</span>
-                </div>
-                <button type="button" class="fixture-fill-btn" onclick="fillDemo('mehmetrasid19@gmail.com', 'RasidAdmin2026!')">Doldur</button>
-              </div>
-              <div class="fixture-row">
-                <div>
-                  <strong style="color: #fff;">admin@alumni.edu</strong>
-                  <span style="color: rgba(241,239,230,0.68);"> (admin)</span>
-                </div>
-                <button type="button" class="fixture-fill-btn" onclick="fillDemo('admin@alumni.edu', 'AdminPassword2026!')">Doldur</button>
-              </div>
-              <div class="fixture-row">
-                <div>
-                  <strong style="color: #fff;">ahmet@alumni.edu</strong>
-                  <span style="color: rgba(241,239,230,0.68);"> (alumni)</span>
-                </div>
-                <button type="button" class="fixture-fill-btn" onclick="fillDemo('ahmet@alumni.edu', 'AlumniPass123!')">Doldur</button>
-              </div>
+              <p>Giriş yapınca mezunların iletişim bilgilerini görebilir, ilanlara başvurabilir ve profilini güncelleyebilirsin.</p>
             </div>
           </div>
         </aside>
@@ -485,11 +423,6 @@
         inp.type = 'password';
         btn.textContent = 'Göster';
       }
-    }
-
-    function fillDemo(email, password) {
-      document.getElementById('email').value = email;
-      document.getElementById('password').value = password;
     }
 
     function showAlert(msg, type) {

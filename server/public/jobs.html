@@ -615,6 +615,7 @@
     }
   </style>
   <link rel="stylesheet" href="/css/experience.css">
+  <script src="/js/search-fold.js"></script>
 </head>
 <body>
 
@@ -926,16 +927,16 @@
 
     function renderJobs() {
       const container = document.getElementById('jobsContainer');
-      const searchTerm = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const searchTerm = foldText(document.getElementById('searchInput').value || '');
       const typeFilter = document.getElementById('typeFilter').value;
       const expFilter = document.getElementById('expFilter').value;
 
       const filtered = allJobs.filter(j => {
         // Search filter
         if (searchTerm) {
-          const matchTitle = (j.title || '').toLowerCase().includes(searchTerm);
-          const matchCompany = (j.companyName || j.company_name || '').toLowerCase().includes(searchTerm);
-          const matchSkills = (j.skills || []).some(s => s.toLowerCase().includes(searchTerm));
+          const matchTitle = foldText(j.title || '').includes(searchTerm);
+          const matchCompany = foldText(j.companyName || j.company_name || '').includes(searchTerm);
+          const matchSkills = (j.skills || []).some(s => foldText(s).includes(searchTerm));
           if (!matchTitle && !matchCompany && !matchSkills) return false;
         }
 
@@ -1196,5 +1197,6 @@
   </script>
   <script src="/js/cv-upload.js"></script>
   <script src="/js/auth-nav.js"></script>
+  <script src="/js/dialogs.js"></script>
 </body>
 </html>

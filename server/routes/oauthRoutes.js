@@ -47,7 +47,7 @@ router.get('/auth/google/callback', async (req, res) => {
 
     const profile = await oauthService.exchangeGoogleCode(String(code));
     const { user } = await oauthService.findOrCreateUser(profile);
-    issueSessionCookie(res, user, true);
+    await issueSessionCookie(res, user, true);
 
     return res.redirect(user.userRole === 'admin' ? '/admin' : '/profile');
   } catch (err) {
@@ -79,7 +79,7 @@ router.get('/auth/github/callback', async (req, res) => {
 
     const profile = await oauthService.exchangeGitHubCode(String(code));
     const { user } = await oauthService.findOrCreateUser(profile);
-    issueSessionCookie(res, user, true);
+    await issueSessionCookie(res, user, true);
 
     return res.redirect(user.userRole === 'admin' ? '/admin' : '/profile');
   } catch (err) {

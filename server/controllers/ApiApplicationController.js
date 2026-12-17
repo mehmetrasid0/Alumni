@@ -184,11 +184,11 @@ class ApiApplicationController {
         });
       }
 
-      if (job.status === 'closed') {
+      if (job.status !== 'active') {
         return res.status(400).json({
           success: false,
-          error: 'Job Closed',
-          message: 'This job opportunity is closed and no longer accepting applications.'
+          error: 'Bu ilan başvuruya açık değil.',
+          message: 'Bu ilan başvuruya açık değil.'
         });
       }
 

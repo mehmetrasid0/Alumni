@@ -52,6 +52,11 @@ function signPayload(payloadObj) {
   return `${payloadB64}.${sig}`;
 }
 
+/** Short keyed mark of the stored password: a new password ends every session opened with the old one. */
+function passwordMark(passwordHash) {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(String(passwordHash || '')).digest('hex').slice(0, 16);
+}
+
 function verifyToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const parts = token.split('.');
@@ -121,8 +126,8 @@ async function attachAuthSession(req, res, next) {
   const session = verifyToken(token);
   if (session) {
     try {
-      const { rows } = await db.query('SELECT email, role FROM users WHERE id = $1', [session.id]);
-      if (rows.length > 0) req.authUser = { ...session, email: rows[0].email, userRole: rows[0].role };
+      const { rows } = await db.query('SELECT email, role, password_hash FROM users WHERE id = $1', [session.id]);
+      if (rows.length > 0 && session.pw === passwordMark(rows[0].password_hash)) req.authUser = { ...session, email: rows[0].email, userRole: rows[0].role };
     } catch (err) {
       console.error('[attachAuthSession] Session lookup failed:', err.message);
     }
@@ -133,10 +138,13 @@ async function attachAuthSession(req, res, next) {
 /**
  * Create a signed token payload for a given user DTO.
  */
-function createSessionToken(user, remember = false) {
+async function createSessionToken(user, remember = false) {
+  const id = user.userId || user.id;
+  const { rows } = await db.query('SELECT password_hash FROM users WHERE id = $1', [id]);
   const ttlSeconds = remember ? SESSION_TTL_SECONDS * 7 : SESSION_TTL_SECONDS;
   const token = signPayload({
-    id: user.userId || user.id,
+    id,
+    pw: passwordMark(rows[0] && rows[0].password_hash),
     profileId: user.profileId || user.id || null,
     email: user.email,
     userRole: user.userRole || 'alumni',
@@ -149,8 +157,8 @@ function createSessionToken(user, remember = false) {
 /**
  * Issue a signed HttpOnly cookie for an authenticated user.
  */
-function issueSessionCookie(res, user, remember = false) {
-  const { token, ttlSeconds } = createSessionToken(user, remember);
+async function issueSessionCookie(res, user, remember = false) {
+  const { token, ttlSeconds } = await createSessionToken(user, remember);
 
   res.setHeader(
     'Set-Cookie',

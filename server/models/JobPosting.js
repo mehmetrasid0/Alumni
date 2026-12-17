@@ -15,6 +15,7 @@
  */
 
 const db = require('../db');
+const { foldedColumn, likeTerm } = require('../utils/search');
 
 /**
  * Format a raw database row into a standardized JobPosting DTO.
@@ -91,12 +92,10 @@ class JobPostingModel {
     const searchTerm = filters.query || filters.q;
     if (searchTerm) {
       conditions.push(`(
-        j.title ILIKE $${paramIndex} OR
-        j.company_name ILIKE $${paramIndex} OR
-        j.location ILIKE $${paramIndex} OR
-        j.description ILIKE $${paramIndex}
+        ${['j.title', 'j.company_name', 'j.location', 'j.description']
+          .map((column) => `${foldedColumn(column)} LIKE $${paramIndex}`).join(' OR ')}
       )`);
-      params.push(`%${String(searchTerm).trim()}%`);
+      params.push(likeTerm(searchTerm));
       paramIndex++;
     }
 

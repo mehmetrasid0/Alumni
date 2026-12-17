@@ -338,6 +338,7 @@
       .success-profile-box { flex-direction: column; text-align: center; }
     }
   </style>
+  <link rel="stylesheet" href="/css/experience.css">
 </head>
 <body>
 
@@ -402,8 +403,8 @@
               <div class="aside-role-item">
                 <span class="aside-dot" style="background: var(--mis-yellow);"></span>
                 <div>
-                  <strong>PostgreSQL Kalıcı Güvenlik</strong>
-                  <span>Şifreniz bcrypt (pgcrypto) ile şifrelenerek saklanır; asla düz metin olarak tutulmaz.</span>
+                  <strong>Şifre güvenliği</strong>
+                  <span>Şifren geri çözülemeyecek biçimde saklanır.</span>
                 </div>
               </div>
             </div>
@@ -520,7 +521,7 @@
 
               <!-- Step 3: Email OTP Verification via Mailtrap -->
               <div class="form-section-title" style="margin-top: 10px;">
-                <span>E-posta Doğrulama (Mailtrap OTP)</span>
+                <span>E-posta doğrulama</span>
                 <span class="step-tag">Adım 3 / 3</span>
               </div>
 
@@ -565,7 +566,7 @@
           <div class="success-card" id="registerSuccess">
             <span class="success-badge">Kayıt Başarıyla Tamamlandı</span>
             <h2 style="font-size: 24px; font-weight: 800; color: var(--ink); margin-bottom: 6px;">Aramıza Hoş Geldiniz</h2>
-            <p style="font-size: 14px; color: var(--muted);">Kullanıcı hesabınız ve mezun profiliniz PostgreSQL veritabanına kalıcı olarak kaydedildi.</p>
+            <p style="font-size: 14px; color: var(--muted);">Hesabın açıldı ve profilin rehbere eklendi.</p>
 
             <div class="success-profile-box">
               <img id="resAvatar" class="squircle-avatar lg" src="/img/avatars/avatar-1.jpg" alt="Profil">
@@ -816,6 +817,7 @@
 
         document.getElementById('registerFormWrap').style.display = 'none';
         document.getElementById('registerSuccess').classList.add('visible');
+        document.getElementById('registerSuccess').scrollIntoView({ block: 'center' });
       } catch (err) {
         showError('Sunucuya bağlanılamadı: ' + err.message);
       } finally {

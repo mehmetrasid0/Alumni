@@ -355,6 +355,7 @@
       .field-grid { grid-template-columns: 1fr; }
     }
   </style>
+  <script src="/js/search-fold.js"></script>
 </head>
 <body>
 
@@ -841,12 +842,12 @@
     }
 
     function renderUsersTable() {
-      const q = (document.getElementById('userSearch').value || '').trim().toLowerCase();
+      const q = foldText(document.getElementById('userSearch').value || '');
       const rows = state.users.filter(u =>
         !q ||
-        (u.name || '').toLowerCase().includes(q) ||
-        (u.email || '').toLowerCase().includes(q) ||
-        (u.department || '').toLowerCase().includes(q)
+        foldText(u.name || '').includes(q) ||
+        foldText(u.email || '').includes(q) ||
+        foldText(u.department || '').includes(q)
       );
 
       document.getElementById('usersTbody').innerHTML = rows.map(u => {
@@ -886,9 +887,9 @@
     }
 
     function renderAnnouncementsTable() {
-      const q = (document.getElementById('annSearch').value || '').trim().toLowerCase();
+      const q = foldText(document.getElementById('annSearch').value || '');
       const rows = state.announcements.filter(a =>
-        !q || (a.title || '').toLowerCase().includes(q) || (a.category || '').toLowerCase().includes(q)
+        !q || foldText(a.title || '').includes(q) || foldText(a.category || '').includes(q)
       );
 
       document.getElementById('annTbody').innerHTML = rows.map(a => `
@@ -912,9 +913,9 @@
     }
 
     function renderJobsTable() {
-      const q = (document.getElementById('jobSearch').value || '').trim().toLowerCase();
+      const q = foldText(document.getElementById('jobSearch').value || '');
       const rows = state.jobs.filter(j =>
-        !q || (j.title || '').toLowerCase().includes(q) || (j.companyName || '').toLowerCase().includes(q)
+        !q || foldText(j.title || '').includes(q) || foldText(j.companyName || '').includes(q)
       );
 
       document.getElementById('jobsTbody').innerHTML = rows.map(j => `
@@ -937,12 +938,12 @@
     }
 
     function renderAppsTable() {
-      const q = (document.getElementById('appSearch').value || '').trim().toLowerCase();
+      const q = foldText(document.getElementById('appSearch').value || '');
       const rows = state.applications.filter(a =>
         !q ||
-        (a.applicantName || '').toLowerCase().includes(q) ||
-        (a.jobTitle || '').toLowerCase().includes(q) ||
-        (a.companyName || '').toLowerCase().includes(q)
+        foldText(a.applicantName || '').includes(q) ||
+        foldText(a.jobTitle || '').includes(q) ||
+        foldText(a.companyName || '').includes(q)
       );
 
       document.getElementById('appsTbody').innerHTML = rows.map(a => `
@@ -1333,5 +1334,6 @@
     document.addEventListener('DOMContentLoaded', loadAllData);
   </script>
   <script src="/js/auth-nav.js"></script>
+  <script src="/js/dialogs.js"></script>
 </body>
 </html>

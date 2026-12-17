@@ -173,6 +173,11 @@ app.get('/api/health', (req, res) => {
     return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
   };
 
+  // Machine details are for administrators; everyone else learns only whether the site is up
+  if (!req.authUser || req.authUser.userRole !== 'admin') {
+    return res.json({ status: overallStatus, timestamp: new Date().toISOString() });
+  }
+
   res.json({
     status: overallStatus,
     timestamp: new Date().toISOString(),

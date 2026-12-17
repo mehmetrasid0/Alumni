@@ -169,7 +169,7 @@ class ApiUserController {
         skills: skillsArray
       });
 
-      const token = issueSessionCookie(res, newUser);
+      const token = await issueSessionCookie(res, newUser);
 
       // Dispatch non-blocking welcome email via Mailtrap API
       mailService.sendWelcomeEmail(newUser).catch((mailErr) => {
@@ -205,22 +205,23 @@ class ApiUserController {
       }
 
       const user = await User.findByEmail(email);
-      // Same answer for unknown addresses, so this form cannot be used to find out who is registered
-      const sentMessage = 'Bu adres kayıtlıysa 6 haneli şifre yenileme kodu e-posta ile gönderildi.';
-      if (!user) {
-        return res.status(200).json({ success: true, message: sentMessage, expiresInSeconds: 600, mail: { sent: true } });
+      if (user) {
+        const issued = await verificationService.issueCode(email, 'password_reset');
+        // Not awaited: waiting for the mail service would show by timing which addresses are registered
+        mailService.sendPasswordResetEmail(user.email, issued.code, user.name).catch((mailErr) => {
+          console.error('[ApiUserController.forgotPassword] Reset mail failed:', mailErr.message);
+        });
       }
 
-      const issued = await verificationService.issueCode(email, 'password_reset');
-      const mailResult = await mailService.sendPasswordResetEmail(user.email, issued.code, user.name);
-
+      // Same answer for unknown addresses, so this form cannot be used to find out who is registered
+      const canSend = mailService.getStatus().configured;
       return res.status(200).json({
         success: true,
-        message: mailResult && mailResult.sent
-          ? sentMessage
+        message: canSend
+          ? 'Bu adres kayıtlıysa 6 haneli şifre yenileme kodu e-posta ile gönderildi.'
           : 'Şu anda e-posta gönderilemiyor. Lütfen daha sonra tekrar deneyin.',
-        expiresInSeconds: issued.expiresInSeconds,
-        mail: { sent: Boolean(mailResult?.sent) }
+        expiresInSeconds: 600,
+        mail: { sent: canSend }
       });
     } catch (err) {
       return res.status(err.statusCode || 502).json({
@@ -305,7 +306,7 @@ class ApiUserController {
         });
       }
 
-      const token = issueSessionCookie(res, user, Boolean(remember));
+      const token = await issueSessionCookie(res, user, Boolean(remember));
 
       return res.status(200).json({
         success: true,

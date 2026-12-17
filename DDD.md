@@ -830,7 +830,7 @@ Access rules combine **Role Permissions** with **Record Ownership** across all c
 | **`users` Account** (`/api/users`) | List Public Directory (`GET`) | Read Directory; Self Profile (`PUT`/`PATCH` Own) | Read Directory; Self Profile (`PUT`/`PATCH` Own) | Full CRUD + Role Change (`users.role`) + Delete | Password hashes (`password_hash`) are never returned in any response |
 | **`alumni_profiles`** (`1:1` with `users`) | Read Public Fields | Create / Edit **Own** (`profile.user_id = actor.id`) | Read All; Edit **Own** | Full CRUD (Any Profile) | Ownership matched via `alumni_profiles.user_id` |
 | **`announcements`** (`/api/announcements`) | Read `status = 'published'` | Read `status = 'published'` | Create / Edit **Own**; View Drafts | Full CRUD + Pin (`pinned = TRUE`) + Archive | Authorship tracked via `author_id REFERENCES users(id) ON DELETE RESTRICT` |
-| **`job_postings`** (`/api/jobs`) | Read `status = 'active'` | Read `status = 'active'` | Create / Update / Close (`PUT`, `PATCH`) | Full CRUD + Delete (`DELETE`) | Decoupled career catalog; deletions cascade to `applications` |
+| **`job_postings`** (`/api/jobs`) | List `active`; open `active` or `closed` | List `active`; open `active` or `closed` | Create / Update / Close (`PUT`, `PATCH`) | Full CRUD + Delete (`DELETE`) | Decoupled career catalog; deletions cascade to `applications` |
 | **`applications`** (`/api/applications`) | ❌ Denied | Submit (`POST`); Read/Withdraw (`GET`/`DELETE`) **Own** Only | Read Applications for Managed Jobs; Update `status` & `notes` | Full CRUD (All Applications) | Candidate scope: `applications.applicant_id = actor.id`; duplicate prevention via `uq_applications_job_applicant` |
 | **Diagnostics & Audit** (`/api/health`, `server/logs/error.logs`) | ❌ Denied (Target) | ❌ Denied | ❌ Denied | Read & Audit | Operational telemetry and persistent error logs restricted to administrators |
 
@@ -882,7 +882,8 @@ To maintain exact fidelity between documentation and the runtime codebase:
      * **`requireOwnership(resolver, options)`:** Enforces relational ownership matching (`resolveParamUserOwner`, `resolveAnnouncementOwner`, `resolveApplicationOwner`) with configurable role bypasses (`['admin']` or `['admin', 'coordinator']`), returning `404` when the target resource does not exist and `403 Forbidden` on cross-user access.
      * **`preventRoleEscalation` & Controller Scoping:** Blocks non-admin callers from mutating `userRole` via profile updates (`PUT`/`PATCH /api/users/:id`), hides non-published announcement drafts from guests/`alumni`, and scopes `GET /api/applications` and `POST /api/applications` to `req.authUser.id` for `alumni` accounts.
 * **Optional Operational Hardening:**
-  * Diagnostic telemetry endpoints (`/api/health`) remain accessible for footer/monitoring checks and can be wrapped with `requireAdmin` when deploying behind a public gateway.
+  * `/api/health` returns only `status` and `timestamp` to visitors; machine details (CPU, memory, OS, runtime) are returned to administrators.
+  * A password reset ends every session opened with the old password (`authSession.js`, `passwordMark`).
 
 ---
 

@@ -20,6 +20,7 @@ const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
 const { detailPage, facts, label, safeLink } = require('../utils/detailPage');
 const JobPosting = require('../models/JobPosting');
+const { canSeeJob } = require('../utils/privacy');
 
 class JobController {
   /**
@@ -171,7 +172,7 @@ class JobController {
   async show(req, res) {
     try {
       const job = escapeRecord(await JobPosting.findById(req.params.id));
-      if (!job) {
+      if (!canSeeJob(job, req.authUser)) {
         return res.status(404).send(detailPage({
           title: 'İlan bulunamadı', heading: 'Bu ilan artık yok', back: { href: '/jobs', text: 'İlanlara dön' },
           body: '<section><p>İlan kaldırılmış ya da bağlantı yanlış olabilir.</p></section>'
@@ -199,7 +200,7 @@ class JobController {
               ['Ücret', job.salaryRange], ['Süreç', job.processDuration], ['Son başvuru', deadline]
             ])}</dl>
             <div class="detail-actions">
-              <a class="btn-ch-yellow" href="/jobs/${job.id}/apply">Başvur</a>
+              ${job.status === 'active' ? `<a class="btn-ch-yellow" href="/jobs/${job.id}/apply">Başvur</a>` : '<p><b>Bu ilana başvurular kapandı.</b></p>'}
               ${portal ? `<a class="btn-ch-white" href="${portal}" target="_blank" rel="noopener">Şirketin sayfasını aç</a>` : ''}
               ${job.contactEmail ? `<a class="btn-ch-white" href="mailto:${job.contactEmail}">E-posta yaz</a>` : ''}
             </div>

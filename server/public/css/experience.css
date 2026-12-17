@@ -60,6 +60,11 @@
 .detail-tags li { padding: 6px 14px; border-radius: 9999px; border: 1.5px solid var(--hairline); background: #fff; font-weight: 600; font-size: 14.5px; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .detail-actions form { margin: 0; }
+.detail-form { display: grid; gap: 8px; max-width: 640px; }
+.detail-form label { font-weight: 600; margin-top: 12px; }
+.detail-form input, .detail-form textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #8A857A; border-radius: 12px; background: #fff; font: inherit; }
+.detail-form button { justify-self: start; margin-top: 14px; }
+.detail-form [role=alert] { color: #B91C1C; font-weight: 600; }
 .btn-danger { padding: 11px 22px; border-radius: 9999px; border: 1.5px solid #B91C1C; border-bottom-width: 3px; background: #fff; color: #B91C1C; font: 700 14.5px 'Inter', sans-serif; cursor: pointer; }
 
 /* Kart: üzerine gelince ya da içine odaklanınca kenar koyulaşır, yer değiştirmez */

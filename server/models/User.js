@@ -16,6 +16,8 @@
 
 const crypto = require('crypto');
 const db = require('../db');
+const { readableDbError } = require('../utils/dbErrors');
+const { foldedColumn, likeTerm } = require('../utils/search');
 
 /**
  * Format a raw PostgreSQL database row into a standardized DTO.
@@ -60,7 +62,7 @@ function formatUser(row) {
     graduation_year: row.graduation_year ? Number(row.graduation_year) : null,
     degree: row.degree || 'Bachelor',
     city: row.city || null,
-    country: row.country || 'Turkey',
+    country: row.country || null,
     linkedinUrl: row.linkedin_url || null,
     linkedin_url: row.linkedin_url || null,
     phone: row.phone || null,
@@ -97,13 +99,10 @@ class UserModel {
     const searchTerm = filters.query || filters.q;
     if (searchTerm) {
       conditions.push(`(
-        p.full_name ILIKE $${paramIndex} OR
-        ${searchEmail ? `u.email ILIKE $${paramIndex} OR` : ''}
-        p.current_company ILIKE $${paramIndex} OR
-        p.job_title ILIKE $${paramIndex} OR
-        p.department ILIKE $${paramIndex}
+        ${['p.full_name', 'p.current_company', 'p.job_title', 'p.department', ...(searchEmail ? ['u.email'] : [])]
+          .map((column) => `${foldedColumn(column)} LIKE $${paramIndex}`).join(' OR ')}
       )`);
-      params.push(`%${String(searchTerm).trim()}%`);
+      params.push(likeTerm(searchTerm));
       paramIndex++;
     }
 
@@ -384,7 +383,7 @@ class UserModel {
       return formatUser(combined);
     } catch (err) {
       await client.query('ROLLBACK');
-      throw err;
+      throw readableDbError(err);
     } finally {
       client.release();
     }
@@ -413,8 +412,9 @@ class UserModel {
     const email = updateData.email;
     const graduationYear = updateData.graduationYear !== undefined ? updateData.graduationYear : updateData.graduation_year;
     const department = updateData.department;
-    const company = updateData.company || updateData.currentCompany || updateData.current_company;
-    const role = updateData.role || updateData.jobTitle || updateData.job_title;
+    // An empty value clears the field; only a missing one keeps it
+    const company = updateData.company ?? updateData.currentCompany ?? updateData.current_company;
+    const role = updateData.role ?? updateData.jobTitle ?? updateData.job_title;
 
     // Strict validation in PUT mode
     if (!isPartial) {
@@ -454,8 +454,8 @@ class UserModel {
       const newName = name !== undefined ? String(name).trim() : existing.name;
       const newDept = department !== undefined ? String(department).trim() : existing.department;
       const newYear = graduationYear !== undefined ? (graduationYear ? parseInt(graduationYear, 10) : null) : existing.graduationYear;
-      const newCompany = company !== undefined ? String(company).trim() : existing.company;
-      const newRole = role !== undefined ? String(role).trim() : existing.jobTitle;
+      const newCompany = company !== undefined ? (String(company).trim() || null) : existing.company;
+      const newRole = role !== undefined ? (String(role).trim() || null) : existing.jobTitle;
       const newSkills = updateData.skills !== undefined 
         ? JSON.stringify(Array.isArray(updateData.skills) ? updateData.skills : []) 
         : JSON.stringify(existing.skills);
@@ -467,7 +467,7 @@ class UserModel {
         return sent === null || String(sent).trim() === '' ? null : String(sent).trim();
       };
       const newCity = pick(existing.city, updateData.city);
-      const newCountry = pick(existing.country, updateData.country) || existing.country;
+      const newCountry = pick(existing.country, updateData.country);
       const newDegree = pick(existing.degree, updateData.degree) || existing.degree;
       const newPhone = pick(existing.phone, updateData.phone);
       const newBio = pick(existing.bio, updateData.bio);
@@ -510,7 +510,7 @@ class UserModel {
       return formatUser(updated);
     } catch (err) {
       await client.query('ROLLBACK');
-      throw err;
+      throw readableDbError(err);
     } finally {
       client.release();
     }

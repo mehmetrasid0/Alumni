@@ -251,31 +251,39 @@
             <form id="selfProfileForm" onsubmit="saveSelfProfile(event)">
               <div class="form-grid">
                 <div class="fg full">
-                  <label>Ad Soyad</label>
+                  <label for="fName">Ad Soyad</label>
                   <input class="fc" id="fName" name="name" required>
                 </div>
                 <div class="fg full">
-                  <label>E-posta Adresi</label>
+                  <label for="fEmail">E-posta Adresi</label>
                   <input class="fc" id="fEmail" name="email" type="email" required>
                 </div>
                 <div class="fg">
-                  <label>Bölüm</label>
+                  <label for="fDepartment">Bölüm</label>
                   <input class="fc" id="fDepartment" name="department">
                 </div>
                 <div class="fg">
-                  <label>Mezuniyet Yılı</label>
+                  <label for="fYear">Mezuniyet Yılı</label>
                   <input class="fc" id="fYear" name="graduationYear" type="number" min="1980" max="2032">
                 </div>
                 <div class="fg">
-                  <label>Şirket / Kurum</label>
+                  <label for="fCompany">Şirket / Kurum</label>
                   <input class="fc" id="fCompany" name="company">
                 </div>
                 <div class="fg">
-                  <label>Unvan / Pozisyon</label>
+                  <label for="fJobTitle">Unvan / Pozisyon</label>
                   <input class="fc" id="fJobTitle" name="role">
                 </div>
+                <div class="fg">
+                  <label for="fCity">Şehir</label>
+                  <input class="fc" id="fCity" name="city" placeholder="ör. İzmir">
+                </div>
+                <div class="fg">
+                  <label for="fCountry">Ülke</label>
+                  <input class="fc" id="fCountry" name="country" placeholder="ör. Türkiye">
+                </div>
                 <div class="fg full">
-                  <label>Yetkinlikler (virgülle ayırın)</label>
+                  <label for="fSkills">Yetkinlikler (virgülle ayırın)</label>
                   <input class="fc" id="fSkills" name="skills" placeholder="Node.js, SQL, Product Management">
                 </div>
               </div>
@@ -285,8 +293,8 @@
 
           <!-- Cloudinary Media Upload Widget -->
           <section class="card-box">
-            <h2>Profil Fotoğrafı / CV Yükle (Cloudinary API)</h2>
-            <p class="card-sub">Cloudinary Upload API ile fotoğraf veya PDF özgeçmiş yükleyin (otomatik yüz odaklı kırpma).</p>
+            <h2>Profil fotoğrafı ya da CV yükle</h2>
+            <p class="card-sub">Fotoğraf (JPG, PNG, WEBP) ya da PDF olarak CV, en fazla 5 MB.</p>
             <div class="fg">
               <label for="mediaTypeSelect">Dosya Türü</label>
               <select class="fc" id="mediaTypeSelect">
@@ -447,6 +455,8 @@
       document.getElementById('fYear').value = currentUser.graduationYear || '';
       document.getElementById('fCompany').value = currentUser.company || '';
       document.getElementById('fJobTitle').value = currentUser.role || '';
+      document.getElementById('fCity').value = currentUser.city || '';
+      document.getElementById('fCountry').value = currentUser.country || '';
       document.getElementById('fSkills').value = (currentUser.skills || []).join(', ');
 
       // Role-specific sections
@@ -486,6 +496,8 @@
             graduationYear: document.getElementById('fYear').value ? parseInt(document.getElementById('fYear').value, 10) : null,
             company: document.getElementById('fCompany').value.trim(),
             role: document.getElementById('fJobTitle').value.trim(),
+            city: document.getElementById('fCity').value.trim(),
+            country: document.getElementById('fCountry').value.trim(),
             skills
           })
         });

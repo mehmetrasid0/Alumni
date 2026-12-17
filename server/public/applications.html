@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --navy-900: #0A0A0A;
@@ -140,7 +140,7 @@
     }
 
     .dash-title {
-      font-family: 'Source Serif 4', Georgia, serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 2.3rem;
       color: var(--navy-900);
       margin: 0 0 8px 0;
@@ -689,6 +689,20 @@
       table.app-table td:nth-child(4) { display: none; }
     }
   </style>
+  <script src="/js/search-fold.js"></script>
+  <style>
+    .status-badge { text-transform: none; }
+    .filter-select { min-width: 0; max-width: 100%; }
+    .candidate-name a { color: inherit; }
+    .candidate-name a:hover { text-decoration: underline; }
+    @media (max-width: 760px) {
+      .app-table thead { display: none; }
+      .app-table, .app-table tbody, .app-table tr, .app-table td { display: block; width: 100%; }
+      .app-table tr { padding: 16px 0; border-bottom: 1px solid #DFDCD2; }
+      .app-table td { padding: 4px 18px !important; border: 0 !important; text-align: left !important; overflow-wrap: anywhere; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
 </head>
 <body>
 
@@ -723,14 +737,13 @@
     <!-- Dashboard Header -->
     <div class="dash-header">
       <div>
-        <div class="dash-badge">İstanbul Üniversitesi • İktisat &amp; YBS</div>
-        <h1 class="dash-title">Aday Başvuruları ve Değerlendirme Süreci</h1>
-        <p class="dash-subtitle">Tüm ilanlara yapılan mezun başvurularını, ön yazıları ve mülakat aşamalarını tek panelden yönetin.</p>
+        <h1 class="dash-title" id="pageTitle">Başvurularım</h1>
+        <p class="dash-subtitle" id="pageLead">Gönderdiğin başvurular ve geldikleri aşama.</p>
       </div>
       <div class="header-actions">
-        <a href="/jobs" class="btn-ch-white">Kariyer Panosu</a>
+        <a href="/jobs" class="btn-ch-white">İlanlara bak</a>
         <button class="btn-ch-yellow" onclick="openSubmitModal()">
-          <span>+</span> Başvuru Ekle
+          Yeni başvuru
         </button>
       </div>
     </div>
@@ -740,7 +753,7 @@
       <div class="stat-card" style="border-top: 3px solid #5EC2E6;">
         <div>
           <div class="stat-val tabular-nums" id="statTotal">0</div>
-          <div class="stat-label">Toplam Başvuru</div>
+          <div class="stat-label">Toplam başvuru</div>
         </div>
       </div>
       <div class="stat-card" style="border-top: 3px solid #F8E71C;">
@@ -752,13 +765,13 @@
       <div class="stat-card" style="border-top: 3px solid #0284C7;">
         <div>
           <div class="stat-val tabular-nums" id="statShortlisted">0</div>
-          <div class="stat-label">Kısa Liste</div>
+          <div class="stat-label">Ön eleme</div>
         </div>
       </div>
       <div class="stat-card" style="border-top: 3px solid #0B7A3B;">
         <div>
           <div class="stat-val tabular-nums" id="statAccepted">0</div>
-          <div class="stat-label">Kabul / Teklif</div>
+          <div class="stat-label">Kabul</div>
         </div>
       </div>
     </div>
@@ -771,45 +784,45 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" placeholder="Aday adı, e-posta, hedef pozisyon veya şirket ara..." oninput="debounceFilter()">
+          <input type="text" id="searchInput" placeholder="Aday, pozisyon veya şirket ara" aria-label="Başvuru ara" oninput="debounceFilter()">
         </div>
-        <select id="jobFilter" class="filter-select" onchange="applyFilters()">
-          <option value="all">All Career Openings</option>
+        <select id="jobFilter" aria-label="İlan" class="filter-select" onchange="applyFilters()">
+          <option value="all">Bütün ilanlar</option>
         </select>
       </div>
       <div class="pills-row">
-        <span class="pill-label">Pipeline Stage:</span>
-        <button class="filter-pill active" onclick="setStatusFilter('all', this)">All</button>
-        <button class="filter-pill" onclick="setStatusFilter('submitted', this)">Submitted</button>
-        <button class="filter-pill" onclick="setStatusFilter('under_review', this)">Under Review</button>
-        <button class="filter-pill" onclick="setStatusFilter('shortlisted', this)">Shortlisted</button>
-        <button class="filter-pill" onclick="setStatusFilter('interview_scheduled', this)">Interview</button>
-        <button class="filter-pill" onclick="setStatusFilter('accepted', this)">Accepted</button>
-        <button class="filter-pill" onclick="setStatusFilter('rejected', this)">Rejected</button>
-        <button class="filter-pill" onclick="setStatusFilter('withdrawn', this)">Withdrawn</button>
+        <span class="pill-label">Aşama:</span>
+        <button class="filter-pill active" onclick="setStatusFilter('all', this)">Hepsi</button>
+        <button class="filter-pill" onclick="setStatusFilter('submitted', this)">Gönderildi</button>
+        <button class="filter-pill" onclick="setStatusFilter('under_review', this)">İncelemede</button>
+        <button class="filter-pill" onclick="setStatusFilter('shortlisted', this)">Ön eleme</button>
+        <button class="filter-pill" onclick="setStatusFilter('interview_scheduled', this)">Mülakat</button>
+        <button class="filter-pill" onclick="setStatusFilter('accepted', this)">Kabul</button>
+        <button class="filter-pill" onclick="setStatusFilter('rejected', this)">Olumsuz</button>
+        <button class="filter-pill" onclick="setStatusFilter('withdrawn', this)">Geri çekildi</button>
       </div>
     </div>
 
     <!-- Applications Table -->
     <div class="table-container">
       <div class="table-header-meta">
-        <h3>Verified Applications Ledger</h3>
-        <span id="recordCountLabel">Showing 0 submissions</span>
+        <h3>Başvurular</h3>
+        <span id="recordCountLabel"></span>
       </div>
       <table class="app-table">
         <thead>
           <tr>
-            <th>Candidate Alumnus</th>
-            <th>Target Opportunity</th>
-            <th>Pipeline Status</th>
-            <th>Applied At</th>
-            <th style="text-align: right;">Evaluation</th>
+            <th>Aday</th>
+            <th>İlan</th>
+            <th>Aşama</th>
+            <th>Tarih</th>
+            <th style="text-align: right;">İşlem</th>
           </tr>
         </thead>
         <tbody id="applicationsTbody">
           <tr>
             <td colspan="5" style="text-align: center; padding: 48px; color: var(--slate-400);">
-              Loading candidate applications...
+              Başvurular yükleniyor…
             </td>
           </tr>
         </tbody>
@@ -823,52 +836,52 @@
     <div class="modal-box">
       <div class="modal-header">
         <div>
-          <span style="font-size: 0.8rem; font-weight: 700; color: #4F46E5; text-transform: uppercase;" id="revModalMeta">Evaluation Dossier</span>
-          <h2 class="modal-title" id="revCandidateName">Candidate Review</h2>
+          <span style="font-size: 0.8rem; font-weight: 700; color: #6E6A61;" id="revModalMeta">Başvuru değerlendirme</span>
+          <h2 class="modal-title" id="revCandidateName">Aday</h2>
         </div>
-        <button class="modal-close" onclick="closeReviewModal()">&times;</button>
+        <button class="modal-close" onclick="closeReviewModal()" aria-label="Kapat">&times;</button>
       </div>
 
       <div class="meta-box-grid">
         <div class="meta-item">
-          <b>Target Position</b>
+          <b>Pozisyon</b>
           <span id="revJobTitle" style="font-weight: 600; color: var(--navy-900);">-</span>
         </div>
         <div class="meta-item">
-          <b>Hiring Organization</b>
+          <b>Şirket</b>
           <span id="revCompany" style="font-weight: 600; color: var(--navy-900);">-</span>
         </div>
         <div class="meta-item">
-          <b>Applicant Email</b>
+          <b>E-posta</b>
           <span id="revApplicantEmail">-</span>
         </div>
         <div class="meta-item">
-          <b>Department & Grad Year</b>
+          <b>Bölüm ve mezuniyet</b>
           <span id="revDeptYear">-</span>
         </div>
         <div class="meta-item">
-          <b>Submitted Date</b>
+          <b>Başvuru tarihi</b>
           <span id="revAppliedDate">-</span>
         </div>
         <div class="meta-item">
-          <b>Current Stage</b>
+          <b>Şu anki aşama</b>
           <span id="revCurrentStatusBadge">-</span>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Candidate Cover Letter & Pitch</label>
+        <label>Ön yazı</label>
         <div class="pitch-card" id="revCoverLetter">
-          No cover letter text provided.
+          Ön yazı eklenmemiş.
         </div>
       </div>
 
       <div id="revResumeSection" style="margin-bottom: 22px;">
         <label style="display: block; font-size: 0.88rem; font-weight: 600; color: var(--slate-800); margin-bottom: 6px;">
-          Resume / Curriculum Vitae
+          CV
         </label>
         <a id="revResumeLink" href="#" target="_blank" class="btn-secondary" style="display: inline-flex;">
-          📄 Open Candidate CV / Resume Document ↗
+          CV'yi aç
         </a>
       </div>
 
@@ -876,29 +889,29 @@
         <input type="hidden" id="revAppId">
 
         <div class="form-group">
-          <label>Update Pipeline Stage *</label>
+          <label for="revStatusSelect">Yeni aşama *</label>
           <select id="revStatusSelect" required>
-            <option value="submitted">Submitted (Pending Review)</option>
-            <option value="under_review">Under Review</option>
-            <option value="shortlisted">Shortlisted</option>
-            <option value="interview_scheduled">Interview Scheduled</option>
-            <option value="accepted">Accepted (Offer Extended)</option>
-            <option value="rejected">Rejected</option>
-            <option value="withdrawn">Withdrawn</option>
+            <option value="submitted">Gönderildi</option>
+            <option value="under_review">İncelemede</option>
+            <option value="shortlisted">Ön eleme</option>
+            <option value="interview_scheduled">Mülakat</option>
+            <option value="accepted">Kabul</option>
+            <option value="rejected">Olumsuz</option>
+            <option value="withdrawn">Geri çekildi</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Recruiter / Interviewer Evaluation Notes</label>
-          <textarea id="revNotesInput" rows="3" placeholder="Add feedback, screening notes, or interview timestamps..."></textarea>
+          <label for="revNotesInput">Değerlendirme notu (aday görmez)</label>
+          <textarea id="revNotesInput" rows="3" placeholder="Görüşme notu, mülakat tarihi"></textarea>
         </div>
 
         <div class="modal-actions-row">
           <button type="button" class="btn-danger" onclick="handleWithdraw()">
-            Withdraw Application
+            Başvuruyu sil
           </button>
           <button type="submit" class="btn-primary">
-            Save Status & Notes 💾
+            Kaydet
           </button>
         </div>
       </form>
@@ -909,22 +922,22 @@
   <div class="modal-backdrop" id="submitModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h2 class="modal-title">Submit Candidate Application</h2>
-        <button class="modal-close" onclick="closeSubmitModal()">&times;</button>
+        <h2 class="modal-title">Yeni başvuru</h2>
+        <button class="modal-close" onclick="closeSubmitModal()" aria-label="Kapat">&times;</button>
       </div>
 
       <form id="submitAppForm" onsubmit="handleApplicationSubmit(event)">
         <div class="form-group">
-          <label>Select Target Career Opportunity *</label>
+          <label for="subJobSelect">İlan *</label>
           <select id="subJobSelect" required>
-            <option value="">Loading job openings...</option>
+            <option value="">İlanlar yükleniyor…</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Applicant Alumnus Account *</label>
+          <label for="subApplicantSelect">Başvuran *</label>
           <select id="subApplicantSelect" required>
-            <option value="">Loading alumni profiles...</option>
+            <option value="">Hesaplar yükleniyor…</option>
           </select>
         </div>
 
@@ -936,12 +949,12 @@
         </div>
 
         <div class="form-group">
-          <label>Cover Letter & Personal Statement *</label>
-          <textarea id="subCoverLetter" rows="5" required placeholder="Highlight key projects, Istanbul University coursework, and role alignment..."></textarea>
+          <label for="subCoverLetter">Ön yazı *</label>
+          <textarea id="subCoverLetter" rows="5" required placeholder="Deneyimini, projelerini ve bu işi neden istediğini anlat."></textarea>
         </div>
 
         <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 14px;">
-          Submit Application Dossier 🚀
+          Başvuruyu gönder
         </button>
       </form>
     </div>
@@ -950,16 +963,17 @@
   <!-- Toast Alert -->
   <div class="toast" id="toastAlert">
     <span id="toastIcon">✅</span>
-    <span id="toastMsg">Action completed successfully.</span>
+    <span id="toastMsg"></span>
   </div>
 
   <!-- Footer -->
   <footer>
-    <b>Alumni Tracker — Candidate Application & Pipeline Module</b> • Istanbul University Management Information Systems (YBS)
+    Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS
   </footer>
 
   <!-- Client JavaScript -->
   <script>
+    const STATUS_TR = { submitted: 'Gönderildi', under_review: 'İncelemede', shortlisted: 'Ön eleme', interview_scheduled: 'Mülakat', accepted: 'Kabul', rejected: 'Olumsuz', withdrawn: 'Geri çekildi' };
     let allApplications = [];
     let allJobs = [];
     let alumniUsers = [];
@@ -982,9 +996,9 @@
           document.getElementById('applicationsTbody').innerHTML = `
             <tr>
               <td colspan="5" style="text-align: center; padding: 48px; color: #3D3B36;">
-                <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 8px;">Başvuruları görüntülemek için oturum açmanız gerekiyor</div>
-                <p style="color: #6B675E; font-size: 0.9rem; margin-bottom: 16px;">Aday verileri KVKK ve RBAC yetki kuralları gereği yalnızca yetkili hesaplara açılır.</p>
-                <a href="/login?redirect=/applications" class="btn-primary" style="display: inline-block; padding: 10px 22px; text-decoration: none;">Giriş Yap</a>
+                <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 8px;">Başvurularını görmek için giriş yap</div>
+                <p style="color: #6B675E; font-size: 0.9rem; margin-bottom: 16px;">Başvuruları yalnızca sahibi ve değerlendiren yetkililer görür.</p>
+                <a href="/login?redirect=/applications" class="btn-primary" style="display: inline-block; padding: 10px 22px; text-decoration: none;">Giriş yap</a>
               </td>
             </tr>
           `;
@@ -999,7 +1013,7 @@
         document.getElementById('applicationsTbody').innerHTML = `
           <tr>
             <td colspan="5" style="text-align: center; padding: 48px; color: #DC2626;">
-              Failed to connect to /api/applications.
+              Başvurular yüklenemedi. Sayfayı yenileyip tekrar dene.
             </td>
           </tr>
         `;
@@ -1032,8 +1046,8 @@
       const jobFilter = document.getElementById('jobFilter');
       const subJobSelect = document.getElementById('subJobSelect');
 
-      let filterOptions = '<option value="all">All Career Openings</option>';
-      let subOptions = '<option value="">-- Choose Job Opening --</option>';
+      let filterOptions = '<option value="all">Bütün ilanlar</option>';
+      let subOptions = '<option value="">İlan seç</option>';
 
       allJobs.forEach(j => {
         const title = escapeHtml(`${j.title} (${j.companyName || j.company_name})`);
@@ -1047,7 +1061,7 @@
 
     function populateUserDropdown() {
       const subApplicantSelect = document.getElementById('subApplicantSelect');
-      let options = '<option value="">-- Choose Alumnus Account --</option>';
+      let options = '<option value="">Başvuranı seç</option>';
 
       alumniUsers.forEach(u => {
         const name = u.name || u.fullName || u.email;
@@ -1060,7 +1074,7 @@
 
     function renderApplications() {
       const tbody = document.getElementById('applicationsTbody');
-      const searchTerm = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const searchTerm = foldText(document.getElementById('searchInput').value || '');
       const jobFilterVal = document.getElementById('jobFilter').value;
 
       const filtered = allApplications.filter(a => {
@@ -1076,11 +1090,11 @@
 
         // Search term
         if (searchTerm) {
-          const name = (a.applicantName || '').toLowerCase();
-          const email = (a.applicantEmail || '').toLowerCase();
-          const title = (a.jobTitle || '').toLowerCase();
-          const company = (a.companyName || '').toLowerCase();
-          const dept = (a.applicantDepartment || '').toLowerCase();
+          const name = foldText(a.applicantName || '');
+          const email = foldText(a.applicantEmail || '');
+          const title = foldText(a.jobTitle || '');
+          const company = foldText(a.companyName || '');
+          const dept = foldText(a.applicantDepartment || '');
 
           if (!name.includes(searchTerm) && !email.includes(searchTerm) &&
               !title.includes(searchTerm) && !company.includes(searchTerm) &&
@@ -1092,13 +1106,13 @@
         return true;
       });
 
-      document.getElementById('recordCountLabel').innerText = `Showing ${filtered.length} of ${allApplications.length} submissions`;
+      document.getElementById('recordCountLabel').innerText = `${filtered.length} / ${allApplications.length} başvuru`;
 
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="5" style="text-align: center; padding: 48px; color: var(--slate-400);">
-              No candidate applications match the selected criteria.
+              ${allApplications.length ? 'Bu filtrelere uyan başvuru yok.' : 'Henüz başvuru yok. <a href="/jobs" style="color:#0369A1; text-decoration:underline;">Açık ilanlara bak</a>'}
             </td>
           </tr>
         `;
@@ -1107,27 +1121,27 @@
 
       tbody.innerHTML = filtered.map(a => {
         const statusClass = `status-${a.status || 'submitted'}`;
-        const statusDisplay = (a.status || 'submitted').replace('_', ' ').toUpperCase();
-        const dateStr = a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : 'N/A';
-        const deptStr = a.applicantDepartment || 'MIS / YBS';
+        const statusDisplay = STATUS_TR[a.status] || 'Gönderildi';
+        const dateStr = a.appliedAt ? new Date(a.appliedAt).toLocaleDateString('tr-TR') : '';
+        const deptStr = a.applicantDepartment || '';
         const gradStr = a.applicantGraduationYear ? `'${String(a.applicantGraduationYear).slice(-2)}` : '';
 
         return `
           <tr>
             <td>
-              <div class="candidate-name">${escapeHtml(a.applicantName)}</div>
+              <div class="candidate-name"><a href="/applications/${encodeURIComponent(a.id)}">${escapeHtml(a.applicantName)}</a></div>
               <div class="candidate-sub">
                 <span>${escapeHtml(a.applicantEmail)}</span>
                 <span class="candidate-dept">${escapeHtml(deptStr)} ${gradStr}</span>
               </div>
             </td>
             <td>
-              <a href="/jobs" class="job-title-link">${escapeHtml(a.jobTitle)}</a>
-              <div class="company-sub">🏢 ${escapeHtml(a.companyName)}</div>
+              <a href="/jobs/${encodeURIComponent(a.jobId)}" class="job-title-link">${escapeHtml(a.jobTitle)}</a>
+              <div class="company-sub">${escapeHtml(a.companyName)}</div>
             </td>
             <td>
               <span class="status-badge ${statusClass}">
-                ● ${statusDisplay}
+                ${statusDisplay}
               </span>
             </td>
             <td style="color: var(--slate-600); font-size: 0.85rem;">
@@ -1155,6 +1169,11 @@
     }
 
     function applyApplicationsRoleUI() {
+      const role = window.__AUTH_STATE__ && window.__AUTH_STATE__.role;
+      if (role === 'admin' || role === 'coordinator') {
+        document.getElementById('pageTitle').textContent = 'Başvuruları değerlendir';
+        document.getElementById('pageLead').textContent = 'Bütün ilanlara gelen başvurular, ön yazılar ve aşamalar.';
+      }
       lockApplicantToSelf();
       if (allApplications.length > 0) renderApplications();
     }
@@ -1215,18 +1234,18 @@
       document.getElementById('revCompany').innerText = app.companyName;
       document.getElementById('revApplicantEmail').innerText = app.applicantEmail;
       
-      const dept = app.applicantDepartment || 'Management Information Systems';
-      const year = app.applicantGraduationYear ? `(Class of ${app.applicantGraduationYear})` : '';
+      const dept = app.applicantDepartment || '';
+      const year = app.applicantGraduationYear ? app.applicantGraduationYear : '';
       document.getElementById('revDeptYear').innerText = `${dept} ${year}`;
       
-      document.getElementById('revAppliedDate').innerText = app.appliedAt ? new Date(app.appliedAt).toLocaleString() : 'N/A';
+      document.getElementById('revAppliedDate').innerText = app.appliedAt ? new Date(app.appliedAt).toLocaleString('tr-TR') : '';
       
       const badgeClass = `status-${app.status || 'submitted'}`;
       document.getElementById('revCurrentStatusBadge').innerHTML = `
-        <span class="status-badge ${badgeClass}">● ${(app.status || 'submitted').replace('_', ' ').toUpperCase()}</span>
+        <span class="status-badge ${badgeClass}">${STATUS_TR[app.status] || 'Gönderildi'}</span>
       `;
 
-      document.getElementById('revCoverLetter').innerText = app.coverLetter || 'No cover letter pitch submitted by candidate.';
+      document.getElementById('revCoverLetter').innerText = app.coverLetter || 'Ön yazı eklenmemiş.';
       
       const resumeSection = document.getElementById('revResumeSection');
       const resumeLink = document.getElementById('revResumeLink');
@@ -1263,19 +1282,19 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeReviewModal();
-          showToast('Candidate evaluation & status saved! 💾', '✅');
+          showToast('Değerlendirme kaydedildi.', '✅');
           fetchApplications();
         } else {
-          showToast(json.error || json.message || 'Failed to update application.', '⚠️');
+          showToast(json.message || json.error || 'Kaydedilemedi.', '⚠️');
         }
       } catch (err) {
-        showToast('Error communicating with server.', '❌');
+        showToast('Sunucuya ulaşılamadı.', '❌');
       }
     }
 
     async function handleWithdraw() {
       const appId = document.getElementById('revAppId').value;
-      if (!confirm('Are you sure you want to withdraw/remove this application?')) return;
+      if (!confirm('Başvuru silinsin mi? Geri alınamaz.')) return;
 
       try {
         const res = await fetch(`/api/applications/${appId}`, {
@@ -1285,13 +1304,13 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeReviewModal();
-          showToast('Application withdrawn successfully.', 'ℹ️');
+          showToast('Başvuru silindi.', 'ℹ️');
           fetchApplications();
         } else {
-          showToast(json.error || json.message || 'Withdrawal failed.', '⚠️');
+          showToast(json.message || json.error || 'Başvuru silinemedi.', '⚠️');
         }
       } catch (err) {
-        showToast('Error communicating with server.', '❌');
+        showToast('Sunucuya ulaşılamadı.', '❌');
       }
     }
 
@@ -1323,10 +1342,10 @@
         const json = await res.json();
         if (res.ok && json.success) {
           closeSubmitModal();
-          showToast('Candidate application submitted successfully! 🚀', '✅');
+          showToast('Başvuru gönderildi.', '✅');
           fetchApplications();
         } else {
-          showToast(json.error || json.message || 'Submission failed.', '⚠️');
+          showToast(json.message || json.error || 'Başvuru gönderilemedi.', '⚠️');
         }
       } catch (err) {
         showToast(err.message || 'Sunucuya ulaşılamadı.', '❌');
@@ -1361,5 +1380,6 @@
   </script>
   <script src="/js/cv-upload.js"></script>
   <script src="/js/auth-nav.js"></script>
+  <script src="/js/dialogs.js"></script>
 </body>
 </html>

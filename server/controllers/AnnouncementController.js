@@ -22,6 +22,10 @@
 const path = require('path');
 const { escapeHtml, escapeRecord } = require('../utils/html');
 const Announcement = require('../models/Announcement');
+const { canSeeAnnouncement } = require('../utils/privacy');
+const { detailPage, facts } = require('../utils/detailPage');
+
+const CATEGORY_LABELS = { General: 'Genel', Event: 'Etkinlik', Career: 'Kariyer', Academic: 'Akademik', Networking: 'Tanışma' };
 
 class AnnouncementController {
   /**
@@ -169,101 +173,38 @@ class AnnouncementController {
    */
   async show(req, res) {
     const item = escapeRecord(await Announcement.findById(req.params.id));
+    const back = { href: '/announcements', text: 'Duyurulara dön' };
 
-    if (!item) {
-      return res.status(404).send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <title>Announcement Not Found</title>
-          <link rel="stylesheet" href="/css/style.css">
-        </head>
-        <body style="background: #F8FAFC; font-family: 'Inter', sans-serif; padding: 80px 20px; text-align: center;">
-          <div style="max-width: 480px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #E2E8F0;">
-            <div style="font-size: 3rem; margin-bottom: 12px;">🔍</div>
-            <h2 style="color: #0A1628;">Announcement Not Found</h2>
-            <p style="color: #64748B; margin-bottom: 24px;">The requested announcement with ID #${escapeHtml(req.params.id)} does not exist.</p>
-            <a href="/announcements" style="background: #0A1628; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600;">
-              Return to Management
-            </a>
-          </div>
-        </body>
-        </html>
-      `);
+    if (!canSeeAnnouncement(item, req.authUser)) {
+      return res.status(404).send(detailPage({
+        title: 'Duyuru bulunamadı', heading: 'Bu duyuru yayında değil', back,
+        body: '<section><p>Duyuru kaldırılmış ya da bağlantı yanlış olabilir.</p></section>'
+      }));
     }
-
-    const priorityColors = {
-      urgent: { bg: '#FFF1F2', text: '#E11D48', border: '#FFE4E6' },
-      high: { bg: '#FFFBEB', text: '#D97706', border: '#FEF3C7' },
-      medium: { bg: '#EFF6FF', text: '#2563EB', border: '#DBEAFE' },
-      low: { bg: '#F1F5F9', text: '#64748B', border: '#E2E8F0' }
-    };
-    const pStyle = priorityColors[item.priority] || priorityColors.medium;
-    const dateFormatted = new Date(item.createdAt).toLocaleDateString('en-US', {
-      year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
 
     const actor = req.authUser;
     const canModify = Boolean(actor && (actor.userRole === 'admin' ||
       (actor.userRole === 'coordinator' && String(item.authorId) === String(actor.id))));
 
-    res.status(200).send(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${item.title} — Alumni Tracker</title>
-        <link rel="stylesheet" href="/css/style.css">
-      </head>
-      <body style="background: #F8FAFC; font-family: 'Inter', sans-serif; padding: 40px 20px; color: #1E293B;">
-        <div style="max-width: 780px; margin: 0 auto; background: #FFFFFF; border-radius: 20px; padding: 40px; box-shadow: 0 10px 30px rgba(10, 22, 40, 0.08); border: 1px solid #E2E8F0;">
-          
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
-            <a href="/announcements" style="color: #0A1628; text-decoration: none; font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px;">
-              ← Back to Management
-            </a>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <span style="background: #EFF6FF; color: #2563EB; padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">
-                ${item.category}
-              </span>
-              <span style="background: ${pStyle.bg}; color: ${pStyle.text}; border: 1px solid ${pStyle.border}; padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">
-                ● ${item.priority.toUpperCase()}
-              </span>
-              <span style="background: #ECFDF5; color: #059669; padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">
-                ${item.status}
-              </span>
-            </div>
-          </div>
-
-          <h1 style="color: #0A1628; font-size: 2.1rem; line-height: 1.3; margin: 0 0 16px 0;">
-            ${item.pinned ? '📌 ' : ''}${item.title}
-          </h1>
-
-          <div style="display: flex; gap: 24px; color: #64748B; font-size: 0.9rem; padding-bottom: 20px; border-bottom: 1px solid #E2E8F0; margin-bottom: 28px; flex-wrap: wrap;">
-            <div><strong>Author:</strong> ${item.author}</div>
-            <div><strong>Target:</strong> ${item.targetAudience}</div>
-            <div><strong>Published:</strong> ${dateFormatted}</div>
-          </div>
-
-          <div style="color: #334155; font-size: 1.05rem; line-height: 1.7; margin-bottom: 36px; white-space: pre-wrap;">${item.content}</div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 1px solid #E2E8F0;">
-            ${canModify ? `<a href="/announcements/${item.id}/edit" style="background: #2563EB; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 600;">
-              Edit Announcement
-            </a>
-            <form action="/announcements/${item.id}/delete" method="POST" onsubmit="return confirm('Permanently delete this announcement?');" style="margin: 0;">
-              <button type="submit" style="background: #DC2626; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">
-                Delete Notice
-              </button>
-            </form>` : ''}
-          </div>
-
-        </div>
-      </body>
-      </html>
-    `);
+    return res.status(200).send(detailPage({
+      title: item.title,
+      heading: item.title,
+      back,
+      body: `
+        <div><section><p>${item.content}</p></section></div>
+        <aside>
+          <dl class="detail-facts">${facts([
+            ['Kategori', CATEGORY_LABELS[item.category] || item.category],
+            ['Yazan', item.author],
+            ['Tarih', new Date(item.createdAt).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Europe/Istanbul' })],
+            ['Durum', item.status === 'published' ? '' : (item.status === 'draft' ? 'Taslak' : 'Arşiv')]
+          ])}</dl>
+          ${canModify ? `<div class="detail-actions">
+            <a class="btn-ch-white" href="/announcements/${item.id}/edit">Düzenle</a>
+            <form action="/announcements/${item.id}/delete" method="POST" onsubmit="return confirm('Duyuru silinsin mi? Geri alınamaz.');"><button class="btn-danger" type="submit">Sil</button></form>
+          </div>` : ''}
+        </aside>`
+    }));
   }
 
   /**

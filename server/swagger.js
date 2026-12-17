@@ -965,7 +965,7 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
         get: {
           tags: ['Health'],
           summary: 'System health and telemetry status',
-          description: 'Returns real-time CPU per-core load, RAM usage, process metrics, OS telemetry, and server uptime. Classifies status as healthy, warning, or critical.',
+          description: 'Guests get status and timestamp only. For administrators it also returns real-time CPU per-core load, RAM usage, process metrics, OS telemetry, and server uptime. Classifies status as healthy, warning, or critical.',
           responses: {
             '200': {
               description: 'System health report',
