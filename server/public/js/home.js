@@ -458,8 +458,14 @@ if (document.fonts) document.fonts.ready.then(drawFlatMap);
 const params = new URLSearchParams(window.location.search);
 if (params.has('error')) {
   const box = $('errorGuardianModal'); const status = params.get('error') || '404';
-  $('errorModalTitle').textContent = status.startsWith('5') ? 'Sunucuda bir sorun oldu' : 'Aradığın sayfa yok';
-  $('errorModalReason').textContent = params.get('reason') || (status.startsWith('5') ? 'Birkaç dakika sonra yeniden dene.' : 'Adres değişmiş ya da yanlış yazılmış olabilir.');
+  const titles = { 401: 'Önce giriş yapman gerekiyor', 403: 'Bu sayfaya erişimin yok' };
+  $('errorModalTitle').textContent = titles[status] || (status.startsWith('5') ? 'Sunucuda bir sorun oldu' : 'Aradığın sayfa yok');
+  const reason = params.get('reason') || '';
+  const roleMatch = /Access denied for role '([^']+)'\. Required role: ([^.]+)\./.exec(reason);
+  const label = (r) => window.People.roleLabel(r.trim()).toLocaleLowerCase('tr');
+  $('errorModalReason').textContent = roleMatch
+    ? `Bu sayfa yalnızca ${roleMatch[2].split(/,| or /).filter(Boolean).map(label).join(' ya da ')} hesaplarına açık. Senin hesabın: ${label(roleMatch[1])}.`
+    : (reason || (status === '401' ? 'Bu sayfayı görmek için giriş yap.' : status.startsWith('5') ? 'Birkaç dakika sonra yeniden dene.' : 'Adres değişmiş ya da yanlış yazılmış olabilir.'));
   $('errorModalPath').textContent = params.get('route') || params.get('path') || '';
   box.style.display = 'flex';
   const close = () => { box.style.display = 'none'; window.history.replaceState({}, document.title, window.location.pathname); };

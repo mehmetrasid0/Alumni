@@ -12,7 +12,8 @@ cd "${ALUMNI_DIR:-/opt/alumni}"
 
 read -rp "Sender e-mail [noreply@iuybsmezunagi.com.tr]: " FROM; FROM=${FROM:-noreply@iuybsmezunagi.com.tr}
 read -rsp "Mailtrap API token (hidden): " TOKEN; echo
-TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
+# keep printable ASCII only and drop bracketed-paste markers ([200~ / [201~) the web console adds
+TOKEN=$(printf '%s' "$TOKEN" | LC_ALL=C tr -cd '\041-\176' | sed 's/\[20[01]~//g')
 [ -n "$TOKEN" ] || { echo "API token is required" >&2; exit 1; }
 
 # set_var KEY VALUE writes KEY=VALUE; an empty VALUE removes the key
