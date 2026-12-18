@@ -15,6 +15,8 @@
  */
 
 const db = require('../db');
+const { cleanSkills } = require('../utils/skills');
+const { foldedColumn, likeTerm } = require('../utils/search');
 
 /**
  * Format a raw database row into a standardized JobPosting DTO.
@@ -23,17 +25,6 @@ const db = require('../db');
  */
 function formatJobPosting(row) {
   if (!row) return null;
-
-  let skills = [];
-  if (Array.isArray(row.skills)) {
-    skills = row.skills;
-  } else if (typeof row.skills === 'string') {
-    try {
-      skills = JSON.parse(row.skills);
-    } catch {
-      skills = [];
-    }
-  }
 
   return {
     id: row.id,
@@ -56,7 +47,7 @@ function formatJobPosting(row) {
     process_duration: row.process_duration || null,
     description: row.description || null,
     requirements: row.requirements || null,
-    skills,
+    skills: cleanSkills(row.skills),
     applicationUrl: row.application_url || null,
     application_url: row.application_url || null,
     contactEmail: row.contact_email || null,
@@ -91,12 +82,10 @@ class JobPostingModel {
     const searchTerm = filters.query || filters.q;
     if (searchTerm) {
       conditions.push(`(
-        j.title ILIKE $${paramIndex} OR
-        j.company_name ILIKE $${paramIndex} OR
-        j.location ILIKE $${paramIndex} OR
-        j.description ILIKE $${paramIndex}
+        ${['j.title', 'j.company_name', 'j.location', 'j.description']
+          .map((column) => `${foldedColumn(column)} LIKE $${paramIndex}`).join(' OR ')}
       )`);
-      params.push(`%${String(searchTerm).trim()}%`);
+      params.push(likeTerm(searchTerm));
       paramIndex++;
     }
 
@@ -199,15 +188,15 @@ class JobPostingModel {
   async create(jobData) {
     const title = String(jobData.title || '').trim();
     if (!title) {
-      throw new Error('Position title is required');
+      throw new Error('Pozisyon adını yaz.');
     }
     if (title.length > 120) {
-      throw new Error('Position title must not exceed 120 characters');
+      throw new Error('Pozisyon adı en fazla 120 karakter olabilir.');
     }
 
     const companyName = String(jobData.companyName || jobData.company_name || '').trim();
     if (!companyName) {
-      throw new Error('Company name is required');
+      throw new Error('Şirket adını yaz.');
     }
 
     const department = jobData.department ? String(jobData.department).trim() : null;
@@ -235,16 +224,7 @@ class JobPostingModel {
     const deadline = jobData.deadline || null;
     const status = jobData.status || 'active';
 
-    let skills = [];
-    if (Array.isArray(jobData.skills)) {
-      skills = jobData.skills;
-    } else if (typeof jobData.skills === 'string') {
-      try {
-        skills = JSON.parse(jobData.skills);
-      } catch {
-        skills = jobData.skills.split(',').map(s => s.trim()).filter(Boolean);
-      }
-    }
+    const skills = cleanSkills(jobData.skills);
 
     const query = `
       INSERT INTO job_postings (
@@ -295,7 +275,7 @@ class JobPostingModel {
 
     const title = updateData.title !== undefined ? String(updateData.title).trim() : existing.title;
     if (title && title.length > 120) {
-      throw new Error('Position title must not exceed 120 characters');
+      throw new Error('Pozisyon adı en fazla 120 karakter olabilir.');
     }
 
     const companyName = (updateData.companyName || updateData.company_name) !== undefined
@@ -344,18 +324,7 @@ class JobPostingModel {
     const deadline = updateData.deadline !== undefined ? updateData.deadline : existing.deadline;
     const status = updateData.status !== undefined ? updateData.status : existing.status;
 
-    let skills = existing.skills;
-    if (updateData.skills !== undefined) {
-      if (Array.isArray(updateData.skills)) {
-        skills = updateData.skills;
-      } else if (typeof updateData.skills === 'string') {
-        try {
-          skills = JSON.parse(updateData.skills);
-        } catch {
-          skills = updateData.skills.split(',').map(s => s.trim()).filter(Boolean);
-        }
-      }
-    }
+    const skills = updateData.skills !== undefined ? cleanSkills(updateData.skills) : existing.skills;
 
     const query = `
       UPDATE job_postings SET

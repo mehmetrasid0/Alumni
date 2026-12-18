@@ -46,20 +46,36 @@ class UserSeeder {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb)
       ON CONFLICT (user_id) DO NOTHING`,
       [
-        adminId, '1306000001', 'Alumni Office Admin', 'Information Systems (YBS)', 2015, 'Master',
-        'Istanbul University', 'Director of Alumni Relations', 'Istanbul', 'Turkey',
+        adminId, '1306000001', 'Mezun Ofisi', 'Information Systems (YBS)', 2015, 'Master',
+        'Istanbul University', 'Mezun ilişkileri', 'Istanbul', 'Turkey',
         'https://linkedin.com/in/istanbul-alumni', '+90 212 440 00 00',
-        'Coordinator for Istanbul University Alumni Relations & Professional Network.',
+        'Mezunlarla ilişkileri yürüten ofis hesabı.',
         JSON.stringify(['Institutional Governance', 'Event Management', 'Academic Relations'])
       ]
     );
+
+    // Test student account (README.md, test accounts)
+    const studentRes = await db.query(
+      `INSERT INTO users (email, password_hash, role)
+       VALUES ('ogrenci@alumni.edu', crypt('StudentPass123!', gen_salt('bf', 10)), 'student')
+       ON CONFLICT DO NOTHING
+       RETURNING id`
+    );
+    if (studentRes.rows.length > 0) {
+      await db.query(
+        `INSERT INTO alumni_profiles (user_id, student_id, full_name, department, graduation_year, city, skills)
+         VALUES ($1, '0515200001', 'Deniz Örnek', 'Information Systems (YBS)', $2, 'Istanbul', $3::jsonb)
+         ON CONFLICT DO NOTHING`,
+        [studentRes.rows[0].id, new Date().getFullYear() + 2, JSON.stringify(['SQL', 'Python', 'Power BI'])]
+      );
+    }
 
     // 2. Fixed Core Alumni Records (Known test fixtures)
     const coreAlumni = [
       {
         email: 'ahmet@alumni.edu',
         studentId: '1306160001',
-        fullName: 'Ahmet Yilmaz',
+        fullName: 'Ahmet Yılmaz',
         dept: 'Computer Engineering',
         year: 2020,
         degree: 'Bachelor',
@@ -69,7 +85,7 @@ class UserSeeder {
         country: 'Turkey',
         linkedin: 'https://linkedin.com/in/ahmetyilmaz',
         phone: '+90 532 100 20 01',
-        bio: 'Backend software engineer specializing in distributed systems and Go microservices.',
+        bio: 'Arka uç geliştiriyorum, çoğunlukla Go ile dağıtık sistemler.',
         skills: ['Go', 'Kubernetes', 'Distributed Systems', 'Cloud Architecture', 'Docker']
       },
       {
@@ -85,7 +101,7 @@ class UserSeeder {
         country: 'Ireland',
         linkedin: 'https://linkedin.com/in/elifdemir',
         phone: '+353 1 200 30 02',
-        bio: 'Leading cloud productivity product teams across Europe and Enterprise SaaS portfolios.',
+        bio: 'Bulut ürünlerinden sorumlu bir ürün ekibini yönetiyorum.',
         skills: ['Product Strategy', 'Agile', 'Scrum', 'Cloud Solutions', 'User Research']
       },
       {
@@ -101,13 +117,13 @@ class UserSeeder {
         country: 'Germany',
         linkedin: 'https://linkedin.com/in/mehmetkaya',
         phone: '+49 30 300 40 03',
-        bio: 'Business intelligence analyst focused on logistics optimization and predictive modeling.',
+        bio: 'Lojistik verisiyle çalışıyorum: raporlama ve tahmin modelleri.',
         skills: ['SQL', 'Python', 'Tableau', 'Data Pipelines', 'Power BI']
       },
       {
         email: 'zeynep@alumni.edu',
         studentId: '1306160004',
-        fullName: 'Zeynep Celik',
+        fullName: 'Zeynep Çelik',
         dept: 'Computer Engineering',
         year: 2018,
         degree: 'Master',
@@ -117,13 +133,13 @@ class UserSeeder {
         country: 'United Kingdom',
         linkedin: 'https://linkedin.com/in/zeynepcelik',
         phone: '+44 20 400 50 04',
-        bio: 'Frontend infrastructure engineer crafting high-performance design systems and React applications.',
+        bio: 'React ile arayüz ve tasarım sistemi geliştiriyorum.',
         skills: ['React', 'TypeScript', 'Next.js', 'Web Performance', 'GraphQL']
       },
       {
         email: 'can@alumni.edu',
         studentId: '1306160005',
-        fullName: 'Can Ozturk',
+        fullName: 'Can Öztürk',
         dept: 'Software Engineering',
         year: 2022,
         degree: 'Bachelor',
@@ -133,23 +149,23 @@ class UserSeeder {
         country: 'United States',
         linkedin: 'https://linkedin.com/in/canozturk',
         phone: '+1 408 500 60 05',
-        bio: 'Mobile engineer crafting native iOS experiences with SwiftUI and core system integrations.',
+        bio: 'SwiftUI ile iOS uygulamaları geliştiriyorum.',
         skills: ['Swift', 'SwiftUI', 'Combine', 'iOS SDK', 'CoreData']
       },
       {
         email: 'ofe@alumni.edu',
         studentId: '1306160006',
-        fullName: 'Ofe Emor Demiroz',
+        fullName: 'Öfe Emor Demiröz',
         dept: 'Information Systems (YBS)',
         year: 2023,
         degree: 'Bachelor',
-        company: 'Ay Yapim',
+        company: 'Ay Yapım',
         role: 'Cast Manager',
         city: 'Istanbul',
         country: 'Turkey',
         linkedin: 'https://linkedin.com/in/ofedemiroz',
         phone: '+90 533 600 70 06',
-        bio: 'Media production and casting coordinator applying information systems to entertainment workflows.',
+        bio: 'Dizi ve film projelerinde oyuncu seçimini yürütüyorum.',
         skills: ['Talent Management', 'Media Production', 'Digital Marketing', 'CRM Systems']
       }
     ];
@@ -188,6 +204,9 @@ class UserSeeder {
       coreCount++;
     }
 
+    // Two graduates accept questions from students, so the student pages have something to show
+    await db.query("UPDATE alumni_profiles SET open_to_questions = TRUE WHERE user_id IN (SELECT id FROM users WHERE email IN ('mehmet@alumni.edu', 'ahmet@alumni.edu'))");
+
     // 3. Generate Dynamic Alumni using UserFactory & AlumniProfileFactory
     let factoryCount = 0;
     if (dynamicCount > 0) {
@@ -203,7 +222,7 @@ class UserSeeder {
       }
     }
 
-    return { coreUsers: coreCount + 1, factoryUsers: factoryCount, adminId };
+    return { coreUsers: coreCount + 2, factoryUsers: factoryCount, adminId };
   }
 }
 

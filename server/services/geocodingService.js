@@ -40,7 +40,7 @@ function queryNominatimHttps(queryStr) {
         path: pathUrl,
         method: 'GET',
         headers: {
-          'User-Agent': 'Alumni-Tracker-Istanbul-University-YBS/1.0 (mehmetrasid19@gmail.com)',
+          'User-Agent': 'Alumni-Tracker-Istanbul-University-YBS/1.0 (+https://iuybsmezunagi.com.tr)',
           Accept: 'application/json'
         },
         timeout: 10000
@@ -79,16 +79,18 @@ class GeocodingService {
     const cleaned = String(rawQuery || '').trim();
     if (!cleaned) return null;
 
+    // "İ" first: toLowerCase() turns it into "i" plus a combining dot
     const normalizedKey = cleaned
+      .replace(/İ/g, 'I')
       .toLowerCase()
       .replace(/ı/g, 'i')
-      .replace(/İ/g, 'i')
       .replace(/ş/g, 's')
       .replace(/ğ/g, 'g')
       .replace(/ü/g, 'u')
       .replace(/ö/g, 'o')
       .replace(/ç/g, 'c')
-      .replace(/\s+/g, ' ');
+      .replace(/\s+/g, ' ')
+      .replace(/, turkiye$/, ', turkey');
 
     if (!bypassSeed && geoCache.has(normalizedKey)) {
       return { ...geoCache.get(normalizedKey), query: cleaned, cached: true };

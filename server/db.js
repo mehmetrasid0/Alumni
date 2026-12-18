@@ -9,6 +9,7 @@
 
 const { Pool } = require('pg');
 const dotenv = require('dotenv');
+const { readableDbError } = require('./utils/dbErrors');
 
 dotenv.config();
 
@@ -29,5 +30,5 @@ pool.on('error', (err) => {
 
 module.exports = {
   pool,
-  query: (text, params) => pool.query(text, params),
+  query: (text, params) => pool.query(text, params).catch((err) => { throw readableDbError(err); }),
 };

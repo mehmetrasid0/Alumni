@@ -19,6 +19,7 @@
 const User = require('../models/User');
 const Announcement = require('../models/Announcement');
 const Application = require('../models/Application');
+const { isMemberRole, normalizeRole } = require('../utils/roles');
 
 /**
  * Detect whether the incoming HTTP request expects a JSON/API response
@@ -81,7 +82,7 @@ function requireAuth(req, res, next) {
 
 /**
  * Require the authenticated user to hold one of the specified system roles
- * (`'alumni'`, `'coordinator'`, `'admin'`).
+ * (`'student'`, `'alumni'`, `'coordinator'`, `'admin'`).
  */
 function requireRole(...roles) {
   const allowedRoles = roles.flat().map(r => String(r).toLowerCase());
@@ -184,7 +185,8 @@ function requireOwnership(resolveOwnerId, options = {}) {
 
 /**
  * Reject non-admin attempts to escalate system authorization role (`userRole` / `user_role`)
- * during profile update requests. Leaves professional `jobTitle` (`role`) untouched.
+ * during profile update requests. Members may switch between student and alumni.
+ * Leaves professional `jobTitle` (`role`) untouched.
  */
 function preventRoleEscalation(req, res, next) {
   if (!req.authUser) return next();
@@ -194,8 +196,9 @@ function preventRoleEscalation(req, res, next) {
   const requestedSystemRole = body.userRole || body.user_role;
 
   if (requestedSystemRole !== undefined && actorRole !== 'admin') {
-    const normalizedRequested = String(requestedSystemRole).trim().toLowerCase();
-    if (normalizedRequested && normalizedRequested !== actorRole) {
+    const normalizedRequested = normalizeRole(requestedSystemRole);
+    const memberSwitch = isMemberRole(actorRole) && isMemberRole(normalizedRequested);
+    if (normalizedRequested && normalizedRequested !== actorRole && !memberSwitch) {
       return sendAuthError(
         req,
         res,
@@ -234,60 +237,43 @@ async function resolveApplicationOwner(req) {
 }
 
 /**
- * Build role-aware dynamic navigation items for the active user session.
- * Mirrors DDD.md Section 8.2 RBAC permissions (`guest`, `alumni`, `coordinator`, `admin`).
+ * Build role-aware navigation items for the active user session (DDD.md Section 8.2).
+ * The brand mark already links to the home page, so the menu does not repeat it.
  */
+const NAV_PUBLIC = [
+  { label: 'Mezunlar', href: '/users' },
+  { label: 'Akademisyenler', href: '/academics' },
+  { label: 'Harita', href: '/map' },
+  { label: 'İlanlar', href: '/jobs' },
+  { label: 'Duyurular', href: '/announcements' }
+];
+
 function getNavigationByRole(user) {
-  const role = user && user.userRole ? String(user.userRole).trim().toLowerCase() : 'guest';
-  const selfId = user ? (user.userId || user.profileId || user.id) : null;
+  const role = user ? normalizeRole(user.userRole) : 'guest';
 
   if (role === 'admin') {
-    return [
-      { label: 'Ana Sayfa', href: '/' },
-      { label: 'Mezunlar', href: '/users' },
-      { label: 'Harita', href: '/map' },
-      { label: 'Kariyer', href: '/jobs' },
+    return [...NAV_PUBLIC,
       { label: 'Başvurular', href: '/applications' },
-      { label: 'Duyurular', href: '/announcements' },
       { label: 'Profilim', href: '/profile' },
-      { label: 'Yönetim Paneli', href: '/admin', isCta: true }
+      { label: 'Yönetim', href: '/admin', isCta: true }
     ];
   }
-
   if (role === 'coordinator') {
-    return [
-      { label: 'Ana Sayfa', href: '/' },
-      { label: 'Mezunlar', href: '/users' },
-      { label: 'Harita', href: '/map' },
-      { label: 'Kariyer', href: '/jobs' },
+    return [...NAV_PUBLIC,
       { label: 'Başvurular', href: '/applications' },
-      { label: 'Duyurular', href: '/announcements' },
       { label: 'Profilim', href: '/profile' },
-      { label: 'Duyuru Yaz', href: '/announcements/create', isCta: true }
+      { label: 'Duyuru yaz', href: '/announcements/create', isCta: true }
     ];
   }
-
-  if (role === 'alumni') {
-    return [
-      { label: 'Ana Sayfa', href: '/' },
-      { label: 'Mezunlar', href: '/users' },
-      { label: 'Harita', href: '/map' },
-      { label: 'Kariyer', href: '/jobs' },
+  if (isMemberRole(role)) {
+    return [...NAV_PUBLIC,
       { label: 'Başvurularım', href: '/applications' },
-      { label: 'Duyurular', href: '/announcements' },
       { label: 'Profilim', href: '/profile', isCta: true }
     ];
   }
-
-  // Anonymous / Guest navigation
-  return [
-    { label: 'Ana Sayfa', href: '/' },
-    { label: 'Mezunlar', href: '/users' },
-    { label: 'Harita', href: '/map' },
-    { label: 'Kariyer', href: '/jobs' },
-    { label: 'Duyurular', href: '/announcements' },
+  return [...NAV_PUBLIC,
     { label: 'Hakkında', href: '/about' },
-    { label: 'Kayıt Ol', href: '/register', isCta: true }
+    { label: 'Kayıt ol', href: '/register', isCta: true }
   ];
 }
 

@@ -8,11 +8,13 @@ const swaggerSpec = require('./swagger');
 // Import Middleware
 const loggerMiddleware = require('./middleware/logger');
 const { attachAuthSession } = require('./middleware/authSession');
+const { isPrivateUpload, servePrivateUpload } = require('./middleware/privateUploads');
 const notFoundGuardian = require('./middleware/notFoundGuardian');
 const serverErrorGuardian = require('./middleware/serverErrorGuardian');
 
 // Import Routes
 const userRoutes = require('./routes/userRoutes');
+const academicRoutes = require('./routes/academicRoutes');
 const apiUserRoutes = require('./routes/apiUserRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
 const apiAnnouncementRoutes = require('./routes/apiAnnouncementRoutes');
@@ -33,6 +35,7 @@ const app = express();
 // Behind the Caddy reverse proxy in production: trust its X-Forwarded-* headers
 // so req.secure / req.protocol reflect the visitor's HTTPS connection.
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 5000;
 
 // Send www.<domain> to the canonical host: cookies (session, OAuth state) are host-only,
@@ -44,15 +47,20 @@ app.use((req, res, next) => {
     return res.redirect(308, canonicalBase.origin + req.originalUrl);
   }
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 });
 
 // Middleware
 app.use(loggerMiddleware);
+// CVs are stored under public/uploads/resumes: keep them out of the static handler
+const servePublic = express.static(path.join(__dirname, 'public'));
+app.use((req, res, next) => (isPrivateUpload(req.path) ? next() : servePublic(req, res, next)));
 app.use(attachAuthSession);
+app.use(servePrivateUpload);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
 
 // Browsers request /favicon.ico on every page
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'img', 'favicon.svg')));
@@ -86,6 +94,7 @@ app.use('/api/jobs', apiJobRoutes);
 app.use('/api/applications', apiApplicationRoutes);
 app.use('/api/integrations', apiIntegrationRoutes);
 app.use('/api/exports', exportRoutes);
+app.use('/', academicRoutes);
 app.use('/', userRoutes);
 app.use('/', announcementRoutes);
 app.use('/', jobRoutes);
@@ -168,6 +177,11 @@ app.get('/api/health', (req, res) => {
     const i = Math.floor(Math.log(bytes) / Math.log(1024));
     return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
   };
+
+  // Machine details are for administrators; everyone else learns only whether the site is up
+  if (!req.authUser || req.authUser.userRole !== 'admin') {
+    return res.json({ status: overallStatus, timestamp: new Date().toISOString() });
+  }
 
   res.json({
     status: overallStatus,

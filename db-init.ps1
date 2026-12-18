@@ -25,6 +25,11 @@ Write-Host "[*] Executing database/init.sql inside alumni-postgres..." -Foregrou
 Get-Content "$scriptDir\database\init.sql" -Raw | docker exec -i alumni-postgres psql -U postgres -d alumni_db
 
 if ($LASTEXITCODE -eq 0) {
+    # init.sql holds the base tables; migrations add the rest (avatars, OTP codes, student role, academics)
+    docker compose run --rm --no-deps alumni node database/migrate.js
+}
+
+if ($LASTEXITCODE -eq 0) {
     Write-Host ""
     Write-Host "[v] Database successfully generated and seeded according to DDD.md!" -ForegroundColor Green
     Write-Host ""

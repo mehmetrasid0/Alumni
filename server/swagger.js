@@ -48,6 +48,7 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
       }
     ],
     tags: [
+      { name: 'Academics', description: 'YBS academic staff' },
       { name: 'API Users', description: 'RESTful API User CRUD endpoints (/api/users)' },
       { name: 'Web Users', description: 'Web client user profile view and form actions (/users)' },
       { name: 'API Announcements', description: 'RESTful API Announcement CRUD endpoints (/api/announcements)' },
@@ -62,6 +63,22 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
     ],
     components: {
       schemas: {
+        Academic: {
+          type: 'object',
+          required: ['name', 'title'],
+          properties: {
+            id: { type: 'integer', readOnly: true, example: 1 },
+            name: { type: 'string', maxLength: 150, example: 'Rasim Özcan' },
+            title: { type: 'string', maxLength: 60, example: 'Prof. Dr.' },
+            duty: { type: 'string', nullable: true, example: 'Bölüm Başkanı' },
+            profileUrl: { type: 'string', format: 'uri', nullable: true },
+            sortOrder: { type: 'integer', example: 10 },
+            projects: {
+              type: 'array',
+              items: { type: 'object', properties: { name: { type: 'string' }, support: { type: 'string' }, period: { type: 'string' }, role: { type: 'string' } } }
+            }
+          }
+        },
         User: {
           type: 'object',
           description: 'Alumni profile joined with its login account (users 1:1 alumni_profiles). Responses carry both camelCase and snake_case keys for backward compatibility; the camelCase set is shown.',
@@ -83,7 +100,8 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
             bio: { type: 'string', nullable: true },
             avatarUrl: { type: 'string', nullable: true, example: '/uploads/avatars/abc.png' },
             skills: { type: 'array', items: { type: 'string' }, example: ['Node.js', 'PostgreSQL'] },
-            userRole: { type: 'string', enum: ['alumni', 'coordinator', 'admin'], example: 'alumni' },
+            userRole: { type: 'string', enum: ['student', 'alumni', 'coordinator', 'admin'], description: 'Records with the student role are returned to signed-in members only.', example: 'alumni' },
+            openToQuestions: { type: 'boolean', description: 'Graduate agreed that members may write to them. Other members receive `email` only when this is true. Not returned to guests.', example: false },
             createdAt: { type: 'string', format: 'date-time' },
             updatedAt: { type: 'string', format: 'date-time' }
           }
@@ -409,6 +427,35 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
               content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
             }
           }
+        }
+      },
+      '/api/academics': {
+        get: {
+          tags: ['Academics'],
+          summary: 'List the YBS academic staff',
+          description: 'Public. Source: mis-iktisat.istanbul.edu.tr.',
+          responses: { '200': { description: 'Staff list', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, count: { type: 'integer' }, data: { type: 'array', items: { $ref: '#/components/schemas/Academic' } } } } } } } }
+        },
+        post: {
+          tags: ['Academics'],
+          summary: 'Add a staff member (admin only)',
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Academic' } } } },
+          responses: { '201': { description: 'Created' }, '400': { description: 'Invalid field' }, '401': { description: 'Not signed in' }, '403': { description: 'Not an admin' }, '409': { description: 'Name already exists' } }
+        }
+      },
+      '/api/academics/{id}': {
+        patch: {
+          tags: ['Academics'],
+          summary: 'Update a staff member (admin only)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Academic' } } } },
+          responses: { '200': { description: 'Updated' }, '400': { description: 'Invalid field' }, '403': { description: 'Not an admin' }, '404': { description: 'Not found' } }
+        },
+        delete: {
+          tags: ['Academics'],
+          summary: 'Delete a staff member (admin only)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          responses: { '200': { description: 'Deleted' }, '403': { description: 'Not an admin' }, '404': { description: 'Not found' } }
         }
       },
       '/api/users/{id}': {
@@ -981,6 +1028,12 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
           requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'code', 'password'], properties: { email: { type: 'string', format: 'email' }, code: { type: 'string' }, password: { type: 'string', format: 'password' } } } } } },
           responses: { '200': { description: 'Password updated' }, '400': { description: 'Wrong or expired code' } } }
       },
+      '/api/users/me/email-code': {
+        post: { tags: ['Auth'], summary: 'E-mail a code to the address the signed-in member wants to switch to',
+          description: 'A member changes `email` with `PATCH /api/users/{id}` only by also sending `emailCode`, the code mailed here. Without it the update returns `400` with `code: "email_code_required"`. Admins correct other records without a code. OAuth sign-in links accounts by e-mail, so an unproven address would let someone take over another person\'s sign-in.',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } } } } },
+          responses: { '200': { description: 'Code sent, valid for 10 minutes' }, '400': { description: 'Invalid address' }, '401': { description: 'Login required' }, '409': { description: 'Address already used' }, '429': { description: 'Too many codes' }, '503': { description: 'Mail could not be sent' } } }
+      },
       '/api/auth/providers': { get: { tags: ['Auth'], summary: 'Which social login providers (Google, GitHub) are configured', responses: { '200': { description: 'Provider availability map' } } } },
       '/api/jobs': {
         get: { tags: ['Jobs'], summary: 'List job postings (public)', responses: { '200': { description: 'Job list', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'array', items: { $ref: '#/components/schemas/JobPosting' } } } } } } } } },
@@ -1015,7 +1068,7 @@ API for Istanbul University Alumni Tracking and Management Platform (Management 
         get: {
           tags: ['Health'],
           summary: 'System health and telemetry status',
-          description: 'Returns real-time CPU per-core load, RAM usage, process metrics, OS telemetry, and server uptime. Classifies status as healthy, warning, or critical.',
+          description: 'Guests get status and timestamp only. For administrators it also returns real-time CPU per-core load, RAM usage, process metrics, OS telemetry, and server uptime. Classifies status as healthy, warning, or critical.',
           responses: {
             '200': {
               description: 'System health report',

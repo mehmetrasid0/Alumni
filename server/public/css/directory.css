@@ -1,0 +1,107 @@
+/* Rehber, akademisyenler ve hakkında: solda dönem ya da bölüm başlığı, sağda kayıt defteri satırları */
+.directory { padding-top: 34px; padding-bottom: 96px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 2px solid var(--ink); }
+.tabs button, .tabs a { flex-shrink: 0; padding: 12px 20px; border: 1.5px solid transparent; border-bottom: 0; border-radius: 14px 14px 0 0; background: none; font: 700 16px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.01em; color: var(--body); cursor: pointer; }
+.tabs button:hover, .tabs a:hover { background: var(--paper-soft); color: var(--ink); }
+.tabs [aria-pressed="true"], .tabs [aria-current] { background: var(--mis-yellow) !important; border-color: var(--ink); color: var(--ink); }
+.tabs span { font: 500 14px 'Inter', sans-serif; font-variant-numeric: tabular-nums; margin-left: 4px; }
+
+.dir-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 24px; }
+.dir-tools input[type="search"], .dir-tools select { height: 48px; padding: 0 16px; border: 1.5px solid #8A857A; border-radius: 14px; background: #fff; color: var(--ink); font: 500 15.5px 'Inter', sans-serif; }
+.dir-tools input[type="search"] { flex: 1 1 300px; min-width: 0; }
+.dir-tools select { flex: 0 1 220px; min-width: 0; }
+.dir-tools input:focus, .dir-tools select:focus { border-color: var(--ink); }
+.dir-check { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.dir-check input { width: 20px; height: 20px; accent-color: var(--mis-green); }
+.dir-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 20px; }
+.dir-sub p { font-size: 15px; color: var(--body); }
+.group-by { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; }
+.group-by button { min-height: 40px; padding: 6px 14px; border: 1.5px solid transparent; border-radius: 9999px; background: none; font: 600 14.5px 'Inter', sans-serif; color: var(--ink); cursor: pointer; }
+.group-by button:hover { background: var(--paper-soft); }
+.group-by button[aria-pressed="true"] { border-color: var(--ink); background: #fff; }
+
+.term { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 40px; padding: 30px 0 0; margin-top: 30px; border-top: 1px solid var(--hairline); }
+.term:first-child { border-top: 0; margin-top: 8px; }
+.term > h2 { position: sticky; top: 98px; align-self: start; font-size: clamp(2.2rem, 4.4vw, 3.4rem); font-weight: 800; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.term > h2.words { font-size: clamp(1.3rem, 2.2vw, 1.65rem); line-height: 1.15; letter-spacing: -0.03em; }
+.term > h2 small { display: block; margin-top: 8px; font: 500 14.5px 'Inter', sans-serif; letter-spacing: 0; color: var(--muted); }
+.people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px; padding: 0; }
+.people .person { position: relative; gap: 16px; padding: 12px; margin: 0 -12px; border-radius: 20px; }
+.people .person:hover { background: #fff; }
+.people .face-slot { width: 64px; height: 64px; }
+.people strong { font: 700 17px/1.25 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.015em; }
+.people small { font-size: 14.5px; color: var(--body); opacity: 1; overflow-wrap: anywhere; }
+.people .open { color: var(--mis-green); font-weight: 600; }
+.dir-empty { padding: 48px 0; max-width: 52ch; }
+.dir-empty h2 { font-size: 24px; margin-bottom: 8px; }
+.dir-empty p { color: var(--body); margin-bottom: 18px; }
+
+/* Akademisyenler */
+.staff { padding: 0; }
+.staff > li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 4px 22px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--hairline); scroll-margin-top: 100px; }
+.staff > li:first-child { padding-top: 4px; }
+.staff .face-slot { width: 84px; height: 84px; }
+.staff h3 { font-size: 21px; line-height: 1.2; }
+.staff h3 + p, .staff .duty { font-size: 15.5px; color: var(--body); }
+.staff .duty { font-weight: 600; color: var(--ink); }
+.staff a.out { font-weight: 700; font-size: 15px; color: #0369A1; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.staff li:target { background: linear-gradient(90deg, var(--mis-yellow-soft), transparent); }
+.projects-band { background: var(--espresso); color: var(--paper); padding: 76px 0 88px; }
+.projects-band h2 { color: #fff; font-size: clamp(1.9rem, 3.8vw, 2.9rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+.projects-band .intro-line { margin: 12px 0 34px; max-width: 58ch; font-size: 16.5px; color: rgba(241, 239, 230, 0.86); }
+.project { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 40px; padding: 20px 0; border-top: 1px solid rgba(241, 239, 230, 0.2); }
+.project time { font: 800 19px/1.35 'Plus Jakarta Sans', sans-serif; font-variant-numeric: tabular-nums; color: var(--mis-yellow); }
+.project h3 { font-size: 18.5px; line-height: 1.35; color: #fff; max-width: 52ch; letter-spacing: -0.015em; }
+.project p { margin-top: 6px; font-size: 15px; color: rgba(241, 239, 230, 0.8); }
+.source-note { padding: 26px 0 0; font-size: 14.5px; color: var(--body); max-width: 70ch; }
+.source-note a { color: #0369A1; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Duyurular */
+.gate-head-copy #staffTools, .lost-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.news-list { padding: 0; }
+.news { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 28px; padding: 22px 0; border-bottom: 1px solid var(--hairline); list-style: none; }
+.news:first-child { padding-top: 2px; }
+.news h3 { font-size: 21px; line-height: 1.25; letter-spacing: -0.02em; }
+.news h3 a { color: var(--ink); }
+.news h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.news .excerpt { margin-top: 8px; max-width: 68ch; font-size: 16px; line-height: 1.55; color: var(--body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; font-size: 14.5px; color: var(--muted); }
+.news .tag { padding: 3px 11px; border-radius: 9999px; background: var(--mis-blue); color: var(--ink); font-weight: 600; font-size: 13.5px; }
+.news .tag.urgent { background: var(--mis-yellow); }
+.news .row-tools { display: flex; gap: 8px; align-self: start; }
+.news .row-tools > * { padding: 8px 16px; font-size: 14px; min-height: 40px; }
+
+/* Hakkında */
+.about-band { padding: 72px 0; }
+.about-band + .about-band { border-top: 1px solid var(--hairline); }
+.about-band .container { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px 64px; align-items: start; }
+.about-band h2 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.about-band p { font-size: 17px; line-height: 1.65; max-width: 62ch; color: var(--body); }
+.about-band p + p { margin-top: 14px; }
+.about-band a:not([class]) { color: #0369A1; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.role-table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.role-table th, .role-table td { padding: 13px 14px 13px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
+.role-table thead th { border-bottom: 2px solid var(--ink); font-weight: 600; color: var(--muted); }
+.role-table tbody th { font: 700 16px 'Plus Jakarta Sans', sans-serif; white-space: nowrap; }
+
+@media (max-width: 820px) {
+  .term, .project { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .project { gap: 4px; }
+  .term > h2 { position: static; display: flex; align-items: baseline; gap: 12px; }
+  .term > h2 small { margin: 0; }
+  .about-band { padding: 48px 0; }
+  .about-band .container { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .people { grid-template-columns: minmax(0, 1fr); }
+  .news { grid-template-columns: minmax(0, 1fr); }
+  .news h3 { font-size: 19px; }
+  .dir-tools select { flex: 1 1 44%; }
+  .tabs { gap: 0; }
+  .tabs button, .tabs a { padding: 12px 8px; font-size: 14px; }
+  .tabs span { margin-left: 2px; }
+  .staff > li { grid-template-columns: 60px minmax(0, 1fr); gap: 4px 16px; }
+  .staff .face-slot { width: 60px; height: 60px; align-self: start; }
+  .staff h3 { font-size: 18px; }
+  .staff a.out { grid-column: 2; justify-self: start; padding: 6px 0; }
+}

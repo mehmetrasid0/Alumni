@@ -12,15 +12,9 @@ const { issueSessionCookie, clearSessionCookie } = require('../middleware/authSe
 const { getNavigationByRole } = require('../middleware/authMiddleware');
 const mailService = require('../services/mailService');
 const verificationService = require('../services/verificationService');
-
-/**
- * Phone numbers are private: only staff and the owner may see them.
- */
-function hidePhone(user, viewer) {
-  const isStaff = viewer && ['admin', 'coordinator'].includes(viewer.userRole);
-  const isOwner = viewer && viewer.id === user.userId;
-  return isStaff || isOwner ? user : { ...user, phone: null };
-}
+const { canSeeUser, publicUser, isStaff } = require('../utils/privacy');
+const { isMemberRole, normalizeRole } = require('../utils/roles');
+const { emailConfirmer, purposeFor } = require('../utils/emailChange');
 
 class ApiUserController {
   /**
@@ -30,11 +24,14 @@ class ApiUserController {
    */
   async getAll(req, res) {
     try {
-      const users = await User.findAll(req.query);
+      const users = await User.findAll(req.query, {
+        searchEmail: isStaff(req.authUser),
+        includeStudents: Boolean(req.authUser)
+      });
       return res.status(200).json({
         success: true,
         count: users.length,
-        data: users.map((u) => hidePhone(u, req.authUser))
+        data: users.map((u) => publicUser(u, req.authUser))
       });
     } catch (err) {
       return res.status(500).json({
@@ -52,7 +49,7 @@ class ApiUserController {
     try {
       const user = await User.findById(req.params.id);
 
-      if (!user) {
+      if (!canSeeUser(user, req.authUser)) {
         return res.status(404).json({
           success: false,
           error: `User with ID ${req.params.id} not found`
@@ -61,7 +58,7 @@ class ApiUserController {
 
       return res.status(200).json({
         success: true,
-        data: hidePhone(user, req.authUser)
+        data: publicUser(user, req.authUser)
       });
     } catch (err) {
       return res.status(500).json({
@@ -79,8 +76,7 @@ class ApiUserController {
     try {
       const body = req.body || {};
       const email = body.email ? String(body.email).trim().toLowerCase() : '';
-      const name = body.name ? String(body.name).trim() : '';
-      const requestedRole = (body.userRole || body.user_role || 'alumni').toString().trim().toLowerCase();
+      const requestedRole = normalizeRole(body.userRole || body.user_role || 'alumni');
 
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({
@@ -89,10 +85,10 @@ class ApiUserController {
         });
       }
 
-      if (requestedRole === 'admin') {
+      if (!isMemberRole(requestedRole)) {
         return res.status(403).json({
           success: false,
-          error: 'Self-registration as admin is forbidden by platform RBAC policy'
+          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Öğrenci ya da mezun hesabı açabilirsin.'
         });
       }
 
@@ -105,19 +101,15 @@ class ApiUserController {
       }
 
       const issued = await verificationService.issueCode(email);
-      const mailResult = await mailService.sendVerificationCodeEmail(email, issued.code, name);
+      const mailResult = await mailService.sendVerificationCodeEmail(email, issued.code);
 
       return res.status(200).json({
         success: true,
         message: mailResult && mailResult.sent
-          ? '6 haneli doğrulama kodu Mailtrap üzerinden e-posta adresinize gönderildi.'
-          : 'Doğrulama kodu oluşturuldu ancak Mailtrap API yapılandırılmadığı için gönderilemedi.',
+          ? '6 haneli doğrulama kodu e-posta adresinize gönderildi.'
+          : 'Şu anda e-posta gönderilemiyor. Lütfen daha sonra tekrar deneyin.',
         expiresInSeconds: issued.expiresInSeconds,
-        mail: {
-          provider: mailResult?.provider || 'mailtrap',
-          mode: mailResult?.mode || 'live',
-          sent: Boolean(mailResult?.sent)
-        }
+        mail: { sent: Boolean(mailResult?.sent) }
       });
     } catch (err) {
       return res.status(err.statusCode || 502).json({
@@ -143,15 +135,15 @@ class ApiUserController {
       if (!body.password || String(body.password).length < 6) {
         return res.status(400).json({
           success: false,
-          error: 'Password is required and must be at least 6 characters long'
+          error: 'Şifre en az 6 karakter olmalıdır.'
         });
       }
 
-      const requestedRole = (body.userRole || body.user_role || 'alumni').toString().trim().toLowerCase();
-      if (requestedRole === 'admin') {
+      const requestedRole = normalizeRole(body.userRole || body.user_role || 'alumni');
+      if (!isMemberRole(requestedRole)) {
         return res.status(403).json({
           success: false,
-          error: 'Self-registration as admin is forbidden by platform RBAC policy'
+          error: 'Koordinatör ve yönetici yetkisini yalnızca yönetici verebilir. Öğrenci ya da mezun hesabı açabilirsin.'
         });
       }
 
@@ -181,7 +173,7 @@ class ApiUserController {
         skills: skillsArray
       });
 
-      const token = issueSessionCookie(res, newUser);
+      const token = await issueSessionCookie(res, newUser);
 
       // Dispatch non-blocking welcome email via Mailtrap API
       mailService.sendWelcomeEmail(newUser).catch((mailErr) => {
@@ -217,27 +209,23 @@ class ApiUserController {
       }
 
       const user = await User.findByEmail(email);
-      if (!user) {
-        return res.status(404).json({
-          success: false,
-          error: 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.'
+      if (user) {
+        const issued = await verificationService.issueCode(email, 'password_reset');
+        // Not awaited: waiting for the mail service would show by timing which addresses are registered
+        mailService.sendPasswordResetEmail(user.email, issued.code, user.name).catch((mailErr) => {
+          console.error('[ApiUserController.forgotPassword] Reset mail failed:', mailErr.message);
         });
       }
 
-      const issued = await verificationService.issueCode(email, 'password_reset');
-      const mailResult = await mailService.sendPasswordResetEmail(user.email, issued.code, user.name);
-
+      // Same answer for unknown addresses, so this form cannot be used to find out who is registered
+      const canSend = mailService.getStatus().configured;
       return res.status(200).json({
         success: true,
-        message: mailResult && mailResult.sent
-          ? '6 haneli şifre yenileme kodu Mailtrap üzerinden e-posta adresinize gönderildi.'
-          : 'Şifre yenileme kodu oluşturuldu ancak Mailtrap API yapılandırılmadığı için gönderilemedi.',
-        expiresInSeconds: issued.expiresInSeconds,
-        mail: {
-          provider: mailResult?.provider || 'mailtrap',
-          mode: mailResult?.mode || 'live',
-          sent: Boolean(mailResult?.sent)
-        }
+        message: canSend
+          ? 'Bu adres kayıtlıysa 6 haneli şifre yenileme kodu e-posta ile gönderildi.'
+          : 'Şu anda e-posta gönderilemiyor. Lütfen daha sonra tekrar deneyin.',
+        expiresInSeconds: 600,
+        mail: { sent: canSend }
       });
     } catch (err) {
       return res.status(err.statusCode || 502).json({
@@ -310,7 +298,7 @@ class ApiUserController {
       if (!email || !String(email).trim() || !password) {
         return res.status(400).json({
           success: false,
-          error: 'Both email and password are required'
+          error: 'E-posta ve şifre zorunludur.'
         });
       }
 
@@ -318,11 +306,11 @@ class ApiUserController {
       if (!user) {
         return res.status(401).json({
           success: false,
-          error: 'Invalid email address or password'
+          error: 'E-posta ya da şifre hatalı.'
         });
       }
 
-      const token = issueSessionCookie(res, user, Boolean(remember));
+      const token = await issueSessionCookie(res, user, Boolean(remember));
 
       return res.status(200).json({
         success: true,
@@ -460,7 +448,7 @@ class ApiUserController {
    */
   async update(req, res) {
     try {
-      const updatedUser = await User.update(req.params.id, req.body, false);
+      const updatedUser = await User.update(req.params.id, req.body, false, { confirmEmail: emailConfirmer(req) });
       return res.status(200).json({
         success: true,
         message: 'Alumni record fully updated successfully',
@@ -469,7 +457,8 @@ class ApiUserController {
     } catch (err) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        error: err.message
+        error: err.message,
+        code: err.code === 'email_code_required' ? err.code : undefined
       });
     }
   }
@@ -480,7 +469,7 @@ class ApiUserController {
    */
   async patch(req, res) {
     try {
-      const updatedUser = await User.update(req.params.id, req.body, true);
+      const updatedUser = await User.update(req.params.id, req.body, true, { confirmEmail: emailConfirmer(req) });
       return res.status(200).json({
         success: true,
         message: 'Alumni record partially updated successfully',
@@ -489,8 +478,35 @@ class ApiUserController {
     } catch (err) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        error: err.message
+        error: err.message,
+        code: err.code === 'email_code_required' ? err.code : undefined
       });
+    }
+  }
+
+  /**
+   * [POST /api/users/me/email-code]
+   * Send a 6-digit code to the address a signed-in member wants to switch to.
+   */
+  async sendEmailChangeCode(req, res) {
+    try {
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, error: 'Geçerli bir e-posta adresi yaz.' });
+      }
+      if (await User.findByEmail(email)) {
+        return res.status(409).json({ success: false, error: 'Bu e-posta adresi zaten kullanılıyor.' });
+      }
+      const me = await User.findById(req.authUser.id);
+      const issued = await verificationService.issueCode(email, purposeFor(me.userId));
+      const mail = await mailService.sendEmailChangeCode(email, issued.code, me.name);
+      if (!mail?.sent) {
+        return res.status(503).json({ success: false, error: 'Şu anda e-posta gönderilemiyor. Daha sonra yeniden dene.' });
+      }
+      return res.status(200).json({ success: true, message: 'Kod yeni adresine gönderildi.', expiresInSeconds: issued.expiresInSeconds });
+    } catch (err) {
+      console.error('[ApiUserController.sendEmailChangeCode]', err.message);
+      return res.status(502).json({ success: false, error: 'Kod gönderilemedi. Daha sonra yeniden dene.' });
     }
   }
 

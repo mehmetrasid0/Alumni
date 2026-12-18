@@ -3,427 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Alumni Tracker — İstanbul Üniversitesi İktisat Fakültesi & Yönetim Bilişim Sistemleri (YBS) mezun topluluğu ve kariyer ağı.">
-  <title>Alumni Tracker | İstanbul Üniversitesi — İktisat & YBS</title>
+  <meta name="description" content="İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri öğrencileri, mezunları ve akademisyenleri aynı yerde.">
+  <title>Alumni Tracker | İstanbul Üniversitesi İktisat ve YBS mezunları</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    /* ==================== Band 1: Clubhouse Espresso Hero + Rotating Campus Bg ==================== */
-    .ch-hero {
-      position: relative;
-      background: var(--espresso);
-      color: var(--paper);
-      padding: 64px 0 52px;
-      overflow: hidden;
-    }
-
-    .ch-hero-bg {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-    }
-
-    .ch-hero-slide {
-      position: absolute;
-      inset: 0;
-      background-size: cover;
-      background-position: center;
-      opacity: 0;
-      transition: opacity 1.5s ease-in-out;
-    }
-
-    .ch-hero-slide.active {
-      opacity: 0.24;
-    }
-
-    .ch-hero-scrim {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      background: linear-gradient(180deg, rgba(43, 41, 36, 0.72) 0%, rgba(43, 41, 36, 0.88) 100%);
-    }
-
-    .ch-hero .container {
-      position: relative;
-      z-index: 2;
-    }
-
-    .ch-hero-top {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 40px;
-      align-items: center;
-      padding-bottom: 44px;
-      border-bottom: 1px solid rgba(241, 239, 230, 0.14);
-    }
-
-    .ch-hero-display {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: clamp(2.6rem, 5.2vw, 4.15rem);
-      font-weight: 800;
-      line-height: 0.96;
-      letter-spacing: -0.04em;
-      text-transform: uppercase;
-      color: #FFFFFF;
-    }
-
-    .ch-hero-display .yellow {
-      color: var(--mis-yellow);
-      display: block;
-    }
-
-    .ch-hero-caption {
-      margin-top: 18px;
-      font-size: 13px;
-      font-weight: 600;
-      color: rgba(241, 239, 230, 0.75);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .ch-hero-caption .dot-live {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--mis-blue);
-      display: inline-block;
-    }
-
-    /* Clubhouse Staggered Portrait Matrix */
-    .ch-avatar-matrix {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: flex-end;
-    }
-
-    .ch-matrix-row {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .ch-matrix-row.offset {
-      padding-right: 34px;
-    }
-
-    .ch-orb {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1.5px solid rgba(255, 255, 255, 0.10);
-      flex-shrink: 0;
-    }
-
-    .ch-orb.mis-blue { background: rgba(94, 194, 230, 0.16); border-color: rgba(94, 194, 230, 0.35); }
-    .ch-orb.mis-green { background: rgba(11, 122, 59, 0.20); border-color: rgba(11, 122, 59, 0.40); }
-    .ch-orb.mis-yellow { background: rgba(248, 231, 28, 0.16); border-color: rgba(248, 231, 28, 0.35); }
-
-    .ch-orb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .ch-hero-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 20px;
-      padding-top: 28px;
-    }
-
-    .ch-hero-bottom p {
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--paper);
-      max-width: 520px;
-    }
-
-    .ch-hero-actions {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    /* ==================== Band 2: Warm Paper Community Hallway ==================== */
-    .ch-paper-band {
-      background: var(--paper);
-      padding: 80px 0;
-    }
-
-    .ch-hallway-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 56px;
-      align-items: center;
-    }
-
-    .ch-room-card {
-      background: #FFFFFF;
-      border: 1.5px solid var(--hairline);
-      border-radius: 26px;
-      padding: 28px;
-      box-shadow: var(--shadow-md);
-    }
-
-    .ch-room-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .ch-room-header h3 {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .ch-room-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: var(--mis-green-soft);
-      color: var(--mis-green);
-    }
-
-    .ch-speaker-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      text-align: center;
-    }
-
-    .ch-speaker-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .ch-speaker-item .squircle-avatar {
-      width: 66px;
-      height: 66px;
-    }
-
-    .ch-speaker-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1.25;
-    }
-
-    .ch-speaker-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .ch-pillars {
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-    }
-
-    .ch-pillar-item {
-      display: flex;
-      gap: 16px;
-      align-items: flex-start;
-    }
-
-    .ch-pillar-bar {
-      width: 6px;
-      height: 44px;
-      border-radius: 9999px;
-      flex-shrink: 0;
-      margin-top: 3px;
-    }
-
-    .ch-pillar-bar.blue { background: var(--mis-blue); }
-    .ch-pillar-bar.green { background: var(--mis-green); }
-    .ch-pillar-bar.yellow { background: var(--mis-yellow); border: 1px solid var(--ink); }
-    .ch-pillar-bar.ink { background: var(--ink); }
-
-    .ch-pillar-item h3 {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 4px;
-    }
-
-    .ch-pillar-item p {
-      font-size: 14.5px;
-      color: var(--body);
-      line-height: 1.55;
-    }
-
-    /* ==================== Band 3: Taupe Campus Showcase ==================== */
-    .ch-taupe-band {
-      background: var(--taupe);
-      padding: 76px 0;
-      color: #FFFFFF;
-    }
-
-    .ch-taupe-quote {
-      max-width: 780px;
-      margin: 0 auto 44px;
-    }
-
-    .ch-taupe-quote .lead {
-      font-size: 18px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.86);
-      margin-bottom: 8px;
-    }
-
-    .ch-taupe-quote h2 {
-      font-size: clamp(2.2rem, 4.4vw, 3.4rem);
-      font-weight: 800;
-      line-height: 1.04;
-      color: var(--mis-yellow);
-      letter-spacing: -0.03em;
-    }
-
-    .ch-campus-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-    }
-
-    .ch-campus-card {
-      background: #FFFFFF;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1.5px solid var(--ink);
-      transition: transform var(--transition);
-    }
-
-    .ch-campus-card:hover {
-      transform: translateY(-3px);
-    }
-
-    .ch-campus-card img {
-      width: 100%;
-      height: 170px;
-      object-fit: cover;
-      display: block;
-    }
-
-    .ch-campus-meta {
-      padding: 12px 14px;
-      color: var(--ink);
-    }
-
-    .ch-campus-meta strong {
-      display: block;
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-
-    .ch-campus-meta span {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    /* ==================== Band 4: MIS Canary Yellow Statement Band ==================== */
-    .ch-yellow-band {
-      background: var(--mis-yellow);
-      color: var(--ink);
-      padding: 68px 0;
-      border-top: 2px solid var(--ink);
-      border-bottom: 2px solid var(--ink);
-    }
-
-    .ch-yellow-grid {
-      display: grid;
-      grid-template-columns: 1.3fr 0.7fr;
-      gap: 40px;
-      align-items: center;
-    }
-
-    .ch-yellow-grid h2 {
-      font-size: clamp(1.65rem, 2.8vw, 2.25rem);
-      font-weight: 800;
-      line-height: 1.25;
-      color: var(--ink);
-      margin-bottom: 14px;
-    }
-
-    .ch-yellow-grid p {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .ch-yellow-cta-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-
-    /* ==================== Band 5: Announcements Strip ==================== */
-    .ch-ann-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-    }
-
-    .ch-ann-card {
-      background: #FFFFFF;
-      border: 1px solid var(--hairline);
-      border-radius: 18px;
-      padding: 22px;
-    }
-
-    .ch-ann-cat {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      background: var(--paper);
-      color: var(--ink);
-      margin-bottom: 10px;
-    }
-
-    .ch-ann-card h4 {
-      font-size: 16px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .ch-ann-card p {
-      font-size: 14px;
-      color: var(--body);
-    }
-
-    @media (max-width: 1024px) {
-      .ch-hero-top, .ch-hallway-grid, .ch-yellow-grid { grid-template-columns: 1fr; }
-      .ch-avatar-matrix { align-items: flex-start; }
-      .ch-campus-grid { grid-template-columns: repeat(2, 1fr); }
-      .ch-ann-grid { grid-template-columns: 1fr; }
-    }
-
-    @media (max-width: 640px) {
-      .ch-campus-grid { grid-template-columns: 1fr; }
-      .ch-speaker-grid { grid-template-columns: repeat(2, 1fr); }
-      .ch-orb { width: 44px; height: 44px; }
-    }
-  </style>
+  <link rel="stylesheet" href="/css/experience.css">
+  <link rel="stylesheet" href="/css/home.css">
+  <script>
+    // Sahne yalnızca hareket isteyen, WebGL'i olan ve veri tasarrufu açmamış cihazda kurulur
+    (function () {
+      try {
+        var root = document.documentElement; var choice = null;
+        try { choice = localStorage.getItem('scene'); } catch (e) { /* depolama kapalı */ }
+        var gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl || innerHeight < 480) return;
+        var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+        root.classList.add('scene-possible');
+        // Ziyaretçinin bu sayfadaki seçimi, cihaz ayarından önce gelir
+        if (choice === 'off') return;
+        var quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+        if (quiet && choice !== 'on') return;
+        root.classList.add('scene');
+      } catch (e) { /* fotoğraflı sürüm kalır */ }
+    })();
+  </script>
 </head>
 <body>
 
-  <!-- ==================== Top Navigation ==================== -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
     <div class="container">
       <a href="/" class="navbar-brand">
         <div class="mis-2x2-mark" aria-hidden="true">
@@ -433,230 +40,151 @@
         <span>AlumniTracker</span>
       </a>
 
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/" class="active">Ana Sayfa</a></li>
-        <li><a href="/users">Mezunlar</a></li>
-        <li><a href="/jobs">Kariyer</a></li>
-        <li><a href="/applications">Başvurular</a></li>
-        <li><a href="/announcements">Duyurular</a></li>
-        <li><a href="/about">Hakkında</a></li>
-        <li><a href="/api/swagger" target="_blank" class="nav-cta">Swagger API</a></li>
-      </ul>
+      <ul class="nav-links" id="navLinks"></ul>
 
-      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü" aria-expanded="false" aria-controls="navLinks">
         <span></span><span></span><span></span>
       </button>
     </div>
   </nav>
 
-  <!-- ==================== Band 1: Clubhouse Espresso Hero + Rotating İÜ/İktisat/YBS Photos ==================== -->
-  <section class="ch-hero">
-    <div class="ch-hero-bg" id="heroBgSlider">
-      <div class="ch-hero-slide active" style="background-image: url('/img/campus/main-gate.jpg');" data-caption="İstanbul Üniversitesi • Tarihi Beyazıt Ana Kapısı"></div>
-      <div class="ch-hero-slide" style="background-image: url('/img/campus/iktisat-gate.jpg');" data-caption="İktisat Fakültesi • Giriş Kapısı"></div>
-      <div class="ch-hero-slide" style="background-image: url('/img/campus/iktisat-library.jpg');" data-caption="İktisat Fakültesi • Merkez Kütüphanesi"></div>
-      <div class="ch-hero-slide" style="background-image: url('/img/campus/iktisat-classroom.jpg');" data-caption="İktisat Fakültesi • YBS (MIS) Derslikleri"></div>
-      <div class="ch-hero-slide" style="background-image: url('/img/campus/campus-2013.jpg');" data-caption="Beyazıt Merkez Kampüs • Rektörlük Bahçesi"></div>
-    </div>
-    <div class="ch-hero-scrim"></div>
+  <main class="home">
 
-    <div class="container">
-      <div class="ch-hero-top">
+    <!-- ==================== Kapıdan dünyaya ==================== -->
+    <section class="journey" id="journey" aria-label="Beyazıt'tan dünyaya">
+      <div class="stage">
+        <div class="stage-photo"><img src="/img/campus/main-gate.jpg" alt="Beyazıt Meydanı'nda İstanbul Üniversitesi'nin ana kapısı, önünde güvercinler" fetchpriority="high"></div>
+        <canvas id="gateCanvas" aria-hidden="true"></canvas>
+        <div class="stage-scrim" id="scrim"></div>
+        <div class="globe-labels" id="globeLabels" aria-hidden="true"></div>
+
+        <div class="intro live" id="intro">
+          <div class="container">
+            <div class="intro-inner">
+              <h1>Bu kapıdan çıkanlar şimdi nerede?</h1>
+              <p class="what">İstanbul Üniversitesi İktisat Fakültesi ve YBS mezunlarını bul, hangi yoldan gittiklerini gör, açık ilanlara bak.</p>
+              <div class="hero-doors" id="heroDoors">
+                <a href="/register?as=student" class="hero-door"><svg viewBox="7 13 34 43" aria-hidden="true"><path d="M8 56V30a16 16 0 1 1 32 0v26Z"/></svg><span><b>Öğrenciyim</b><small>Mezunlara soru sor, staj bul</small></span></a>
+                <a href="/register?as=alumni" class="hero-door"><svg viewBox="7 13 34 43" aria-hidden="true"><path d="M8 56V30a16 16 0 1 1 32 0v26Z"/></svg><span><b>Mezunum</b><small>Dönemini bul, yolunu paylaş</small></span></a>
+              </div>
+              <div class="intro-people" id="introPeople"></div>
+              <a href="#atlas" class="intro-more" id="toCities">Kapıdan geç, şehirleri gör</a>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="scene-switch" id="sceneSwitch">3B sahneyi aç</button>
+
+        <p class="threshold" id="threshold">Herkes aynı kapıdan girdi. Sonra yollar ayrıldı.</p>
+
+        <div class="atlas" id="atlas">
+          <div class="container">
+            <div class="atlas-copy">
+              <h2 id="atlasTitle">Beyazıt'tan dünyaya.</h2>
+              <p class="lede" id="atlasText">Mezunların yaşadığı şehirler.</p>
+              <div class="city-list" id="cityList" role="group" aria-label="Mezunların bulunduğu şehirler"></div>
+              <div class="city-people" id="cityPeople" aria-live="polite"></div>
+            </div>
+            <canvas class="flat-map" id="flatMap" role="img" aria-label="Mezunların bulunduğu şehirleri gösteren harita. Aynı şehirler yandaki listede."></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Senin yolun nereye çıkar? ==================== -->
+    <section class="band paths" id="paths">
+      <div class="container">
+        <h2>Senin yolun nereye çıkar?</h2>
+        <p class="lede">İlgini çeken alanı seç. Senden önce o yoldan gidenleri ve bugün açık olan ilanları gör.</p>
+        <div class="interest-list" id="interestList" role="group" aria-label="İlgi alanları"></div>
+        <div class="route" id="route" aria-live="polite" hidden>
+          <svg class="route-line" id="routeLine" aria-hidden="true"></svg>
+          <p class="route-summary" id="routeSummary"></p>
+          <div class="route-results">
+            <div><h3>Bu yoldan gidenler</h3><div id="routePeople"></div></div>
+            <div><h3>Sana uyabilecek ilanlar</h3><div id="routeJobs"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Mezun ağı ==================== -->
+    <section class="band network" id="network">
+      <div class="container">
+        <div class="network-head">
+          <div>
+            <h2>Aynı sıralardan kimler geçti?</h2>
+            <p class="lede" id="networkNote">Bir yüze dokun, kim olduğunu ve ne yaptığını gör.</p>
+          </div>
+          <div class="switch" id="groupSwitch" role="group" aria-label="Mezunları grupla">
+            <button type="button" data-mode="year" aria-pressed="true">Dönem</button>
+            <button type="button" data-mode="company" aria-pressed="false">Şirket</button>
+            <button type="button" data-mode="field" aria-pressed="false">Alan</button>
+          </div>
+        </div>
+        <div class="field-wrap"><div class="field" id="field"><div class="who" id="who" hidden></div></div></div>
+      </div>
+    </section>
+
+    <!-- ==================== Akademisyenler ==================== -->
+    <section class="band staff-band" id="staff">
+      <div class="container">
         <div>
-          <h1 class="ch-hero-display">
-            İÜ İKTİSAT
-            <span class="yellow">YBS MEZUN</span>
-            TOPLULUĞU
-          </h1>
-          <div class="ch-hero-caption">
-            <span class="dot-live"></span>
-            <span id="heroPhotoCaption">İstanbul Üniversitesi • Tarihi Beyazıt Ana Kapısı</span>
-          </div>
+          <h2>Dersi kimden dinledin?</h2>
+          <p class="lede">YBS akademik kadrosu, yürüttükleri projeler ve üniversite sayfaları.</p>
+          <a class="text-link" href="/academics">Kadroyu ve projeleri gör</a>
         </div>
+        <ul id="staffList"></ul>
+      </div>
+    </section>
 
-        <!-- Staggered Real Portrait Matrix -->
-        <div class="ch-avatar-matrix" aria-hidden="true">
-          <div class="ch-matrix-row">
-            <div class="ch-orb mis-blue"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-2.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-green"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-1.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-yellow"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-5.jpg" alt="Mezun"></div>
-          </div>
-          <div class="ch-matrix-row offset">
-            <div class="ch-orb"><img src="/img/avatars/avatar-4.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-yellow"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-3.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-blue"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-6.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-green"></div>
-          </div>
-          <div class="ch-matrix-row">
-            <div class="ch-orb mis-green"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-7.jpg" alt="Mezun"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-8.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-yellow"></div>
-            <div class="ch-orb"><img src="/img/avatars/avatar-9.jpg" alt="Mezun"></div>
-            <div class="ch-orb mis-blue"></div>
-          </div>
+    <!-- ==================== Kemerden kampüs ==================== -->
+    <section class="band campus" id="campusGallery">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs><clipPath id="gateArch" clipPathUnits="objectBoundingBox"><path d="M.09 1V.613A.5 .39 0 1 1 .91 .613V1Z"/></clipPath></defs>
+      </svg>
+      <div class="container">
+        <h2>Burayı hatırlıyor musun?</h2>
+        <p class="lede">Kapı, kütüphane, derslik. Beyazıt'ta yerler aynı, sıralarda şimdi başkaları oturuyor.</p>
+        <div class="arches">
+          <figure><img src="/img/campus/iktisat-library.jpg" alt="İktisat Fakültesi Kütüphanesi'nde yeşil lambalı masalar" loading="lazy"><figcaption>İktisat Kütüphanesi</figcaption></figure>
+          <figure><img src="/img/campus/iktisat-gate.jpg" alt="İktisat Fakültesi girişi" loading="lazy"><figcaption>İktisat Fakültesi girişi</figcaption></figure>
+          <figure><img src="/img/campus/beyazit-tower.jpg" alt="Beyazıt Kulesi" loading="lazy"><figcaption>Beyazıt Kulesi</figcaption></figure>
         </div>
       </div>
+    </section>
 
-      <div class="ch-hero-bottom">
-        <p>Beyazıt'tan küresel teknoloji ve finans şirketlerine uzanan İstanbul Üniversitesi İktisat Fakültesi &amp; Yönetim Bilişim Sistemleri (YBS) mezun ağı.</p>
-        <div class="ch-hero-actions">
-          <a href="/register" class="btn-ch-yellow">Ağa Kayıt Ol</a>
-          <a href="/users" class="btn-ch-white">Mezun Rehberi</a>
-          <a href="/jobs" class="btn-ch-white">Kariyer İlanları</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Band 2: Warm Paper Community Hallway ==================== -->
-  <section class="ch-paper-band">
-    <div class="container ch-hallway-grid">
-      <div class="ch-room-card">
-        <div class="ch-room-header">
-          <h3>YBS &amp; İktisat Mezun Ağı</h3>
-          <span class="ch-room-badge tabular-nums" id="liveCountBadge">Canlı Kayıtlar</span>
-        </div>
-        <div class="ch-speaker-grid" id="alumniGrid">
-          <div class="ch-speaker-item">
-            <img class="squircle-avatar" src="/img/avatars/avatar-1.jpg" alt="Can Kara">
-            <div class="ch-speaker-name">Can Kara</div>
-            <div class="ch-speaker-sub">Google • 2025</div>
-          </div>
-          <div class="ch-speaker-item">
-            <img class="squircle-avatar" src="/img/avatars/avatar-2.jpg" alt="Elif Yılmaz">
-            <div class="ch-speaker-name">Elif Yılmaz</div>
-            <div class="ch-speaker-sub">Insider • 2024</div>
-          </div>
-          <div class="ch-speaker-item">
-            <img class="squircle-avatar" src="/img/avatars/avatar-3.jpg" alt="Zeynep Polat">
-            <div class="ch-speaker-name">Zeynep Polat</div>
-            <div class="ch-speaker-sub">Peak • 2024</div>
-          </div>
-        </div>
-        <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--hairline); display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 13px; color: var(--muted);">2,847+ kayıtlı mezun • 23 ülke</span>
-          <a href="/users" style="font-size: 13.5px; font-weight: 700; color: var(--mis-blue-700);">Tümünü Gör →</a>
-        </div>
-      </div>
-
-      <div class="ch-pillars">
-        <div class="ch-pillar-item">
-          <div class="ch-pillar-bar blue"></div>
-          <div>
-            <h3>Gerçek Mezun Profilleri</h3>
-            <p>Bölüm, mezuniyet yılı, şirket ve unvana göre tüm YBS ve İktisat mezunlarını tek rehberde inceleyin.</p>
-          </div>
-        </div>
-        <div class="ch-pillar-item">
-          <div class="ch-pillar-bar green"></div>
-          <div>
-            <h3>Şeffaf Kariyer &amp; Ücret Katsayısı</h3>
-            <p>Açık pozisyonlarda tahmini asgari ücret katsayısını ve işe alım sürecinin ne kadar süreceğini doğrudan görün.</p>
-          </div>
-        </div>
-        <div class="ch-pillar-item">
-          <div class="ch-pillar-bar yellow"></div>
-          <div>
-            <h3>Başvuru Takip Sistemi</h3>
-            <p>İlanlara yapılan başvuruları, özgeçmiş bağlantılarını ve mülakat aşamalarını uçtan uca yönetin.</p>
-          </div>
-        </div>
-        <div class="ch-pillar-item">
-          <div class="ch-pillar-bar ink"></div>
-          <div>
-            <h3>Beyazıt Akademik Mirası</h3>
-            <p>1936'dan bu yana İktisat Fakültesi ve Yönetim Bilişim Sistemleri topluluğunun kurumsal hafızasını koruyun.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Band 3: Taupe Campus Showcase ==================== -->
-  <section class="ch-taupe-band" id="campusGallery">
-    <div class="container">
-      <div class="ch-taupe-quote">
-        <div class="lead">İstanbul Üniversitesi • İktisat Fakültesi • YBS</div>
-        <h2>Beyazıt'tan küresel teknoloji şirketlerine uzanan köklü bir ağ.</h2>
-      </div>
-
-      <div class="ch-campus-grid">
-        <div class="ch-campus-card">
-          <img src="/img/campus/iktisat-gate.jpg" alt="İktisat Fakültesi Girişi">
-          <div class="ch-campus-meta">
-            <strong>İktisat Fakültesi Girişi</strong>
-            <span>Beyazıt Merkez Yerleşke</span>
-          </div>
-        </div>
-        <div class="ch-campus-card">
-          <img src="/img/campus/iktisat-library.jpg" alt="İktisat Fakültesi Kütüphanesi">
-          <div class="ch-campus-meta">
-            <strong>İktisat Kütüphanesi</strong>
-            <span>Akademik Çalışma Alanı</span>
-          </div>
-        </div>
-        <div class="ch-campus-card">
-          <img src="/img/campus/iktisat-classroom.jpg" alt="İktisat ve YBS Derslikleri">
-          <div class="ch-campus-meta">
-            <strong>YBS &amp; İktisat Derslikleri</strong>
-            <span>Eğitim &amp; Seminer Salonu</span>
-          </div>
-        </div>
-        <div class="ch-campus-card">
-          <img src="/img/iu_main_gate.jpg" alt="İstanbul Üniversitesi Tarihi Ana Kapısı">
-          <div class="ch-campus-meta">
-            <strong>Tarihi Beyazıt Kapısı</strong>
-            <span>1453'ten Bugüne</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Band 4: MIS Canary Yellow Highlight Band ==================== -->
-  <section class="ch-yellow-band">
-    <div class="container ch-yellow-grid">
-      <div>
-        <h2>Mezunları, öğrencileri ve iş dünyasını merkeze alan bir üniversite platformu.</h2>
-        <p>Yönetim Bilişim Sistemleri (MIS / YBS) topluluğuna katılın.</p>
-      </div>
-      <div class="ch-yellow-cta-box">
-        <img class="squircle-avatar lg" src="/img/avatars/avatar-10.jpg" alt="YBS Mezun">
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-          <a href="/users" class="btn-ch-white">Mezun Ekle / Ara</a>
-          <a href="/jobs" class="btn-ch-blue">İlanlara Göz At</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== Band 5: Announcements ==================== -->
-  <section class="ch-paper-band" style="padding: 56px 0;">
-    <div class="container">
-      <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;">
+    <!-- ==================== Pano ==================== -->
+    <section class="band board">
+      <div class="container board-grid">
         <div>
-          <h2 style="font-size: 24px; font-weight: 800;">Bölüm Duyuruları</h2>
-          <p style="font-size: 14px; color: var(--muted);">İstanbul Üniversitesi İktisat &amp; YBS gündemi</p>
+          <h2>Açık ilanlar</h2>
+          <div id="jobBoard"></div>
+          <a class="text-link" href="/jobs">Bütün ilanları aç</a>
         </div>
-        <a href="/announcements" style="font-size: 14px; font-weight: 700; color: var(--mis-blue-700);">Tüm Duyurular →</a>
-      </div>
-      <div class="ch-ann-grid" id="announcementsGrid">
-        <div class="ch-ann-card">
-          <span class="ch-ann-cat">Etkinlik</span>
-          <h4>2026 Mezunlar Buluşması</h4>
-          <p>Beyazıt Merkez Kampüs'te gerçekleşecek yıllık mezun buluşması için kayıtlar açıldı.</p>
+        <div>
+          <h2>Duyurular</h2>
+          <div id="newsBoard"></div>
+          <a class="text-link" href="/announcements">Bütün duyuruları aç</a>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ==================== Footer ==================== -->
+    <!-- ==================== Çağrı ==================== -->
+    <section class="band join">
+      <div class="container">
+        <div>
+          <h2 id="joinTitle">Sıra arkadaşların seni arıyor olabilir.</h2>
+          <p class="lede" id="joinText">Kayıt ol, dönemindekiler seni bulsun. Öğrenciysen senden önce gidenlere sor.</p>
+        </div>
+        <div class="join-actions">
+          <a href="/register" class="btn-ch-white solid" data-guest-cta>Topluluğa katıl</a>
+          <a href="/users" class="btn-ch-white">Rehberi gez</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
   <footer class="footer">
     <div class="container">
       <div class="footer-grid">
@@ -668,167 +196,49 @@
             </div>
             <h4 style="margin: 0;">AlumniTracker</h4>
           </div>
-          <p>İstanbul Üniversitesi İktisat Fakültesi — Yönetim Bilişim Sistemleri (YBS) mezun takip ve kariyer platformu.</p>
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
         </div>
         <div class="footer-col">
-          <h4>Platform</h4>
-          <a href="/users">Mezun Rehberi</a>
-          <a href="/jobs">Kariyer İlanları</a>
-          <a href="/applications">Başvuru Takibi</a>
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
           <a href="/announcements">Duyurular</a>
         </div>
         <div class="footer-col">
           <h4>Üniversite</h4>
-          <a href="/about">Bölüm Hakkında</a>
-          <a href="#campusGallery">Kampüs Fotoğrafları</a>
-          <a href="/404">404 Sayfası</a>
+          <a href="/about">Site hakkında</a>
+          <a href="#campusGallery">Kampüs fotoğrafları</a>
         </div>
         <div class="footer-col">
           <h4>Geliştirici</h4>
-          <a href="/api/swagger" target="_blank">Swagger OpenAPI</a>
-          <a href="/api/health" target="_blank">Sistem Sağlığı</a>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 Alumni Tracker — İstanbul Üniversitesi İktisat Fakültesi YBS</span>
-        <span>Web Programming Course Project</span>
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
+        <span>Harita verisi: Natural Earth</span>
       </div>
     </div>
   </footer>
 
-  <!-- ==================== Scripts ==================== -->
-  <script>
-    const mobileToggle = document.getElementById('mobileToggle');
-    const navLinks = document.getElementById('navLinks');
-    if (mobileToggle && navLinks) {
-      mobileToggle.addEventListener('click', () => navLinks.classList.toggle('active'));
-    }
-
-    // Rotating background campus photos
-    (function initHeroSlider() {
-      const slides = document.querySelectorAll('#heroBgSlider .ch-hero-slide');
-      const captionEl = document.getElementById('heroPhotoCaption');
-      if (!slides.length) return;
-      let current = 0;
-      setInterval(() => {
-        slides[current].classList.remove('active');
-        current = (current + 1) % slides.length;
-        slides[current].classList.add('active');
-        if (captionEl) captionEl.textContent = slides[current].dataset.caption || 'İstanbul Üniversitesi';
-      }, 4500);
-    })();
-
-    function getPortraitForUser(name, index) {
-      const femaleNames = ['elif', 'zeynep', 'ayşe', 'ayse', 'fatma', 'merve', 'selin', 'ece', 'deniz', 'esra', 'busra', 'büşra', 'gamze', 'pelin', 'cemre', 'yasemin', 'gizem', 'defne', 'aslı', 'asli'];
-      const femaleAvatars = ['/img/avatars/avatar-2.jpg', '/img/avatars/avatar-3.jpg', '/img/avatars/avatar-5.jpg', '/img/avatars/avatar-7.jpg', '/img/avatars/avatar-9.jpg', '/img/avatars/avatar-11.jpg'];
-      const maleAvatars = ['/img/avatars/avatar-1.jpg', '/img/avatars/avatar-4.jpg', '/img/avatars/avatar-6.jpg', '/img/avatars/avatar-8.jpg', '/img/avatars/avatar-10.jpg', '/img/avatars/avatar-12.jpg'];
-      const first = (name || '').trim().split(/\s+/)[0].toLowerCase();
-      const pool = femaleNames.includes(first) ? femaleAvatars : maleAvatars;
-      return pool[index % pool.length];
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    async function hydrateLiveRecords() {
-      try {
-        const resAnn = await fetch('/api/announcements?status=published');
-        const dataAnn = await resAnn.json();
-        if (dataAnn.success && dataAnn.data && dataAnn.data.length > 0) {
-          const grid = document.getElementById('announcementsGrid');
-          if (grid) {
-            grid.innerHTML = dataAnn.data.slice(0, 3).map(a => `
-              <div class="ch-ann-card">
-                <span class="ch-ann-cat">${escapeHtml(a.category || 'Duyuru')}</span>
-                <h4>${escapeHtml(a.title)}</h4>
-                <p>${escapeHtml(a.content)}</p>
-              </div>
-            `).join('');
-          }
-        }
-      } catch (err) {}
-
-      try {
-        const resUsers = await fetch('/api/users');
-        const dataUsers = await resUsers.json();
-        if (dataUsers.success && dataUsers.data && dataUsers.data.length > 0) {
-          const badge = document.getElementById('liveCountBadge');
-          if (badge) badge.textContent = `${dataUsers.data.length} Aktif Mezun`;
-          const grid = document.getElementById('alumniGrid');
-          if (grid) {
-            grid.innerHTML = dataUsers.data.slice(0, 6).map((u, i) => `
-              <div class="ch-speaker-item">
-                <img class="squircle-avatar" src="${escapeHtml(u.avatarUrl || getPortraitForUser(u.name, i))}" alt="${escapeHtml(u.name)}">
-                <div class="ch-speaker-name">${escapeHtml(u.name)}</div>
-                <div class="ch-speaker-sub">${escapeHtml(u.company || 'Mezun')} • ${u.graduationYear || '-'}</div>
-              </div>
-            `).join('');
-          }
-        }
-      } catch (err) {}
-    }
-    hydrateLiveRecords();
-
-    // Error Guardian In-Site Modal
-    function openErrorGuardianModal(status, route, reason) {
-      const modal = document.getElementById('errorGuardianModal');
-      const badge = document.getElementById('errorModalBadge');
-      const title = document.getElementById('errorModalTitle');
-      const pathEl = document.getElementById('errorModalPath');
-      const reasonEl = document.getElementById('errorModalReason');
-      if (!modal) return;
-      badge.innerText = `HATA KODU: ${status || '404'}`;
-      const code = String(status || '404');
-      const titles = { '401': 'Giriş Gerekli (401)', '403': 'Yetkiniz Yok (403)' };
-      title.innerText = titles[code] || (code.startsWith('5') ? 'Sunucu İstisnası (5xx)' : 'Sayfa Bulunamadı (404)');
-      pathEl.innerText = route || window.location.pathname;
-      const roleMatch = /Access denied for role '([^']+)'\. Required role: ([^.]+)\./.exec(reason || '');
-      reasonEl.innerText = roleMatch
-        ? `Bu sayfa yalnızca ${roleMatch[2]} rolündeki hesaplara açık. Şu anki rolünüz: ${roleMatch[1]}.`
-        : (reason || (code === '401' ? 'Bu sayfayı görmek için giriş yapmalısınız.' : 'İstenen kaynak bu sunucuda bulunamadı.'));
-      modal.style.display = 'flex';
-    }
-
-    function closeErrorGuardianModal() {
-      const modal = document.getElementById('errorGuardianModal');
-      if (modal) modal.style.display = 'none';
-      if (window.history.replaceState) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('error')) {
-        openErrorGuardianModal(params.get('error'), params.get('route') || params.get('path'), params.get('reason'));
-      }
-    });
-  </script>
-
-  <div class="modal-backdrop" id="errorGuardianModal" style="display: none; position: fixed; inset: 0; background: rgba(43,41,36,0.72); backdrop-filter: blur(6px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: #FFFFFF; border: 1.5px solid #0A0A0A; border-radius: 22px; padding: 32px; max-width: 500px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.22); text-align: center; position: relative;">
-      <button onclick="closeErrorGuardianModal()" style="position: absolute; right: 16px; top: 16px; background: #F1EFE6; border: 1px solid #DFDCD2; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: #0A0A0A;">✕</button>
-      <div id="errorModalBadge" style="display: inline-block; background: #F8E71C; color: #0A0A0A; border: 1px solid #0A0A0A; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; margin-bottom: 10px;">HATA KODU: 404</div>
-      <h2 id="errorModalTitle" style="color: #0A0A0A; font-size: 20px; font-weight: 800; margin-bottom: 10px;">Sayfa Bulunamadı</h2>
-      <div style="background: #F1EFE6; border-left: 3px solid #0A0A0A; border-radius: 10px; padding: 12px 14px; text-align: left; margin: 14px 0 22px;">
-        <div style="font-size: 11px; font-weight: 700; color: #6E6A61; text-transform: uppercase;">İstenen Rota</div>
-        <div style="font-family: monospace; font-size: 13px; color: #0A0A0A; margin-bottom: 8px;" id="errorModalPath">/</div>
-        <div style="font-size: 11px; font-weight: 700; color: #6E6A61; text-transform: uppercase;">Neden</div>
-        <div style="color: #DC2626; font-size: 13px; font-weight: 600;" id="errorModalReason">Sayfa bulunamadı.</div>
-      </div>
-      <div style="display: flex; gap: 10px; justify-content: center;">
-        <button onclick="closeErrorGuardianModal()" class="btn-ch-yellow">Ana Sayfada Kal</button>
-        <a href="/users" class="btn-ch-white">Mezun Rehberi</a>
+  <div class="guardian" id="errorGuardianModal" role="dialog" aria-modal="true" aria-labelledby="errorModalTitle">
+    <div class="guardian-box">
+      <h2 id="errorModalTitle" style="font-size: 24px;">Aradığın sayfa yok</h2>
+      <p id="errorModalReason"></p>
+      <p><code id="errorModalPath"></code></p>
+      <div class="intro-actions">
+        <button type="button" class="btn-ch-yellow" id="errorModalClose">Ana sayfada kal</button>
+        <a href="/users" class="btn-ch-white">Mezun rehberini aç</a>
       </div>
     </div>
   </div>
 
+  <script type="module" src="/js/home.js"></script>
+  <script src="/js/face.js"></script>
   <script src="/js/auth-nav.js"></script>
 </body>
 </html>

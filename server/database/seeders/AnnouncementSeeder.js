@@ -24,28 +24,28 @@ class AnnouncementSeeder {
 
     const coreAnnouncements = [
       {
-        title: 'Annual Alumni Homecoming & Networking Gala 2026',
-        content: 'Join us on the historic Beyazit Campus for the annual Istanbul University Alumni Reunion. Features keynote addresses from industry leaders, networking dinners, and campus tours.',
+        title: 'YBS mezunlar buluşması 2026',
+        content: 'Bu yılki mezunlar buluşması Beyazıt Kampüsü’nde. Konuşmalar, akşam yemeği ve kampüs turu var. Eski sıra arkadaşını da getir.',
         category: 'Event',
         priority: 'high',
         status: 'published',
-        targetAudience: 'All Alumni & Faculty',
+        targetAudience: 'Bütün mezunlar ve akademisyenler',
         pinned: true,
         createdAt: '2026-09-15 09:00:00+03'
       },
       {
-        title: 'Tech Career Fair & Executive Mentorship Program',
-        content: 'Exclusive career opportunities for YBS and engineering graduates with premier technology firms including Google, Microsoft, and Amazon. Pre-registration is mandatory.',
+        title: 'Teknoloji kariyer günü',
+        content: 'Teknoloji şirketlerinde çalışan mezunlar stantlarda olacak, staj ve ilk iş sorularını yanıtlayacak. Katılmak için önceden kayıt gerekiyor.',
         category: 'Career',
         priority: 'urgent',
         status: 'published',
-        targetAudience: 'Graduates & Final-Year Students',
+        targetAudience: 'Mezunlar ve son sınıf öğrencileri',
         pinned: true,
         createdAt: '2026-09-20 11:30:00+03'
       },
       {
-        title: 'Guest Lecture: Artificial Intelligence & Enterprise Architecture',
-        content: 'Distinguished alumni seminar on modern microservices, cloud telemetry, and AI integration in corporate management information systems.',
+        title: 'Konuk ders: Yapay zekâ ve kurumsal mimari',
+        content: 'Bir mezunumuz, kurumlarda yapay zekâ projelerinin nasıl yürüdüğünü kendi örnekleriyle anlatacak.',
         category: 'Academic',
         priority: 'medium',
         status: 'published',
@@ -54,29 +54,32 @@ class AnnouncementSeeder {
         createdAt: '2026-09-28 14:15:00+03'
       },
       {
-        title: 'Alumni Mentorship Applications Now Open for Fall Semester',
-        content: 'Give back to the Istanbul University community by guiding 3rd and 4th-year students through industry transitions and professional career planning.',
+        title: 'Güz dönemi mentorluk başvuruları açıldı',
+        content: '3. ve 4. sınıf öğrencilerine iş hayatına geçişte yol gösterecek mezunlar arıyoruz. Ayda bir saat ayırman yeterli.',
         category: 'Networking',
         priority: 'high',
         status: 'published',
-        targetAudience: 'Alumni with 2+ Years Experience',
+        targetAudience: 'En az 2 yıl deneyimli mezunlar',
         pinned: false,
         createdAt: '2026-10-01 08:45:00+03'
       },
       {
-        title: 'Alumni Survey 2026: Enhancing Departmental Curriculum',
-        content: 'We invite all graduates to complete our biennial academic feedback survey to align current course offerings with modern industry requirements.',
+        title: 'Ders programı için mezun anketi',
+        content: 'Bölümde hangi dersler işine yaradı, hangisi eksikti? Yanıtların ders programı güncellenirken kullanılacak.',
         category: 'General',
         priority: 'low',
         status: 'draft',
-        targetAudience: 'All Graduates',
+        targetAudience: 'Bütün mezunlar',
         pinned: false,
         createdAt: '2026-10-05 16:20:00+03'
       }
     ];
 
+    // Aynı başlıklı duyuru ikinci kez eklenmez.
+    const existing = new Set((await db.query('SELECT title FROM announcements')).rows.map((row) => row.title));
     let coreCount = 0;
     for (const a of coreAnnouncements) {
+      if (existing.has(a.title)) continue;
       await db.query(
         `INSERT INTO announcements (
           author_id, title, content, category, priority, status, target_audience, pinned, created_at
@@ -94,8 +97,9 @@ class AnnouncementSeeder {
     let factoryCount = 0;
     if (dynamicCount > 0) {
       console.log(`  🎲 [AnnouncementFactory] Generating ${dynamicCount} dynamic bulletins via Factory...`);
-      for (let i = 0; i < dynamicCount; i++) {
-        await AnnouncementFactory.createForAuthor(authorId);
+      const fresh = AnnouncementFactory.titles().filter((title) => !existing.has(title)).slice(0, dynamicCount);
+      for (const title of fresh) {
+        await AnnouncementFactory.createForAuthor(authorId, AnnouncementFactory.definition(title));
         factoryCount++;
       }
     }

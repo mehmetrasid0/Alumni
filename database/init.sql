@@ -10,6 +10,9 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- 2. Drop existing tables in reverse dependency order (Clean setup)
+DROP TABLE IF EXISTS schema_migrations CASCADE;
+DROP TABLE IF EXISTS academics CASCADE;
+DROP TABLE IF EXISTS email_verifications CASCADE;
 DROP TABLE IF EXISTS applications CASCADE;
 DROP TABLE IF EXISTS job_postings CASCADE;
 DROP TABLE IF EXISTS announcements CASCADE;
@@ -29,7 +32,7 @@ CREATE TABLE users (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     
     -- Table Constraints
-    CONSTRAINT chk_users_role CHECK (role IN ('alumni', 'admin', 'coordinator')),
+    CONSTRAINT chk_users_role CHECK (role IN ('student', 'alumni', 'coordinator', 'admin')),
     CONSTRAINT chk_users_email_format CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 );
 
@@ -56,6 +59,8 @@ CREATE TABLE alumni_profiles (
     phone VARCHAR(50),
     bio TEXT,
     skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+    avatar_url VARCHAR(500),
+    open_to_questions BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -69,6 +74,37 @@ CREATE TABLE alumni_profiles (
     CONSTRAINT chk_alumni_graduation_year CHECK (graduation_year BETWEEN 1950 AND 2100),
     CONSTRAINT chk_alumni_degree CHECK (degree IN ('Bachelor', 'Master', 'PhD', 'Associate')),
     CONSTRAINT chk_alumni_skills_array CHECK (jsonb_typeof(skills) = 'array')
+);
+
+-- ============================================================================
+-- TABLE: email_verifications
+-- Single-use 6-digit codes for signup and password reset.
+-- ============================================================================
+CREATE TABLE email_verifications (
+    email VARCHAR(255) PRIMARY KEY,
+    code VARCHAR(6) NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ============================================================================
+-- TABLE: academics
+-- YBS department staff shown on /academics. Rows come from migration 005.
+-- ============================================================================
+CREATE TABLE academics (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    title VARCHAR(60) NOT NULL,
+    duty VARCHAR(120),
+    profile_url VARCHAR(255),
+    projects JSONB NOT NULL DEFAULT '[]'::jsonb,
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_academics_full_name UNIQUE (full_name),
+    CONSTRAINT chk_academics_projects_array CHECK (jsonb_typeof(projects) = 'array'),
+    CONSTRAINT chk_academics_profile_url CHECK (profile_url IS NULL OR profile_url ~* '^https?://')
 );
 
 -- ============================================================================
@@ -266,10 +302,10 @@ INSERT INTO alumni_profiles (
     current_company, job_title, city, country, linkedin_url, phone, bio, skills
 )
 SELECT 
-    id, '1306000001', 'Alumni Office Admin', 'Information Systems (YBS)', 2015, 'Master',
-    'Istanbul University', 'Director of Alumni Relations', 'Istanbul', 'Turkey',
+    id, '1306000001', 'Mezun Ofisi', 'Information Systems (YBS)', 2015, 'Master',
+    'Istanbul University', 'Mezun ilişkileri', 'Istanbul', 'Turkey',
     'https://linkedin.com/in/istanbul-alumni', '+90 212 440 00 00',
-    'Coordinator for Istanbul University Alumni Relations & Professional Network.',
+    'Mezunlarla ilişkileri yürüten ofis hesabı.',
     '["Institutional Governance", "Event Management", "Academic Relations"]'::jsonb
 FROM new_admin;
 
@@ -284,10 +320,10 @@ INSERT INTO alumni_profiles (
     current_company, job_title, city, country, linkedin_url, phone, bio, skills
 )
 SELECT 
-    id, '1306160001', 'Ahmet Yilmaz', 'Computer Engineering', 2020, 'Bachelor',
+    id, '1306160001', 'Ahmet Yılmaz', 'Computer Engineering', 2020, 'Bachelor',
     'Google', 'Software Engineer', 'Istanbul', 'Turkey',
     'https://linkedin.com/in/ahmetyilmaz', '+90 532 100 20 01',
-    'Backend software engineer specializing in distributed systems and Go microservices.',
+    'Arka uç geliştiriyorum, çoğunlukla Go ile dağıtık sistemler.',
     '["Go", "Kubernetes", "Distributed Systems", "Cloud Architecture", "Docker"]'::jsonb
 FROM new_user;
 
@@ -305,7 +341,7 @@ SELECT
     id, '1306160002', 'Elif Demir', 'Electrical & Electronics', 2019, 'Bachelor',
     'Microsoft', 'Product Manager', 'Dublin', 'Ireland',
     'https://linkedin.com/in/elifdemir', '+353 1 200 30 02',
-    'Leading cloud productivity product teams across Europe and Enterprise SaaS portfolios.',
+    'Bulut ürünlerinden sorumlu bir ürün ekibini yönetiyorum.',
     '["Product Strategy", "Agile", "Scrum", "Cloud Solutions", "User Research"]'::jsonb
 FROM new_user;
 
@@ -323,7 +359,7 @@ SELECT
     id, '1306160003', 'Mehmet Kaya', 'Industrial Engineering', 2021, 'Bachelor',
     'Amazon', 'Data Analyst', 'Berlin', 'Germany',
     'https://linkedin.com/in/mehmetkaya', '+49 30 300 40 03',
-    'Business intelligence analyst focused on logistics optimization and predictive modeling.',
+    'Lojistik verisiyle çalışıyorum: raporlama ve tahmin modelleri.',
     '["SQL", "Python", "Tableau", "Data Pipelines", "Power BI"]'::jsonb
 FROM new_user;
 
@@ -338,10 +374,10 @@ INSERT INTO alumni_profiles (
     current_company, job_title, city, country, linkedin_url, phone, bio, skills
 )
 SELECT 
-    id, '1306160004', 'Zeynep Celik', 'Computer Engineering', 2018, 'Master',
+    id, '1306160004', 'Zeynep Çelik', 'Computer Engineering', 2018, 'Master',
     'Meta', 'Frontend Developer', 'London', 'United Kingdom',
     'https://linkedin.com/in/zeynepcelik', '+44 20 400 50 04',
-    'Frontend infrastructure engineer crafting high-performance design systems and React applications.',
+    'React ile arayüz ve tasarım sistemi geliştiriyorum.',
     '["React", "TypeScript", "Next.js", "Web Performance", "GraphQL"]'::jsonb
 FROM new_user;
 
@@ -356,10 +392,10 @@ INSERT INTO alumni_profiles (
     current_company, job_title, city, country, linkedin_url, phone, bio, skills
 )
 SELECT 
-    id, '1306160005', 'Can Ozturk', 'Software Engineering', 2022, 'Bachelor',
+    id, '1306160005', 'Can Öztürk', 'Software Engineering', 2022, 'Bachelor',
     'Apple', 'iOS Developer', 'Cupertino', 'United States',
     'https://linkedin.com/in/canozturk', '+1 408 500 60 05',
-    'Mobile engineer crafting native iOS experiences with SwiftUI and core system integrations.',
+    'SwiftUI ile iOS uygulamaları geliştiriyorum.',
     '["Swift", "SwiftUI", "Combine", "iOS SDK", "CoreData"]'::jsonb
 FROM new_user;
 
@@ -374,10 +410,10 @@ INSERT INTO alumni_profiles (
     current_company, job_title, city, country, linkedin_url, phone, bio, skills
 )
 SELECT 
-    id, '1306160006', 'Ofe Emor Demiroz', 'Information Systems (YBS)', 2023, 'Bachelor',
-    'Ay Yapim', 'Cast Manager', 'Istanbul', 'Turkey',
+    id, '1306160006', 'Öfe Emor Demiröz', 'Information Systems (YBS)', 2023, 'Bachelor',
+    'Ay Yapım', 'Cast Manager', 'Istanbul', 'Turkey',
     'https://linkedin.com/in/ofedemiroz', '+90 533 600 70 06',
-    'Media production and casting coordinator applying information systems to entertainment workflows.',
+    'Dizi ve film projelerinde oyuncu seçimini yürütüyorum.',
     '["Talent Management", "Media Production", "Digital Marketing", "CRM Systems"]'::jsonb
 FROM new_user;
 
@@ -390,9 +426,9 @@ INSERT INTO announcements (
 )
 SELECT 
     u.id,
-    'Annual Alumni Homecoming & Networking Gala 2026',
-    'Join us on the historic Beyazit Campus for the annual Istanbul University Alumni Reunion. Features keynote addresses from industry leaders, networking dinners, and campus tours.',
-    'Event', 'high', 'published', 'All Alumni & Faculty', TRUE,
+    'YBS mezunlar buluşması 2026',
+    'Bu yılki mezunlar buluşması Beyazıt Kampüsü’nde. Konuşmalar, akşam yemeği ve kampüs turu var. Eski sıra arkadaşını da getir.',
+    'Event', 'high', 'published', 'Bütün mezunlar ve akademisyenler', TRUE,
     '2026-09-15 09:00:00+03'
 FROM users u WHERE u.email = 'admin@alumni.edu';
 
@@ -401,9 +437,9 @@ INSERT INTO announcements (
 )
 SELECT 
     u.id,
-    'Tech Career Fair & Executive Mentorship Program',
-    'Exclusive career opportunities for YBS and engineering graduates with premier technology firms including Google, Microsoft, and Amazon. Pre-registration is mandatory.',
-    'Career', 'urgent', 'published', 'Graduates & Final-Year Students', TRUE,
+    'Teknoloji kariyer günü',
+    'Teknoloji şirketlerinde çalışan mezunlar stantlarda olacak, staj ve ilk iş sorularını yanıtlayacak. Katılmak için önceden kayıt gerekiyor.',
+    'Career', 'urgent', 'published', 'Mezunlar ve son sınıf öğrencileri', TRUE,
     '2026-09-20 11:30:00+03'
 FROM users u WHERE u.email = 'admin@alumni.edu';
 
@@ -412,8 +448,8 @@ INSERT INTO announcements (
 )
 SELECT 
     u.id,
-    'Guest Lecture: Artificial Intelligence & Enterprise Architecture',
-    'Distinguished alumni seminar on modern microservices, cloud telemetry, and AI integration in corporate management information systems.',
+    'Konuk ders: Yapay zekâ ve kurumsal mimari',
+    'Bir mezunumuz, kurumlarda yapay zekâ projelerinin nasıl yürüdüğünü kendi örnekleriyle anlatacak.',
     'Academic', 'medium', 'published', 'Management Information Systems (YBS)', FALSE,
     '2026-09-28 14:15:00+03'
 FROM users u WHERE u.email = 'admin@alumni.edu';
@@ -423,9 +459,9 @@ INSERT INTO announcements (
 )
 SELECT 
     u.id,
-    'Alumni Mentorship Applications Now Open for Fall Semester',
-    'Give back to the Istanbul University community by guiding 3rd and 4th-year students through industry transitions and professional career planning.',
-    'Networking', 'high', 'published', 'Alumni with 2+ Years Experience', FALSE,
+    'Güz dönemi mentorluk başvuruları açıldı',
+    '3. ve 4. sınıf öğrencilerine iş hayatına geçişte yol gösterecek mezunlar arıyoruz. Ayda bir saat ayırman yeterli.',
+    'Networking', 'high', 'published', 'En az 2 yıl deneyimli mezunlar', FALSE,
     '2026-10-01 08:45:00+03'
 FROM users u WHERE u.email = 'admin@alumni.edu';
 
@@ -434,9 +470,9 @@ INSERT INTO announcements (
 )
 SELECT 
     u.id,
-    'Alumni Survey 2026: Enhancing Departmental Curriculum',
-    'We invite all graduates to complete our biennial academic feedback survey to align current course offerings with modern industry requirements.',
-    'General', 'low', 'draft', 'All Graduates', FALSE,
+    'Ders programı için mezun anketi',
+    'Bölümde hangi dersler işine yaradı, hangisi eksikti? Yanıtların ders programı güncellenirken kullanılacak.',
+    'General', 'low', 'draft', 'Bütün mezunlar', FALSE,
     '2026-10-05 16:20:00+03'
 FROM users u WHERE u.email = 'admin@alumni.edu';
 
@@ -449,20 +485,20 @@ INSERT INTO job_postings (
     experience_level, salary_range, description, requirements, skills,
     application_url, contact_email, deadline, status, views_count
 ) VALUES (
-    'Senior Cloud & Distributed Systems Engineer',
+    'Kıdemli Bulut Sistemleri Mühendisi',
     'Google',
     'Computer Engineering',
     'Istanbul, Turkey',
     'Full-time',
     'Hybrid',
     'Senior',
-    '₺140,000 - ₺180,000 / month',
-    'Join Google Cloud infrastructure team architecting next-generation distributed storage microservices. You will lead technical design reviews, optimize latency-critical services, and mentor junior engineers across EMEA.',
-    'BS/MS in Computer Engineering or related discipline. 5+ years experience in distributed systems (Go/C++), Kubernetes, and gRPC. Strong understanding of concurrent algorithms and Linux kernel internals.',
+    '₺140,000 - ₺180,000 / ay',
+    'Bulut altyapı ekibinde dağıtık depolama servislerini tasarlayıp geliştireceksin. Tasarım toplantılarını yürütecek, gecikmeye duyarlı servisleri iyileştirecek ve ekipteki yeni mühendislere yol göstereceksin.',
+    'Bilgisayar mühendisliği ya da yakın bir alandan mezuniyet. Dağıtık sistemlerde (Go ya da C++), Kubernetes ve gRPC ile en az 5 yıl deneyim.',
     '["Go", "Kubernetes", "Distributed Systems", "Cloud Architecture", "Docker", "gRPC"]'::jsonb,
     'https://careers.google.com/jobs/results/senior-cloud-engineer-istanbul',
     'ahmet.careers@google.com',
-    '2026-11-30',
+    CURRENT_DATE + 45,
     'active',
     142
 );
@@ -472,20 +508,20 @@ INSERT INTO job_postings (
     experience_level, salary_range, description, requirements, skills,
     application_url, contact_email, deadline, status, views_count
 ) VALUES (
-    'Product Operations Manager — Enterprise Cloud SaaS',
+    'Ürün Operasyonları Yöneticisi',
     'Microsoft',
     'Electrical & Electronics',
     'Dublin, Ireland',
     'Full-time',
     'Remote',
     'Mid-Level',
-    '€85,000 - €105,000 / year',
-    'Lead enterprise product launch strategies and growth roadmaps for Microsoft 365 European cloud customers. Coordinate cross-functional engineering, UX, and marketing teams to enhance customer lifecycle telemetry.',
-    '3+ years of product management experience in SaaS or B2B enterprise software. Proven track record leading Agile/Scrum sprints, user research interviews, and quantitative product metrics analysis.',
+    '€85,000 - €105,000 / yıl',
+    'Kurumsal bulut müşterileri için ürün çıkışlarını ve yol haritasını yöneteceksin. Mühendislik, tasarım ve pazarlama ekipleri arasındaki işi düzenleyeceksin.',
+    'Kurumsal yazılımda en az 3 yıl ürün yönetimi deneyimi. Kullanıcı görüşmesi yapmış, ürün verisini yorumlayabilen biri.',
     '["Product Strategy", "Agile", "Scrum", "Cloud Solutions", "User Research", "Data Analytics"]'::jsonb,
     'https://careers.microsoft.com/jobs/product-manager-dublin',
     'elif.demir@microsoft.com',
-    '2026-12-15',
+    CURRENT_DATE + 60,
     'active',
     89
 );
@@ -495,20 +531,20 @@ INSERT INTO job_postings (
     experience_level, salary_range, description, requirements, skills,
     application_url, contact_email, deadline, status, views_count
 ) VALUES (
-    'Logistics Data Analyst & Operations Researcher',
+    'Lojistik Veri Analisti',
     'Amazon',
     'Industrial Engineering',
     'Berlin, Germany',
     'Full-time',
     'On-site',
     'Mid-Level',
-    '€65,000 - €80,000 / year',
-    'Analyze end-to-end European fulfillment network operations, design predictive routing algorithms, and automate daily KPI reporting pipelines using SQL, Python, and Tableau dashboards.',
-    'Degree in Industrial Engineering, Management Information Systems, or Statistics. Strong SQL mastery, Python scripting (Pandas, NumPy), and experience deploying self-service BI dashboards.',
+    '€65,000 - €80,000 / yıl',
+    'Avrupa dağıtım ağının verisini inceleyecek, rota tahmin modelleri kuracak ve günlük raporları SQL, Python ve Tableau ile otomatik hâle getireceksin.',
+    'Endüstri mühendisliği, YBS ya da istatistik mezuniyeti. İyi SQL, Python (Pandas, NumPy) ve raporlama aracı deneyimi.',
     '["SQL", "Python", "Tableau", "Data Pipelines", "Power BI", "Operations Research"]'::jsonb,
     'https://amazon.jobs/en/jobs/data-analyst-berlin',
     'mehmet.kaya@amazon.de',
-    '2026-12-01',
+    CURRENT_DATE + 30,
     'active',
     64
 );
@@ -518,20 +554,20 @@ INSERT INTO job_postings (
     experience_level, salary_range, description, requirements, skills,
     application_url, contact_email, deadline, status, views_count
 ) VALUES (
-    'Junior Full-Stack Web Developer (IU Technopark)',
-    'Istanbul University Technopark',
+    'Web Geliştirici (yeni mezun)',
+    'Avcılar Teknokent girişimi',
     'Information Systems (YBS)',
     'Istanbul, Turkey',
     'Full-time',
     'Hybrid',
     'Entry-Level',
-    '₺45,000 - ₺60,000 / month',
-    'Accelerated incubation startup at IU Avcilar Technopark seeks an enthusiastic junior developer to build modern web portals with Node.js, Express, PostgreSQL, and modern reactive frontend components.',
-    'Bachelor degree in YBS or Computer Engineering. Proficiency in modern JavaScript (ES6+), relational database modeling (PostgreSQL), RESTful API design, and Git version control.',
+    '₺45,000 - ₺60,000 / ay',
+    'Teknokentteki küçük bir ekipte Node.js, Express ve PostgreSQL ile web uygulamaları geliştireceksin. İlk işin olabilir, ekipte sana yol gösterecek biri var.',
+    'YBS ya da bilgisayar mühendisliği mezuniyeti. JavaScript, ilişkisel veritabanı, REST API ve Git bilgisi.',
     '["Node.js", "Express", "PostgreSQL", "JavaScript", "REST APIs", "Docker"]'::jsonb,
     'https://istanbul.edu.tr/technopark/careers/junior-dev',
     'careers@alumni.edu',
-    '2026-11-15',
+    CURRENT_DATE + 40,
     'active',
     210
 );
@@ -539,7 +575,7 @@ INSERT INTO job_postings (
 -- ============================================================================
 -- E. Insert Seed Applications (Connecting Alumni Applicants to Postings)
 -- ============================================================================
--- Application 1: Zeynep Çelik applying to Senior Cloud & Distributed Systems Engineer at Google
+-- Application 1: Zeynep Çelik applying to Kıdemli Bulut Sistemleri Mühendisi at Google
 INSERT INTO applications (
     job_id, applicant_id, resume_url, cover_letter, status, notes
 )
@@ -547,11 +583,11 @@ SELECT
     j.id,
     u.id,
     'https://storage.alumni.edu/resumes/zeynep-celik-cv.pdf',
-    'Dear Google Cloud Team, As an Istanbul University alumna with distributed systems experience, I am thrilled to apply for the Senior Cloud & Distributed Systems Engineer role.',
+    'Merhaba, dağıtık sistemlerde çalışıyorum ve bu pozisyonla ilgileniyorum.',
     'shortlisted',
-    'Candidate demonstrates exceptional distributed systems knowledge and verified alumni standing.'
+    'Dağıtık sistem bilgisi güçlü.'
 FROM job_postings j, users u
-WHERE j.title = 'Senior Cloud & Distributed Systems Engineer' AND u.email = 'zeynep@alumni.edu';
+WHERE j.title = 'Kıdemli Bulut Sistemleri Mühendisi' AND u.email = 'zeynep@alumni.edu';
 
 -- Application 2: Mehmet Kaya applying to Product Operations Manager at Microsoft
 INSERT INTO applications (
@@ -561,11 +597,11 @@ SELECT
     j.id,
     u.id,
     'https://storage.alumni.edu/resumes/mehmet-kaya-cv.pdf',
-    'Hi Microsoft hiring team! My background at Istanbul University focused heavily on data analytics and product operations telemetry. Looking forward to discussing this position.',
+    'Merhaba, veri analizi ve ürün operasyonu tarafında deneyimim var. Görüşmek isterim.',
     'under_review',
-    'Reviewing portfolio and operational analysis experience.'
+    'Portfolyosu inceleniyor.'
 FROM job_postings j, users u
-WHERE j.title = 'Product Operations Manager — Enterprise Cloud SaaS' AND u.email = 'mehmet@alumni.edu';
+WHERE j.title = 'Ürün Operasyonları Yöneticisi' AND u.email = 'mehmet@alumni.edu';
 
 -- Application 3: Can Öztürk applying to Junior Full-Stack Web Developer at Technopark
 INSERT INTO applications (
@@ -575,9 +611,9 @@ SELECT
     j.id,
     u.id,
     'https://storage.alumni.edu/resumes/can-ozturk-cv.pdf',
-    'Dear Technopark Team, Having graduated in 2022 with a focus on web programming and modern Node.js development, I would love to contribute to incubation projects.',
+    'Merhaba, 2022 mezunuyum ve Node.js ile web geliştiriyorum. Ekibinize katılmak isterim.',
     'submitted',
-    'Initial application received.'
+    'Başvuru alındı.'
 FROM job_postings j, users u
-WHERE j.title = 'Junior Full-Stack Web Developer (IU Technopark)' AND u.email = 'can@alumni.edu';
+WHERE j.title = 'Web Geliştirici (yeni mezun)' AND u.email = 'can@alumni.edu';
 

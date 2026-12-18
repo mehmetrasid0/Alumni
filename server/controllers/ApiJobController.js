@@ -13,6 +13,7 @@
  */
 
 const JobPosting = require('../models/JobPosting');
+const { isStaff, canSeeJob } = require('../utils/privacy');
 const ApiApplicationController = require('./ApiApplicationController');
 
 class ApiJobController {
@@ -23,6 +24,7 @@ class ApiJobController {
   async getAll(req, res) {
     try {
       const filters = { ...req.query };
+      if (!isStaff(req.authUser)) filters.status = 'active';
       const jobs = await JobPosting.findAll(filters);
       return res.status(200).json({
         success: true,
@@ -46,7 +48,7 @@ class ApiJobController {
       const jobId = req.params.jobId || req.params.id;
       const job = await JobPosting.findById(jobId);
 
-      if (!job) {
+      if (!canSeeJob(job, req.authUser)) {
         return res.status(404).json({
           success: false,
           error: `Job posting with ID ${jobId} not found`

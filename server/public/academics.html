@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="İstanbul Üniversitesi İktisat Fakültesi Yönetim Bilişim Sistemleri bölümünün akademik kadrosu ve projeleri.">
+  <title>Akademisyenler | Alumni Tracker</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/experience.css">
+  <link rel="stylesheet" href="/css/directory.css">
+</head>
+<body>
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
+    <div class="container">
+      <a href="/" class="navbar-brand">
+        <div class="mis-2x2-mark" aria-hidden="true">
+          <span class="c-blue">M</span><span class="c-green">2</span>
+          <span class="c-yellow">I</span><span class="c-black">S</span>
+        </div>
+        <span>AlumniTracker</span>
+      </a>
+      <ul class="nav-links" id="navLinks"></ul>
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gate-head">
+      <div class="container">
+        <div class="gate-head-copy">
+          <h1>Dersliğin öteki tarafı</h1>
+          <p>Yönetim Bilişim Sistemleri bölümünün akademik kadrosu ve yürüttükleri projeler.</p>
+        </div>
+        <figure><img src="/img/campus/iktisat-classroom.jpg" alt="İktisat Fakültesi'nde bir derslik"></figure>
+      </div>
+    </header>
+    <div class="container directory">
+      <div class="tabs" role="group" aria-label="Rehberde kim gösterilsin">
+        <a href="/users">Mezunlar</a>
+        <a href="/users?tab=student">Öğrenciler</a>
+        <a href="/academics" aria-current="page">Akademisyenler <span id="staffCount"></span></a>
+      </div>
+      <div id="staffGroups" aria-busy="true"></div>
+      <p class="source-note">Unvan ve görevler <a href="https://mis-iktisat.istanbul.edu.tr/tr/akademikkadro" target="_blank" rel="noopener">bölümün resmî sayfasından</a> 17 Aralık 2026'da alındı. Güncel iletişim bilgisi ve yayınlar her ismin üniversite profilinde.</p>
+    </div>
+    <section class="projects-band" id="projects" hidden>
+      <div class="container">
+        <h2>Bölümde hangi projeler yapıldı?</h2>
+        <p class="intro-line">Bitirme konusu ya da araştırma fikri arıyorsan buradan başla. Konusu ilgini çeken hocanın profilinden iletişim bilgisine ulaşabilirsin.</p>
+        <div id="projectList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div class="mis-2x2-mark" aria-hidden="true">
+              <span class="c-blue">M</span><span class="c-green">2</span>
+              <span class="c-yellow">I</span><span class="c-black">S</span>
+            </div>
+            <h4 style="margin: 0;">AlumniTracker</h4>
+          </div>
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
+          <a href="/announcements">Duyurular</a>
+        </div>
+        <div class="footer-col">
+          <h4>Üniversite</h4>
+          <a href="/about">Site hakkında</a>
+          <a href="/#campusGallery">Kampüs fotoğrafları</a>
+        </div>
+        <div class="footer-col">
+          <h4>Geliştirici</h4>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/face.js"></script>
+  <script src="/js/academics.js"></script>
+  <script src="/js/auth-nav.js"></script>
+</body>
+</html>

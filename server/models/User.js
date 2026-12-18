@@ -14,7 +14,14 @@
  * ============================================================================
  */
 
+const crypto = require('crypto');
 const db = require('../db');
+const { readableDbError } = require('../utils/dbErrors');
+const { ROLES, normalizeRole, isMemberRole } = require('../utils/roles');
+
+const isTrue = (value) => value === true || ['true', '1', 'on'].includes(String(value).toLowerCase());
+const { foldedColumn, likeTerm } = require('../utils/search');
+const { cleanSkills } = require('../utils/skills');
 
 /**
  * Format a raw PostgreSQL database row into a standardized DTO.
@@ -24,17 +31,6 @@ const db = require('../db');
  */
 function formatUser(row) {
   if (!row) return null;
-
-  let parsedSkills = [];
-  if (Array.isArray(row.skills)) {
-    parsedSkills = row.skills;
-  } else if (typeof row.skills === 'string') {
-    try {
-      parsedSkills = JSON.parse(row.skills);
-    } catch (e) {
-      parsedSkills = [];
-    }
-  }
 
   return {
     id: row.profile_id || row.id,
@@ -48,7 +44,7 @@ function formatUser(row) {
     fullName: row.full_name || 'Anonymous Alumnus',
     full_name: row.full_name || 'Anonymous Alumnus',
     email: row.email,
-    role: row.job_title || row.user_role || row.role || 'Alumnus',
+    role: row.job_title || null,
     jobTitle: row.job_title || null,
     job_title: row.job_title || null,
     company: row.current_company || null,
@@ -59,14 +55,15 @@ function formatUser(row) {
     graduation_year: row.graduation_year ? Number(row.graduation_year) : null,
     degree: row.degree || 'Bachelor',
     city: row.city || null,
-    country: row.country || 'Turkey',
+    country: row.country || null,
     linkedinUrl: row.linkedin_url || null,
     linkedin_url: row.linkedin_url || null,
     phone: row.phone || null,
     bio: row.bio || null,
     avatarUrl: row.avatar_url || null,
     avatar_url: row.avatar_url || null,
-    skills: parsedSkills,
+    skills: cleanSkills(row.skills),
+    openToQuestions: Boolean(row.open_to_questions),
     userRole: row.user_role || row.role || 'alumni',
     createdAt: row.profile_created_at || row.created_at || new Date().toISOString(),
     created_at: row.profile_created_at || row.created_at || new Date().toISOString(),
@@ -83,9 +80,12 @@ class UserModel {
   /**
    * Retrieve all alumni records with optional filtering.
    * @param {Object} [filters={}] - query, department, graduationYear, skill
+   * @param {Object} [options]
+   * @param {boolean} [options.searchEmail=true] - false for everyone but staff, who must not probe for addresses
+   * @param {boolean} [options.includeStudents=true] - false for visitors, students are shown to members only
    * @returns {Promise<Array<Object>>}
    */
-  async findAll(filters = {}) {
+  async findAll(filters = {}, { searchEmail = true, includeStudents = true } = {}) {
     const conditions = [];
     const params = [];
     let paramIndex = 1;
@@ -94,15 +94,21 @@ class UserModel {
     const searchTerm = filters.query || filters.q;
     if (searchTerm) {
       conditions.push(`(
-        p.full_name ILIKE $${paramIndex} OR
-        u.email ILIKE $${paramIndex} OR
-        p.current_company ILIKE $${paramIndex} OR
-        p.job_title ILIKE $${paramIndex} OR
-        p.department ILIKE $${paramIndex}
+        ${['p.full_name', 'p.current_company', 'p.job_title', 'p.department', ...(searchEmail ? ['u.email'] : [])]
+          .map((column) => `${foldedColumn(column)} LIKE $${paramIndex}`).join(' OR ')}
       )`);
-      params.push(`%${String(searchTerm).trim()}%`);
+      params.push(likeTerm(searchTerm));
       paramIndex++;
     }
+
+    // Filter by account role (student, alumni, coordinator, admin)
+    const accountRole = normalizeRole(filters.userRole);
+    if (ROLES.includes(accountRole)) {
+      conditions.push(`u.role = $${paramIndex}`);
+      params.push(accountRole);
+      paramIndex++;
+    }
+    if (!includeStudents) conditions.push("u.role <> 'student'");
 
     // Filter by department
     if (filters.department && filters.department !== 'all') {
@@ -147,6 +153,7 @@ class UserModel {
         p.phone,
         p.bio,
         p.avatar_url,
+        p.open_to_questions,
         p.skills,
         p.created_at AS profile_created_at,
         p.updated_at,
@@ -182,7 +189,7 @@ class UserModel {
         SELECT 
           p.id AS profile_id, p.id, u.id AS user_id, p.student_id, p.full_name,
           p.department, p.graduation_year, p.degree, p.current_company,
-          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
+          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url, p.open_to_questions,
           p.skills, p.created_at AS profile_created_at, p.updated_at,
           u.email, u.role AS user_role
         FROM users u
@@ -197,7 +204,7 @@ class UserModel {
         SELECT 
           p.id AS profile_id, p.id, p.user_id, p.student_id, p.full_name,
           p.department, p.graduation_year, p.degree, p.current_company,
-          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
+          p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url, p.open_to_questions,
           p.skills, p.created_at AS profile_created_at, p.updated_at,
           u.email, u.role AS user_role
         FROM alumni_profiles p
@@ -223,9 +230,9 @@ class UserModel {
 
     const sql = `
       SELECT 
-        p.id AS profile_id, p.id, p.user_id, p.student_id, p.full_name,
+        p.id AS profile_id, p.id, u.id AS user_id, p.student_id, p.full_name,
         p.department, p.graduation_year, p.degree, p.current_company,
-        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
+        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url, p.open_to_questions,
         p.skills, p.created_at AS profile_created_at, p.updated_at,
         u.email, u.role AS user_role
       FROM users u
@@ -251,7 +258,7 @@ class UserModel {
       SELECT 
         p.id AS profile_id, p.id, u.id AS user_id, p.student_id, p.full_name,
         p.department, p.graduation_year, p.degree, p.current_company,
-        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url,
+        p.job_title, p.city, p.country, p.linkedin_url, p.phone, p.bio, p.avatar_url, p.open_to_questions,
         p.skills, p.created_at AS profile_created_at, p.updated_at,
         u.email, u.role AS user_role
       FROM users u
@@ -314,15 +321,15 @@ class UserModel {
       throw err;
     }
 
-    const allowedRoles = ['alumni', 'coordinator', 'admin'];
-    if (!allowedRoles.includes(requestedUserRole)) {
-      const err = new Error("Invalid account role. Allowed roles: 'alumni', 'coordinator', 'admin'");
+    if (!ROLES.includes(requestedUserRole)) {
+      const err = new Error(`Hesap türü geçersiz. Seçenekler: ${ROLES.join(', ')}`);
       err.statusCode = 400;
       throw err;
     }
 
     const trimmedEmail = String(email).trim().toLowerCase();
-    const rawPassword = password && String(password).length >= 6 ? String(password) : 'AlumniPass123!';
+    const rawPassword = password && String(password).length >= 6 ? String(password)
+      : crypto.randomBytes(18).toString('base64'); // the member sets their own via /forgot-password
 
     // Verify email uniqueness
     const existing = await this.findByEmail(trimmedEmail);
@@ -350,22 +357,23 @@ class UserModel {
       const profileRes = await client.query(
         `INSERT INTO alumni_profiles (
           user_id, student_id, full_name, department, graduation_year, degree,
-          current_company, job_title, city, country, skills
+          current_company, job_title, city, country, skills, open_to_questions
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
         RETURNING *`,
         [
           userId,
           studentId,
           String(name).trim(),
           department ? String(department).trim() : 'Information Systems (YBS)',
-          graduationYear ? parseInt(graduationYear, 10) : 2024,
+          graduationYear ? parseInt(graduationYear, 10) : new Date().getFullYear(),
           userData.degree || 'Bachelor',
           company ? String(company).trim() : null,
-          role ? String(role).trim() : 'Alumnus',
-          userData.city || 'Istanbul',
-          userData.country || 'Turkey',
-          JSON.stringify(Array.isArray(skills) ? skills : [skills].filter(Boolean))
+          role ? String(role).trim() : null,
+          userData.city ? String(userData.city).trim() : null,
+          userData.country ? String(userData.country).trim() : null,
+          JSON.stringify(cleanSkills(skills)),
+          requestedUserRole !== 'student' && isTrue(userData.openToQuestions)
         ]
       );
 
@@ -380,7 +388,7 @@ class UserModel {
       return formatUser(combined);
     } catch (err) {
       await client.query('ROLLBACK');
-      throw err;
+      throw readableDbError(err);
     } finally {
       client.release();
     }
@@ -395,9 +403,12 @@ class UserModel {
    * @param {string|number} id - Target user ID (UUID, student_id)
    * @param {Object} updateData - Modified fields
    * @param {boolean} [isPartial=false] - True for PATCH, false for PUT
+   * @param {Object} [options]
+   * @param {Function} [options.confirmEmail] - async (newEmail, userId); must throw unless the new address is proven.
+   *   Without it an e-mail change is refused, because OAuth sign-in trusts users.email.
    * @returns {Promise<Object>}
    */
-  async update(id, updateData = {}, isPartial = false) {
+  async update(id, updateData = {}, isPartial = false, { confirmEmail } = {}) {
     const existing = await this.findById(id);
     if (!existing) {
       const err = new Error(`User with ID ${id} not found`);
@@ -409,8 +420,9 @@ class UserModel {
     const email = updateData.email;
     const graduationYear = updateData.graduationYear !== undefined ? updateData.graduationYear : updateData.graduation_year;
     const department = updateData.department;
-    const company = updateData.company || updateData.currentCompany || updateData.current_company;
-    const role = updateData.role || updateData.jobTitle || updateData.job_title;
+    // An empty value clears the field; only a missing one keeps it
+    const company = updateData.company ?? updateData.currentCompany ?? updateData.current_company;
+    const role = updateData.role ?? updateData.jobTitle ?? updateData.job_title;
 
     // Strict validation in PUT mode
     if (!isPartial) {
@@ -431,12 +443,26 @@ class UserModel {
           err.statusCode = 409;
           throw err;
         }
+        if (!confirmEmail) {
+          throw Object.assign(new Error('E-posta adresi buradan değiştirilemez.'), { statusCode: 400 });
+        }
+        await confirmEmail(normalizedEmail, existing.userId);
       }
     }
+
+    // A member may move between student and graduate ("mezun oldum"). Every other role change goes through the admin endpoint.
+    const wantedRole = normalizeRole(updateData.userRole ?? updateData.user_role);
+    const userRole = isMemberRole(wantedRole) && isMemberRole(existing.userRole) ? wantedRole : existing.userRole;
+    const openToQuestions = userRole !== 'student' &&
+      (updateData.openToQuestions === undefined ? existing.openToQuestions : isTrue(updateData.openToQuestions));
 
     const client = await db.pool.connect();
     try {
       await client.query('BEGIN');
+
+      if (userRole !== existing.userRole) {
+        await client.query('UPDATE users SET role = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [userRole, existing.userId]);
+      }
 
       // Update users table if email provided
       if (email) {
@@ -450,10 +476,10 @@ class UserModel {
       const newName = name !== undefined ? String(name).trim() : existing.name;
       const newDept = department !== undefined ? String(department).trim() : existing.department;
       const newYear = graduationYear !== undefined ? (graduationYear ? parseInt(graduationYear, 10) : null) : existing.graduationYear;
-      const newCompany = company !== undefined ? String(company).trim() : existing.company;
-      const newRole = role !== undefined ? String(role).trim() : existing.jobTitle;
+      const newCompany = company !== undefined ? (String(company).trim() || null) : existing.company;
+      const newRole = role !== undefined ? (String(role).trim() || null) : existing.jobTitle;
       const newSkills = updateData.skills !== undefined 
-        ? JSON.stringify(Array.isArray(updateData.skills) ? updateData.skills : []) 
+        ? JSON.stringify(cleanSkills(updateData.skills))
         : JSON.stringify(existing.skills);
 
       // Optional profile fields: keep the stored value unless the caller sent one
@@ -463,7 +489,7 @@ class UserModel {
         return sent === null || String(sent).trim() === '' ? null : String(sent).trim();
       };
       const newCity = pick(existing.city, updateData.city);
-      const newCountry = pick(existing.country, updateData.country) || existing.country;
+      const newCountry = pick(existing.country, updateData.country);
       const newDegree = pick(existing.degree, updateData.degree) || existing.degree;
       const newPhone = pick(existing.phone, updateData.phone);
       const newBio = pick(existing.bio, updateData.bio);
@@ -488,11 +514,12 @@ class UserModel {
              phone = $11,
              bio = $12,
              linkedin_url = $13,
+             open_to_questions = $14,
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $7
          RETURNING *`,
         [newName, newDept, newYear, newCompany, newRole, newSkills, existing.profileId,
-          newCity, newCountry, newDegree, newPhone, newBio, newLinkedin]
+          newCity, newCountry, newDegree, newPhone, newBio, newLinkedin, openToQuestions]
       );
 
       await client.query('COMMIT');
@@ -500,13 +527,13 @@ class UserModel {
       const updated = {
         ...profileRes.rows[0],
         email: email ? String(email).trim().toLowerCase() : existing.email,
-        user_role: existing.userRole
+        user_role: userRole
       };
 
       return formatUser(updated);
     } catch (err) {
       await client.query('ROLLBACK');
-      throw err;
+      throw readableDbError(err);
     } finally {
       client.release();
     }

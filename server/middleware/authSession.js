@@ -12,6 +12,7 @@
  */
 
 const crypto = require('crypto');
+const db = require('../db');
 
 const COOKIE_NAME = 'alumni_session';
 
@@ -23,7 +24,7 @@ function secureAttr(res) {
   return res && res.req && res.req.secure ? '; Secure' : '';
 }
 const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
-const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'alumni-tracker-iu-ybs-2026-session-secret';
+const SESSION_SECRET = require('../utils/secret');
 
 function base64UrlEncode(str) {
   return Buffer.from(str, 'utf8')
@@ -49,6 +50,11 @@ function signPayload(payloadObj) {
     .replace(/\+/g, '-')
     .replace(/\//g, '_');
   return `${payloadB64}.${sig}`;
+}
+
+/** Short keyed mark of the stored password: a new password ends every session opened with the old one. */
+function passwordMark(passwordHash) {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(String(passwordHash || '')).digest('hex').slice(0, 16);
 }
 
 function verifyToken(token) {
@@ -105,8 +111,10 @@ function parseCookies(cookieHeader) {
 /**
  * Middleware: Attaches `req.authUser` when a valid signed token is present
  * either via the `alumni_session` HttpOnly cookie or `Authorization: Bearer <token>`.
+ * The role is read from the database on every request, so a demoted or deleted account
+ * loses its access at once instead of when the token expires.
  */
-function attachAuthSession(req, res, next) {
+async function attachAuthSession(req, res, next) {
   const cookies = parseCookies(req.headers.cookie);
   let token = cookies[COOKIE_NAME];
 
@@ -114,17 +122,29 @@ function attachAuthSession(req, res, next) {
     token = req.headers.authorization.slice(7).trim();
   }
 
-  req.authUser = verifyToken(token);
+  req.authUser = null;
+  const session = verifyToken(token);
+  if (session) {
+    try {
+      const { rows } = await db.query('SELECT email, role, password_hash FROM users WHERE id = $1', [session.id]);
+      if (rows.length > 0 && session.pw === passwordMark(rows[0].password_hash)) req.authUser = { ...session, email: rows[0].email, userRole: rows[0].role };
+    } catch (err) {
+      console.error('[attachAuthSession] Session lookup failed:', err.message);
+    }
+  }
   next();
 }
 
 /**
  * Create a signed token payload for a given user DTO.
  */
-function createSessionToken(user, remember = false) {
+async function createSessionToken(user, remember = false) {
+  const id = user.userId || user.id;
+  const { rows } = await db.query('SELECT password_hash FROM users WHERE id = $1', [id]);
   const ttlSeconds = remember ? SESSION_TTL_SECONDS * 7 : SESSION_TTL_SECONDS;
   const token = signPayload({
-    id: user.userId || user.id,
+    id,
+    pw: passwordMark(rows[0] && rows[0].password_hash),
     profileId: user.profileId || user.id || null,
     email: user.email,
     userRole: user.userRole || 'alumni',
@@ -137,8 +157,8 @@ function createSessionToken(user, remember = false) {
 /**
  * Issue a signed HttpOnly cookie for an authenticated user.
  */
-function issueSessionCookie(res, user, remember = false) {
-  const { token, ttlSeconds } = createSessionToken(user, remember);
+async function issueSessionCookie(res, user, remember = false) {
+  const { token, ttlSeconds } = await createSessionToken(user, remember);
 
   res.setHeader(
     'Set-Cookie',

@@ -16,6 +16,18 @@ function serverErrorGuardian(err, req, res, next) {
     return next(err);
   }
 
+  // Rejected uploads and malformed bodies are the sender's mistake, not a server failure
+  const clientStatus = err.code === 'LIMIT_FILE_SIZE' ? 413
+    : err.name === 'MulterError' ? 400
+    : [err.statusCode, err.status].find((s) => s >= 400 && s < 500);
+  if (clientStatus) {
+    const error = err.code === 'LIMIT_FILE_SIZE' ? 'Dosya en fazla 5 MB olabilir.'
+      : err.type === 'entity.parse.failed' ? 'Gönderilen veri okunamadı.'
+      : err.message;
+    res.locals.errorReason = error;
+    return res.status(clientStatus).json({ success: false, status: clientStatus, error });
+  }
+
   const statusCode = (err.status && err.status >= 500 && err.status < 600)
     ? err.status
     : (err.statusCode && err.statusCode >= 500 && err.statusCode < 600)
@@ -39,6 +51,11 @@ function serverErrorGuardian(err, req, res, next) {
   res.locals.errorReason = reason;
   res.locals.errorStack = err.stack;
 
+  // The full reason stays in the log; visitors of the live site get a plain message
+  const shownReason = process.env.NODE_ENV === 'production'
+    ? 'Beklenmedik bir sunucu hatası meydana geldi. Lütfen daha sonra tekrar deneyin.'
+    : reason;
+
   // Print stack trace to terminal
   console.error(`[5xx GUARDIAN] ${new Date().toISOString()} ${method} ${path} - Status: ${statusCode}`);
   console.error(`Reason: ${reason}`);
@@ -59,14 +76,14 @@ function serverErrorGuardian(err, req, res, next) {
       error: 'Internal Server Error',
       method,
       path,
-      reason,
+      reason: shownReason,
       ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
       timestamp: new Date().toISOString()
     });
   }
 
   // Browser navigation: Keep user on the homepage and display the error modal on the site
-  const redirectUrl = `/?error=${statusCode}&route=${encodeURIComponent(path)}&reason=${encodeURIComponent(reason)}`;
+  const redirectUrl = `/?error=${statusCode}&route=${encodeURIComponent(path)}&reason=${encodeURIComponent(shownReason)}`;
   return res.redirect(redirectUrl);
 }
 

@@ -18,18 +18,23 @@ function escapeHtml(value) {
  */
 function escapeRecord(record) {
   if (!record) return record;
+  if (Array.isArray(record)) return record.map((v) => (typeof v === 'string' ? escapeHtml(v) : escapeNested(v)));
   const out = {};
   for (const [key, value] of Object.entries(record)) {
     if (typeof value === 'string') {
       const isUrl = /(Url|_url)$/.test(key);
       out[key] = isUrl && !/^(https?:\/\/|\/(?!\/))/i.test(value) ? null : escapeHtml(value);
-    } else if (Array.isArray(value)) {
-      out[key] = value.map((v) => (typeof v === 'string' ? escapeHtml(v) : v));
     } else {
-      out[key] = value;
+      out[key] = escapeNested(value);
     }
   }
   return out;
+}
+
+/** Arrays and plain objects at any depth; dates and numbers pass through. */
+function escapeNested(value) {
+  const plain = value && typeof value === 'object' && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype);
+  return plain ? escapeRecord(value) : value;
 }
 
 module.exports = { escapeHtml, escapeRecord };

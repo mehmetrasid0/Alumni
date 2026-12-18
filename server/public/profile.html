@@ -3,199 +3,69 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Alumni Tracker — Kullanıcıya Özel Çalışma Alanı, Profil Düzenleme ve Kişisel Başvuru Takibi">
-  <title>Kişisel Alanım | Alumni Tracker — İÜ İktisat & YBS</title>
+  <title>Profilim | Alumni Tracker</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/experience.css">
   <style>
-    .profile-hero {
-      background: var(--espresso);
-      color: var(--paper);
-      padding: 40px 0 36px;
-      border-bottom: 1.5px solid var(--ink);
-    }
-
-    .profile-hero-inner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-
-    .profile-ident {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-
-    .profile-avatar {
-      width: 78px;
-      height: 78px;
-      border-radius: 20px;
-      object-fit: cover;
-      border: 2px solid var(--mis-yellow);
-      background: #1F1D19;
-    }
-
-    .role-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 9999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .role-badge.admin { background: var(--mis-yellow); color: var(--ink); }
-    .role-badge.coordinator { background: var(--mis-blue); color: var(--ink); }
-    .role-badge.alumni { background: var(--mis-green); color: #FFFFFF; }
-
-    .founder-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 9999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: rgba(255,255,255,0.12);
-      color: var(--mis-yellow);
-      border: 1px solid rgba(248,231,28,0.4);
-    }
-
-    .profile-main {
-      padding: 36px 0 80px;
-    }
-
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.35fr;
-      gap: 24px;
-      align-items: start;
-    }
-
-    .card-box {
-      background: var(--surface);
-      border: 1px solid var(--hairline);
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 24px;
-    }
-
-    .card-box h2 {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--ink);
-      margin-bottom: 6px;
-    }
-
-    .card-sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .fg { margin-bottom: 12px; }
+    .me-head { background: var(--espresso); color: var(--paper); padding: 40px 0 38px; }
+    .me-head .container { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; }
+    .me-ident { display: flex; align-items: center; gap: 22px; min-width: 0; }
+    .me-ident .face-slot { width: 96px; height: 96px; }
+    .me-head h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.035em; color: #fff; overflow-wrap: anywhere; }
+    .me-head p { margin-top: 6px; font-size: 16px; color: rgba(241, 239, 230, 0.86); }
+    .me-role { display: inline-block; margin-top: 10px; padding: 4px 13px; border-radius: 9999px; background: var(--mis-yellow); color: var(--ink); font-weight: 700; font-size: 13.5px; }
+    .me-role[hidden] { display: none; }
+    .me-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .me-welcome { background: var(--mis-yellow); border-bottom: 1.5px solid var(--ink); padding: 14px 0; font-weight: 600; }
+    .me-welcome span { display: block; }
+    .me-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px 64px; align-items: start; padding-top: 44px; padding-bottom: 96px; }
+    .me-box { padding: 0 0 34px; margin-bottom: 34px; border-bottom: 1px solid var(--hairline); }
+    .me-box:last-child { border-bottom: 0; margin-bottom: 0; }
+    .me-box h2 { font-size: 23px; font-weight: 800; }
+    .me-box > p { margin: 5px 0 16px; font-size: 15px; color: var(--body); max-width: 58ch; }
+    .me-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
+    .me-top a { color: #0369A1; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+    .me-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
     .fg.full { grid-column: 1 / -1; }
-
-    .fg label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 5px;
-    }
-
-    .fc {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--hairline);
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-family: inherit;
-      background: #FAF9F5;
-    }
-
-    .fc:focus { outline: none; border-color: var(--ink); background: #FFFFFF; }
-
-    .list-item {
-      border: 1px solid var(--border-light);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      background: #FDFCF9;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .list-item:last-child { margin-bottom: 0; }
-
-    .pill-mini {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: #EEF2FF;
-      color: #3730A3;
-    }
-
-    .btn-mini {
-      padding: 6px 12px;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--hairline);
-      background: #FFFFFF;
-      color: var(--ink);
-      font-family: inherit;
-      text-decoration: none;
-    }
-
-    .btn-mini.primary { background: var(--mis-yellow); border-color: var(--ink); font-weight: 700; }
-    .btn-mini.danger { border-color: #FCA5A5; color: #B91C1C; background: #FEF2F2; }
-
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: var(--espresso);
-      color: #FFFFFF;
-      border: 1px solid var(--mis-yellow);
-      padding: 12px 18px;
-      border-radius: 14px;
-      font-size: 13.5px;
-      font-weight: 600;
-      box-shadow: var(--shadow-lg);
-      display: none;
-      z-index: 1000;
-    }
-
+    .fg > label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .fc { width: 100%; padding: 11px 14px; border: 1.5px solid #8A857A; border-radius: 12px; font: 500 15px 'Inter', sans-serif; background: #fff; color: var(--ink); }
+    .fc:focus { border-color: var(--ink); }
+    .kind { display: inline-flex; padding: 4px; border: 1.5px solid var(--ink); border-radius: 9999px; background: #fff; }
+    .kind label { position: relative; cursor: pointer; }
+    .kind input { position: absolute; opacity: 0; }
+    .kind span { display: block; padding: 9px 20px; border-radius: 9999px; font-weight: 700; font-size: 15px; }
+    .kind input:checked + span { background: var(--mis-yellow); }
+    .kind input:focus-visible + span { outline: 3px solid var(--mis-blue-700); outline-offset: 2px; }
+    .check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 15px; }
+    .check input { flex-shrink: 0; width: 21px; height: 21px; margin-top: 1px; accent-color: var(--mis-green); }
+    .check small { display: block; font-size: 13.5px; color: var(--body); }
+    .list-item { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; padding: 14px 0; border-top: 1px solid var(--hairline); }
+    .list-item:first-child { border-top: 2px solid var(--ink); }
+    .list-item strong { font-size: 16px; }
+    .list-item small { display: block; font-size: 14px; color: var(--body); }
+    .list-item > div:last-child { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .state { font-weight: 600; font-size: 14px; color: var(--body); }
+    .state.good { color: var(--mis-green); }
+    .btn-mini { display: inline-flex; align-items: center; min-height: 40px; padding: 7px 16px; border: 1.5px solid var(--ink); border-radius: 9999px; background: #fff; color: var(--ink); font: 600 14px 'Inter', sans-serif; cursor: pointer; white-space: nowrap; }
+    .btn-mini:hover { background: var(--paper-soft); }
+    .btn-mini.danger { border-color: #B91C1C; color: #B91C1C; }
+    .quiet { font-size: 15px; color: var(--body); }
+    .error-text { font-size: 15px; font-weight: 600; color: #B91C1C; }
+    .guide li { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--hairline); }
+    .guide li:first-child { border-top: 2px solid var(--ink); }
+    .counts { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; margin-top: 12px; }
+    .counts b { font: 800 18px 'Plus Jakarta Sans', sans-serif; margin-right: 5px; }
+    .slot { margin-top: 14px; }
+    .toast { position: fixed; bottom: 24px; right: 24px; left: 24px; max-width: 420px; margin-left: auto; background: var(--espresso); color: #fff; padding: 14px 20px; border-radius: 14px; font-size: 15px; font-weight: 600; box-shadow: var(--shadow-lg); display: none; z-index: 1000; }
     .toast.show { display: block; }
-
-    @media (max-width: 920px) {
-      .workspace-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 560px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 900px) { .me-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: minmax(0, 1fr); } .me-ident { gap: 16px; } .me-ident .face-slot { width: 72px; height: 72px; } }
   </style>
 </head>
 <body>
-
-  <!-- ==================== Unified Top Navigation ==================== -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" aria-label="Ana menü">
     <div class="container">
       <a href="/" class="navbar-brand">
         <div class="mis-2x2-mark" aria-hidden="true">
@@ -204,559 +74,157 @@
         </div>
         <span>AlumniTracker</span>
       </a>
-
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/">Ana Sayfa</a></li>
-      </ul>
-
-      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü">
-        <span></span><span></span><span></span>
-      </button>
+      <ul class="nav-links" id="navLinks"></ul>
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Menü"><span></span><span></span><span></span></button>
     </div>
   </nav>
 
-  <!-- ==================== Personal Header ==================== -->
-  <header class="profile-hero">
+  <p class="me-welcome" id="welcomeBar" hidden><span class="container">Hesabın açıldı. Öğrenci mi mezun mu olduğunu seç, mezuniyet yılını ve şehrini ekle.</span></p>
+  <header class="me-head">
     <div class="container">
-      <div class="profile-hero-inner">
-        <div class="profile-ident">
-          <img id="heroAvatar" class="profile-avatar" src="/img/avatars/avatar-1.jpg" alt="Kullanıcı">
-          <div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
-              <span class="role-badge alumni" id="heroRoleBadge">—</span>
-              <span class="founder-badge" id="heroSpecialBadge" style="display:none;">Platform Kurucusu</span>
-              <span style="font-size:12px; color:rgba(241,239,230,0.7);" id="heroStudentId"></span>
-            </div>
-            <h1 id="heroName" style="font-size:28px; color:#FFFFFF; font-weight:800; line-height:1.15;">Kişisel Çalışma Alanı</h1>
-            <p id="heroSub" style="font-size:14px; color:rgba(241,239,230,0.78); margin-top:4px;">Yalnızca oturum sahibi kullanıcıya özel kişisel veriler ve yetki modülleri</p>
-          </div>
+      <div class="me-ident">
+        <div id="heroAvatar"></div>
+        <div>
+          <h1 id="heroName">Profilin</h1>
+          <p id="heroSub"></p>
+          <span class="me-role" id="heroRoleBadge" hidden></span>
         </div>
-        <div id="heroActions" style="display:flex; gap:10px; flex-wrap:wrap;"></div>
       </div>
+      <div class="me-actions" id="heroActions"></div>
     </div>
   </header>
 
-  <!-- ==================== Workspace Content ==================== -->
-  <main class="profile-main">
-    <div class="container">
-      <div class="workspace-grid">
-
-        <!-- LEFT: Private Self-Profile Editor -->
-        <div>
-          <section class="card-box">
-            <h2>Kişisel Profil Bilgilerim</h2>
-            <p class="card-sub">Yalnızca hesap sahibi (veya yönetici) bu alanları güncelleyebilir.</p>
-
-            <form id="selfProfileForm" onsubmit="saveSelfProfile(event)">
-              <div class="form-grid">
-                <div class="fg full">
-                  <label>Ad Soyad</label>
-                  <input class="fc" id="fName" name="name" required>
-                </div>
-                <div class="fg full">
-                  <label>E-posta Adresi</label>
-                  <input class="fc" id="fEmail" name="email" type="email" required>
-                </div>
-                <div class="fg">
-                  <label>Bölüm</label>
-                  <input class="fc" id="fDepartment" name="department">
-                </div>
-                <div class="fg">
-                  <label>Mezuniyet Yılı</label>
-                  <input class="fc" id="fYear" name="graduationYear" type="number" min="1980" max="2032">
-                </div>
-                <div class="fg">
-                  <label>Şirket / Kurum</label>
-                  <input class="fc" id="fCompany" name="company">
-                </div>
-                <div class="fg">
-                  <label>Unvan / Pozisyon</label>
-                  <input class="fc" id="fJobTitle" name="role">
-                </div>
-                <div class="fg full">
-                  <label>Yetkinlikler (virgülle ayırın)</label>
-                  <input class="fc" id="fSkills" name="skills" placeholder="Node.js, SQL, Product Management">
-                </div>
-              </div>
-              <button type="submit" class="btn-ch-yellow" id="saveProfileBtn" style="width:100%; margin-top:8px;">Değişiklikleri Kaydet</button>
-            </form>
-          </section>
-
-          <!-- Cloudinary Media Upload Widget -->
-          <section class="card-box">
-            <h2>Profil Fotoğrafı / CV Yükle (Cloudinary API)</h2>
-            <p class="card-sub">Cloudinary Upload API ile fotoğraf veya PDF özgeçmiş yükleyin (otomatik yüz odaklı kırpma).</p>
-            <div class="fg">
-              <label for="mediaTypeSelect">Dosya Türü</label>
-              <select class="fc" id="mediaTypeSelect">
-                <option value="avatar">Profil Fotoğrafı (JPG, PNG, WEBP)</option>
-                <option value="resume">Özgeçmiş / CV (PDF)</option>
-              </select>
+  <main>
+    <div class="container me-grid">
+      <div>
+        <section class="me-box">
+          <h2>Bilgilerim</h2>
+          <p id="visibilityNote"></p>
+          <form id="selfProfileForm">
+            <div class="kind" id="kindRow" role="radiogroup" aria-label="Hesap türü">
+              <label><input type="radio" name="kind" value="student"><span>Öğrenciyim</span></label>
+              <label><input type="radio" name="kind" value="alumni"><span>Mezunum</span></label>
             </div>
-            <div class="fg">
-              <label for="mediaFileInput">Dosya Seçin (Maks. 5 MB)</label>
-              <input class="fc" id="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <div class="form-grid">
+              <div class="fg full"><label for="fName">Ad soyad</label><input class="fc" id="fName" name="name" required></div>
+              <div class="fg full"><label for="fEmail">E-posta</label><input class="fc" id="fEmail" name="email" type="email" required></div>
+              <div class="fg full" id="emailCodeRow" hidden><label for="fEmailCode">Yeni adresine gelen 6 haneli kod</label><input class="fc" id="fEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+              <div class="fg"><label for="fDepartment">Bölüm</label><input class="fc" id="fDepartment" name="department" list="departments" required></div>
+              <div class="fg"><label for="fYear" id="fYearLabel">Mezuniyet yılı</label><input class="fc" id="fYear" name="graduationYear" type="number" min="1950" max="2040" required></div>
+              <div class="fg"><label for="fCompany">Şirket ya da kurum</label><input class="fc" id="fCompany" name="company"></div>
+              <div class="fg"><label for="fJobTitle">Görev</label><input class="fc" id="fJobTitle" name="role"></div>
+              <div class="fg"><label for="fCity">Şehir</label><input class="fc" id="fCity" name="city" placeholder="ör. İzmir"></div>
+              <div class="fg"><label for="fCountry">Ülke</label><input class="fc" id="fCountry" name="country" placeholder="ör. Türkiye"></div>
+              <div class="fg full"><label for="fSkills">Yetkinlikler (virgülle ayır)</label><input class="fc" id="fSkills" name="skills" placeholder="SQL, Python, Power BI"></div>
+              <div class="fg full" id="openRow"><span class="check-wrap"><label class="check" for="fOpen" style="display: flex; margin: 0;"><input type="checkbox" id="fOpen"><span>Üyeler bana yazabilir<small>İşaretlersen öğrenciler ve mezunlar e-posta adresini görür ve rehberde "Sorulara açık" yazar.</small></span></label></span></div>
             </div>
-            <button type="button" class="btn-mini primary" id="uploadMediaBtn" onclick="uploadProfileMedia()" style="width:100%; padding:10px;">
-              Dosyayı Yükle
-            </button>
-            <div id="mediaUploadResult" style="display:none; margin-top:10px; font-size:12.5px; color:#0B7A3B; font-weight:600; word-break:break-all;"></div>
-          </section>
+            <datalist id="departments"><option value="Yönetim Bilişim Sistemleri"><option value="İktisat"><option value="İşletme"><option value="Maliye"></datalist>
+            <button type="submit" class="btn-ch-yellow" id="saveProfileBtn" style="margin-top: 18px;">Değişiklikleri kaydet</button>
+          </form>
+        </section>
 
-          <!-- GitHub REST API Sync Widget -->
-          <section class="card-box">
-            <h2>GitHub Profil &amp; Yetkinlik Eşitleme (GitHub REST API)</h2>
-            <p class="card-sub">GitHub kullanıcı adınızı girerek repolarınızı, dillerinizi, bio ve avatarınızı doğrudan profilinize aktarın.</p>
-            <div style="display:flex; gap:8px; margin-bottom:10px;">
-              <input class="fc" id="ghUsernameInput" type="text" placeholder="Örn: mehmetrasid0">
-              <button type="button" class="btn-mini primary" id="ghSyncBtn" onclick="syncGitHubProfile()" style="white-space:nowrap; padding:0 16px;">
-                GitHub'dan Çek
-              </button>
-            </div>
-            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--body); margin-bottom:10px;">
-              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-                <input type="checkbox" id="ghSyncAvatar"> GitHub fotoğrafını PP yap
-              </label>
-              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-                <input type="checkbox" id="ghSyncMeta" checked> Bio / Şirket bilgilerini aktar
-              </label>
-            </div>
-            <div id="ghPreviewBox" style="display:none; background:#FAF9F5; border:1px solid var(--hairline); border-radius:12px; padding:14px; font-size:12.5px;"></div>
-          </section>
-        </div>
+        <section class="me-box">
+          <h2>Fotoğraf ve CV</h2>
+          <p>Fotoğraf JPG, PNG ya da WEBP, CV PDF olmalı. En fazla 5 MB.</p>
+          <div class="form-grid">
+            <div class="fg"><label for="mediaTypeSelect">Ne yüklüyorsun?</label><select class="fc" id="mediaTypeSelect"><option value="avatar">Profil fotoğrafı</option><option value="resume">CV</option></select></div>
+            <div class="fg"><label for="mediaFileInput">Dosya</label><input class="fc" id="mediaFileInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
+          </div>
+          <button type="button" class="btn-mini slot" id="uploadMediaBtn">Yükle</button>
+          <div id="mediaUploadResult" role="status" class="slot" style="display: none; font-size: 15px; font-weight: 600; color: #0B7A3B; overflow-wrap: anywhere;"></div>
+        </section>
 
-        <!-- RIGHT: User & Role Specific Modules -->
-        <div>
+        <section class="me-box">
+          <h2>GitHub'dan aktar</h2>
+          <p>Kullanıcı adını yaz, herkese açık projelerinde kullandığın diller yetkinliklerine eklensin.</p>
+          <div style="display: flex; gap: 10px;">
+            <input class="fc" id="ghUsernameInput" type="text" placeholder="GitHub kullanıcı adın" aria-label="GitHub kullanıcı adı" autocapitalize="off" spellcheck="false">
+            <button type="button" class="btn-mini" id="ghSyncBtn">Aktar</button>
+          </div>
+          <div class="slot" style="display: grid; gap: 10px;">
+            <label class="check"><input type="checkbox" id="ghSyncAvatar"> GitHub fotoğrafımı kullan</label>
+            <label class="check"><input type="checkbox" id="ghSyncMeta" checked> Tanıtım yazısı, şirket ve konumu da al</label>
+          </div>
+          <div id="ghPreviewBox" role="status" class="slot" style="display: none; font-size: 15px;"></div>
+        </section>
+      </div>
 
-          <!-- Special Privilege Module for Admin / Founder -->
-          <section class="card-box" id="adminSpecialBox" style="display:none; border:1.5px solid var(--ink); background:#FFFDF2;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-              <h2 style="margin:0;">Yönetici / Kurucu Özel Denetim Özeti</h2>
-              <a href="/admin" class="btn-mini primary">Tam Yönetim Paneline Git</a>
-            </div>
-            <p class="card-sub" id="adminSpecialDesc">Sistem geneli rol, duyuru ve tarih denetimi yalnızca yönetici hesabına açıktır.</p>
-            <div id="adminMetricsRow" style="display:flex; gap:10px; flex-wrap:wrap;"></div>
-          </section>
+      <div>
+        <section class="me-box" id="adminSpecialBox" style="display: none;">
+          <div class="me-top"><h2>Sitenin durumu</h2><a href="/admin">Yönetim panelini aç</a></div>
+          <div class="counts" id="adminMetricsRow"></div>
+        </section>
 
-          <!-- Special Coordinator / Author Module -->
-          <section class="card-box" id="staffSpecialBox" style="display:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-              <h2 style="margin:0;">Yayınladığım Duyurular</h2>
-              <div style="display:flex; gap:8px;">
-                <a href="/announcements/create" class="btn-mini primary">+ Duyuru Yaz</a>
-                <a href="/jobs/create" class="btn-mini">+ İlan Ekle</a>
-              </div>
-            </div>
-            <p class="card-sub">Yalnızca sizin hesabınızla oluşturulmuş kampüs ve kariyer duyuruları.</p>
-            <div id="myAnnouncementsList">Yükleniyor...</div>
-          </section>
+        <section class="me-box guide" id="guideBox" style="display: none;">
+          <div class="me-top"><h2>Sana yol gösterebilecek mezunlar</h2><a href="/users">Rehberi aç</a></div>
+          <p>Soru almayı kabul eden mezunlar. Seninle ortak yetkinliği olanlar önce gelir.</p>
+          <div id="guideList"></div>
+        </section>
 
-          <!-- Personal Applications Module -->
-          <section class="card-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-              <h2 style="margin:0;">Kişisel İş Başvurularım</h2>
-              <a href="/jobs" class="btn-mini">İlanlara Göz At</a>
-            </div>
-            <p class="card-sub">Yalnızca kendi hesabınıza ait başvuruları görüntüler ve geri çekebilirsiniz.</p>
-            <div id="myApplicationsList">Yükleniyor...</div>
-          </section>
+        <section class="me-box" id="staffSpecialBox" style="display: none;">
+          <div class="me-top"><h2>Yazdığım duyurular</h2><span class="me-links"><a href="/announcements/create">Duyuru yaz</a><a href="/jobs/create">İlan ekle</a></span></div>
+          <div id="myAnnouncementsList" class="slot">Yükleniyor</div>
+        </section>
 
-          <!-- Skill-Matched Career Recommendations for This User -->
-          <section class="card-box">
-            <h2>Yetenek ve Bölümünüze Özel İlan Önerileri</h2>
-            <p class="card-sub">Profilinizdeki bölüm ve yetkinlik etiketlerine göre size özel filtrelenen açık pozisyonlar.</p>
-            <div id="recommendedJobsList">Yükleniyor...</div>
-          </section>
+        <section class="me-box">
+          <div class="me-top"><h2>Başvurularım</h2><a href="/applications">Hepsini takip et</a></div>
+          <div id="myApplicationsList" class="slot">Yükleniyor</div>
+        </section>
 
-        </div>
+        <section class="me-box">
+          <div class="me-top"><h2 id="jobsTitle">Sana uyabilecek ilanlar</h2><a href="/jobs">Bütün ilanlar</a></div>
+          <p id="jobsNote">Yetkinliklerinle en çok örtüşenler önce gelir.</p>
+          <div id="recommendedJobsList">Yükleniyor</div>
+        </section>
       </div>
     </div>
   </main>
 
-  <div class="toast" id="toast"></div>
-
-  <script>
-    let currentUser = null;
-
-    const mobileToggle = document.getElementById('mobileToggle');
-    const navLinks = document.getElementById('navLinks');
-    if (mobileToggle && navLinks) {
-      mobileToggle.addEventListener('click', () => navLinks.classList.toggle('active'));
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 3200);
-    }
-
-    function pickAvatar(name) {
-      const femaleNames = ['elif', 'zeynep', 'ayşe', 'ayse', 'fatma', 'merve', 'selin', 'ece', 'deniz', 'esra'];
-      const first = (name || '').trim().split(/\s+/)[0].toLowerCase();
-      return femaleNames.includes(first) ? '/img/avatars/avatar-2.jpg' : '/img/avatars/avatar-1.jpg';
-    }
-
-    async function loadProfileWorkspace() {
-      const meRes = await fetch('/api/users/me', { credentials: 'same-origin' });
-      if (meRes.status === 401) {
-        window.location.href = '/login?redirect=/profile';
-        return;
-      }
-
-      const meJson = await meRes.json();
-      if (!meJson.success || !meJson.data) return;
-
-      currentUser = meJson.data;
-      const role = String(currentUser.userRole || 'alumni').toLowerCase();
-
-      // Hero header (use uploaded avatarUrl if available)
-      document.getElementById('heroAvatar').src = currentUser.avatarUrl || pickAvatar(currentUser.name);
-      document.getElementById('heroName').textContent = currentUser.name || currentUser.email;
-      document.getElementById('heroSub').textContent = `${currentUser.role || 'Mezun'} @ ${currentUser.company || 'İstanbul Üniversitesi'} • ${currentUser.email}`;
-      document.getElementById('heroStudentId').textContent = currentUser.studentId ? `Öğrenci No: ${currentUser.studentId}` : '';
-
-      const badge = document.getElementById('heroRoleBadge');
-      badge.textContent = role;
-      badge.className = `role-badge ${role}`;
-
-      if (currentUser.email === 'mehmetrasid19@gmail.com') {
-        document.getElementById('heroSpecialBadge').style.display = 'inline-block';
-        document.getElementById('adminSpecialDesc').textContent =
-          'Platform Kurucusu (mehmetrasid19@gmail.com) hesabıyla tam sistem, RBAC ve veri/tarih kontrol yetkisine sahipsiniz.';
-      }
-
-      document.getElementById('heroActions').innerHTML = `
-        <a href="/users/${currentUser.id}" class="btn-ch-white">Herkese Açık Kartım</a>
-        ${role === 'admin' ? '<a href="/admin" class="btn-ch-yellow">Yönetim Paneli</a>' : ''}
-      `;
-
-      // Populate editable form
-      document.getElementById('fName').value = currentUser.name || '';
-      document.getElementById('fEmail').value = currentUser.email || '';
-      document.getElementById('fDepartment').value = currentUser.department || '';
-      document.getElementById('fYear').value = currentUser.graduationYear || '';
-      document.getElementById('fCompany').value = currentUser.company || '';
-      document.getElementById('fJobTitle').value = currentUser.role || '';
-      document.getElementById('fSkills').value = (currentUser.skills || []).join(', ');
-
-      // Role-specific sections
-      if (role === 'admin') {
-        document.getElementById('adminSpecialBox').style.display = 'block';
-        loadAdminOverview();
-      }
-      if (role === 'admin' || role === 'coordinator') {
-        document.getElementById('staffSpecialBox').style.display = 'block';
-        loadMyAnnouncements();
-      }
-
-      await Promise.all([loadMyApplications(), loadRecommendedJobs()]);
-    }
-
-    async function saveSelfProfile(e) {
-      e.preventDefault();
-      if (!currentUser) return;
-      const btn = document.getElementById('saveProfileBtn');
-      btn.disabled = true;
-      btn.textContent = 'Kaydediliyor...';
-
-      const skills = document.getElementById('fSkills').value
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean);
-
-      try {
-        const res = await fetch(`/api/users/${currentUser.userId}`, {
-          method: 'PATCH',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: document.getElementById('fName').value.trim(),
-            email: document.getElementById('fEmail').value.trim(),
-            department: document.getElementById('fDepartment').value.trim(),
-            graduationYear: document.getElementById('fYear').value ? parseInt(document.getElementById('fYear').value, 10) : null,
-            company: document.getElementById('fCompany').value.trim(),
-            role: document.getElementById('fJobTitle').value.trim(),
-            skills
-          })
-        });
-        const json = await res.json();
-        if (!res.ok || !json.success) {
-          throw new Error(json.error || 'Profil güncellenemedi');
-        }
-        currentUser = json.data;
-        showToast('Kişisel profil bilgileriniz güncellendi.');
-        await loadRecommendedJobs();
-        if (typeof window.initAuthNavbarRefresh === 'function') window.initAuthNavbarRefresh();
-      } catch (err) {
-        showToast('Hata: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Değişiklikleri Kaydet';
-      }
-    }
-
-    async function loadAdminOverview() {
-      try {
-        const res = await fetch('/api/admin/overview', { credentials: 'same-origin' });
-        const json = await res.json();
-        if (!res.ok || !json.success) return;
-        const d = json.data;
-        document.getElementById('adminMetricsRow').innerHTML = `
-          <span class="pill-mini">Üye: ${d.users.total}</span>
-          <span class="pill-mini">Admin: ${d.users.admins}</span>
-          <span class="pill-mini">Koordinatör: ${d.users.coordinators}</span>
-          <span class="pill-mini">Duyuru: ${d.announcements.total}</span>
-          <span class="pill-mini">İlan: ${d.jobs.total}</span>
-          <span class="pill-mini">Başvuru: ${d.applications.total}</span>
-        `;
-      } catch (e) {}
-    }
-
-    async function loadMyAnnouncements() {
-      const box = document.getElementById('myAnnouncementsList');
-      try {
-        const res = await fetch(`/api/users/${currentUser.userId}/announcements`, { credentials: 'same-origin' });
-        const json = await res.json();
-        const items = json.data || [];
-        if (items.length === 0) {
-          box.innerHTML = '<div style="color:var(--muted); font-size:13.5px;">Henüz hesabınızla oluşturulmuş bir duyuru bulunmuyor.</div>';
-          return;
-        }
-        box.innerHTML = items.map(a => `
-          <div class="list-item">
-            <div>
-              <strong>${escapeHtml(a.title)}</strong><br>
-              <span style="font-size:12px; color:var(--muted);">${escapeHtml(a.category)} • ${escapeHtml(a.status)}</span>
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div class="mis-2x2-mark" aria-hidden="true">
+              <span class="c-blue">M</span><span class="c-green">2</span>
+              <span class="c-yellow">I</span><span class="c-black">S</span>
             </div>
-            <div style="display:flex; gap:6px;">
-              <a href="/announcements/${a.id}" class="btn-mini">Görüntüle</a>
-              <a href="/announcements/${a.id}/edit" class="btn-mini">Düzenle</a>
-            </div>
+            <h4 style="margin: 0;">AlumniTracker</h4>
           </div>
-        `).join('');
-      } catch (e) {
-        box.innerHTML = '<div style="color:#B91C1C; font-size:13px;">Duyurular yüklenemedi.</div>';
-      }
-    }
+          <p>İstanbul Üniversitesi İktisat Fakültesi ve Yönetim Bilişim Sistemleri mezun topluluğu.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Topluluk</h4>
+          <a href="/users">Mezun rehberi</a>
+          <a href="/academics">Akademisyenler</a>
+          <a href="/map">Harita</a>
+          <a href="/jobs">İlanlar</a>
+          <a href="/applications">Başvurularım</a>
+          <a href="/announcements">Duyurular</a>
+        </div>
+        <div class="footer-col">
+          <h4>Üniversite</h4>
+          <a href="/about">Site hakkında</a>
+          <a href="/#campusGallery">Kampüs fotoğrafları</a>
+        </div>
+        <div class="footer-col">
+          <h4>Geliştirici</h4>
+          <a href="/api/swagger" target="_blank" rel="noopener">API belgeleri</a>
+          <a href="/api/health" target="_blank" rel="noopener">Sistem durumu</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Alumni Tracker, İstanbul Üniversitesi İktisat Fakültesi YBS</span>
+      </div>
+    </div>
+  </footer>
 
-    async function loadMyApplications() {
-      const box = document.getElementById('myApplicationsList');
-      try {
-        const res = await fetch(`/api/users/${currentUser.userId}/applications`, { credentials: 'same-origin' });
-        const json = await res.json();
-        const items = json.data || [];
-        if (items.length === 0) {
-          box.innerHTML = '<div style="color:var(--muted); font-size:13.5px;">Henüz aktif bir iş başvurunuz bulunmuyor.</div>';
-          return;
-        }
-        box.innerHTML = items.map(a => `
-          <div class="list-item">
-            <div>
-              <strong>${escapeHtml(a.jobTitle || 'İlan')}</strong><br>
-              <span style="font-size:12px; color:var(--muted);">${escapeHtml(a.companyName || '')} • ${new Date(a.appliedAt).toLocaleDateString('tr-TR')}</span>
-            </div>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span class="pill-mini">${escapeHtml(a.status)}</span>
-              <button type="button" class="btn-mini danger" onclick="withdrawApplication('${a.id}')">Geri Çek</button>
-            </div>
-          </div>
-        `).join('');
-      } catch (e) {
-        box.innerHTML = '<div style="color:#B91C1C; font-size:13px;">Başvurular yüklenemedi.</div>';
-      }
-    }
 
-    async function withdrawApplication(appId) {
-      if (!confirm('Bu başvuruyu geri çekmek istiyor musunuz?')) return;
-      try {
-        const res = await fetch(`/api/applications/${appId}`, { method: 'DELETE', credentials: 'same-origin' });
-        const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(json.error || 'İşlem başarısız');
-        showToast('Başvurunuz geri çekildi.');
-        await loadMyApplications();
-      } catch (err) {
-        showToast('Hata: ' + err.message);
-      }
-    }
+  <div class="toast" id="toast" role="status"></div>
 
-    async function loadRecommendedJobs() {
-      const box = document.getElementById('recommendedJobsList');
-      try {
-        const res = await fetch('/api/jobs');
-        const json = await res.json();
-        const jobs = (json.data || []).filter(j => j.status === 'active');
-        const mySkills = (currentUser.skills || []).map(s => String(s).toLowerCase());
-        const myDept = (currentUser.department || '').toLowerCase();
-
-        const scored = jobs.map(j => {
-          const jSkills = (j.skills || []).map(s => String(s).toLowerCase());
-          const skillHits = jSkills.filter(s => mySkills.some(ms => ms.includes(s) || s.includes(ms)));
-          const deptHit = j.department && myDept && j.department.toLowerCase().includes(myDept.split('(')[0].trim());
-          return { job: j, score: skillHits.length * 2 + (deptHit ? 1 : 0), hits: skillHits.length };
-        }).sort((a, b) => b.score - a.score).slice(0, 4);
-
-        if (scored.length === 0) {
-          box.innerHTML = '<div style="color:var(--muted); font-size:13.5px;">Şu anda açık ilan bulunmuyor.</div>';
-          return;
-        }
-
-        box.innerHTML = scored.map(item => {
-          const j = item.job;
-          return `
-            <div class="list-item">
-              <div>
-                <strong>${escapeHtml(j.title)}</strong><br>
-                <span style="font-size:12px; color:var(--muted);">${escapeHtml(j.companyName)} • ${escapeHtml(j.location)} (${escapeHtml(j.workMode || 'Hybrid')})</span>
-              </div>
-              <div style="display:flex; gap:8px; align-items:center;">
-                ${item.hits > 0 ? `<span class="pill-mini" style="background:#DCFCE7; color:#0B7A3B;">${item.hits} eşleşen yetkinlik</span>` : ''}
-                <a href="/jobs/${j.id}" class="btn-mini primary">İncele</a>
-              </div>
-            </div>
-          `;
-        }).join('');
-      } catch (e) {
-        box.innerHTML = '<div style="color:#B91C1C; font-size:13px;">İlan önerileri yüklenemedi.</div>';
-      }
-    }
-
-    async function uploadProfileMedia() {
-      const fileInput = document.getElementById('mediaFileInput');
-      const type = document.getElementById('mediaTypeSelect').value;
-      const btn = document.getElementById('uploadMediaBtn');
-      const resBox = document.getElementById('mediaUploadResult');
-
-      if (!fileInput.files || !fileInput.files[0]) {
-        return showToast('Lütfen yüklemek için bir dosya seçin.');
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Yükleniyor...';
-      resBox.style.display = 'none';
-
-      try {
-        const fd = new FormData();
-        fd.append('file', fileInput.files[0]);
-        fd.append('type', type);
-
-        const res = await fetch('/api/integrations/media/upload', {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: fd
-        });
-        const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(json.error || 'Yükleme başarısız');
-
-        if (type === 'avatar' && json.data?.url) {
-          currentUser.avatarUrl = json.data.url;
-          const cacheBusted = json.data.url + (json.data.url.includes('?') ? '&' : '?') + 't=' + Date.now();
-          document.getElementById('heroAvatar').src = cacheBusted;
-        }
-        resBox.style.display = 'block';
-        resBox.innerHTML = `${escapeHtml(json.message || 'Yüklendi.')} <a href="${escapeHtml(json.data.url)}" target="_blank" style="text-decoration:underline;">Dosyayı aç</a>`;
-        showToast(json.message);
-      } catch (err) {
-        showToast('Yükleme hatası: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Dosyayı Yükle';
-      }
-    }
-
-    async function syncGitHubProfile() {
-      const username = document.getElementById('ghUsernameInput').value.trim();
-      const btn = document.getElementById('ghSyncBtn');
-      const box = document.getElementById('ghPreviewBox');
-      if (!username) return showToast('Lütfen bir GitHub kullanıcı adı giriniz.');
-
-      const syncAvatar = Boolean(document.getElementById('ghSyncAvatar')?.checked);
-      const syncMeta = Boolean(document.getElementById('ghSyncMeta')?.checked);
-
-      btn.disabled = true;
-      btn.textContent = 'Çekiliyor...';
-
-      try {
-        const res = await fetch('/api/integrations/github/sync', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username,
-            syncAvatar,
-            syncCompany: syncMeta,
-            syncBio: syncMeta,
-            syncLocation: syncMeta
-          })
-        });
-        const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(json.error || 'GitHub eşitlemesi başarısız');
-
-        const gh = json.github;
-        if (json.user) {
-          currentUser = json.user;
-          if (Array.isArray(json.user.skills)) {
-            document.getElementById('fSkills').value = json.user.skills.join(', ');
-          }
-          if (json.user.company) {
-            document.getElementById('fCompany').value = json.user.company;
-          }
-          if (json.user.avatarUrl) {
-            document.getElementById('heroAvatar').src = json.user.avatarUrl;
-          }
-        }
-
-        const reposHtml = (gh.topRepos || []).length > 0
-          ? `<div style="margin-top:10px; border-top:1px solid var(--border-light); padding-top:8px;">
-              <strong>Son Açık Repolar:</strong>
-              ${gh.topRepos.map(r => `
-                <div style="margin-top:5px;">
-                  <a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--mis-blue-700); font-weight:700; text-decoration:underline;">${escapeHtml(r.name)}</a>
-                  ${r.language ? `<span style="background:#EAE7DD; padding:1px 7px; border-radius:9999px; font-size:11px; margin-left:6px;">${escapeHtml(r.language)}</span>` : ''}
-                  ${r.stars > 0 ? `<span style="font-size:11px; color:var(--muted); margin-left:4px;">★ ${r.stars}</span>` : ''}
-                  ${r.description ? `<div style="color:var(--muted); font-size:11.5px;">${escapeHtml(r.description)}</div>` : ''}
-                </div>
-              `).join('')}
-            </div>`
-          : '<div style="margin-top:8px; color:var(--muted);">Bu hesapta herkese açık repo bulunamadı.</div>';
-
-        box.style.display = 'block';
-        box.innerHTML = `
-          <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
-            <img src="${escapeHtml(gh.avatarUrl)}" alt="${escapeHtml(gh.username)}" style="width:42px; height:42px; border-radius:10px; border:1px solid var(--hairline);">
-            <div>
-              <strong>${escapeHtml(gh.name)}</strong> (@${escapeHtml(gh.username)})<br>
-              <span style="color:var(--muted);">${gh.publicRepos} açık repo • ${gh.followers} takipçi • ${gh.totalStars} yıldız</span><br>
-              <a href="${escapeHtml(gh.profileUrl)}" target="_blank" style="color:var(--mis-blue-700); text-decoration:underline;">GitHub Profilini Aç ↗</a>
-            </div>
-          </div>
-          ${gh.bio ? `<div style="margin-bottom:6px;"><strong>Bio:</strong> ${escapeHtml(gh.bio)}</div>` : ''}
-          ${gh.location ? `<div style="margin-bottom:6px;"><strong>Konum:</strong> ${escapeHtml(gh.location)}</div>` : ''}
-          <div><strong>Çekilen Diller (Yetkinlikler):</strong> ${escapeHtml((gh.extractedSkills || []).join(', ') || 'Repo dili bulunamadı')}</div>
-          ${reposHtml}
-        `;
-        showToast(json.message);
-        await loadRecommendedJobs();
-      } catch (err) {
-        box.style.display = 'block';
-        box.innerHTML = `<div style="color:#B91C1C; font-weight:600;">Hata: ${escapeHtml(err.message)}</div>`;
-        showToast('GitHub hatası: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "GitHub'dan Çek";
-      }
-    }
-
-    document.addEventListener('DOMContentLoaded', loadProfileWorkspace);
-  </script>
+  <script src="/js/search-fold.js"></script>
+  <script src="/js/face.js"></script>
+  <script src="/js/profile.js"></script>
   <script src="/js/auth-nav.js"></script>
 </body>
 </html>

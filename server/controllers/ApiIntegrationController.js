@@ -23,6 +23,18 @@ const mailService = require('../services/mailService');
 
 let avatarColumnReady = false;
 
+/** The browser's MIME type is only a claim; check the first bytes of the file. */
+function detectType(buffer) {
+  const hex = buffer.subarray(0, 4).toString('hex');
+  const ascii = buffer.subarray(0, 12).toString('latin1');
+  if (ascii.startsWith('%PDF-')) return 'application/pdf';
+  if (hex.startsWith('ffd8ff')) return 'image/jpeg';
+  if (hex === '89504e47') return 'image/png';
+  if (ascii.startsWith('GIF8')) return 'image/gif';
+  if (ascii.startsWith('RIFF') && ascii.slice(8) === 'WEBP') return 'image/webp';
+  return null;
+}
+
 async function ensureAvatarColumn() {
   if (avatarColumnReady) return;
   await db.query(`ALTER TABLE alumni_profiles ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500)`);
@@ -62,10 +74,21 @@ class ApiIntegrationController {
       const uploadType = String((req.body && req.body.type) || 'avatar').trim().toLowerCase();
       const subfolder = uploadType === 'resume' || uploadType === 'cv' ? 'resumes' : 'avatars';
 
+      const mimeType = detectType(req.file.buffer);
+      const allowed = subfolder === 'resumes' ? mimeType === 'application/pdf' : String(mimeType).startsWith('image/');
+      if (!allowed) {
+        return res.status(400).json({
+          success: false,
+          error: subfolder === 'resumes'
+            ? 'CV yalnızca PDF olarak yüklenebilir.'
+            : 'Profil fotoğrafı JPG, PNG, WEBP ya da GIF olmalıdır.'
+        });
+      }
+
       const result = await cloudinaryService.uploadFile({
         buffer: req.file.buffer,
         originalName: req.file.originalname,
-        mimeType: req.file.mimetype,
+        mimeType,
         subfolder,
         userId: req.authUser ? req.authUser.id : 'guest'
       });
@@ -208,15 +231,16 @@ class ApiIntegrationController {
   async getMapData(req, res) {
     try {
       const [users, jobs] = await Promise.all([
-        User.findAll({}),
+        User.findAll({ userRole: 'alumni' }),
         JobPosting.findAll({ status: 'active' })
       ]);
 
       const alumniBuckets = new Map();
       for (const u of users) {
-        const city = (u.city || 'Istanbul').trim();
-        const country = (u.country || 'Turkey').trim();
-        const label = `${city}, ${country}`;
+        const city = (u.city || '').trim();
+        if (!city) continue; // şehri bilinmeyen mezun haritada uydurma bir yere konmaz
+        const country = /^international$/i.test(u.country || '') ? '' : (u.country || '').trim();
+        const label = country ? `${city}, ${country}` : city;
         const key = label.toLowerCase();
         if (!alumniBuckets.has(key)) {
           alumniBuckets.set(key, { label, city, country, count: 0, members: [] });
